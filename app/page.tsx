@@ -13,6 +13,6 @@ export default function Page() {
 
 async function Gate() {
   const cookie = (await cookies()).get(ACCOUNT_COOKIE)?.value;
-  if (cookie) redirect("/stores");
-  redirect("/admin/login");
+  redirect(cookie ? "/stores" : "/admin/login");
+  return null;
 }
