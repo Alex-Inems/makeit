@@ -1,0 +1,65 @@
+function required(name: string) {
+  const value = process.env[name]?.trim();
+  if (!value) {
+    throw new Error(`${name} is not set`);
+  }
+  return value;
+}
+
+export function githubToken() {
+  return required("GITHUB_TOKEN");
+}
+
+export function r2AccountId() {
+  return required("R2_ACCOUNT_ID");
+}
+
+export function r2AccessKeyId() {
+  return required("R2_ACCESS_KEY_ID");
+}
+
+export function r2SecretAccessKey() {
+  return required("R2_SECRET_ACCESS_KEY");
+}
+
+export function r2Bucket() {
+  return required("R2_BUCKET_NAME");
+}
+
+export function r2PublicBaseUrl() {
+  return required("R2_PUBLIC_BASE_URL");
+}
+
+export function supabaseUrl() {
+  const value = required("SUPABASE_URL");
+  try {
+    return new URL(value).origin;
+  } catch {
+    throw new Error("SUPABASE_URL must be a valid https://YOUR_PROJECT.supabase.co URL");
+  }
+}
+
+export function supabaseServiceKey() {
+  return required("SUPABASE_SERVICE_ROLE_KEY");
+}
+
+export function adminSecret() {
+  return required("ADMIN_SECRET");
+}
+
+export function isConfigured() {
+  return missingEnv().length === 0;
+}
+
+export function missingEnv() {
+  return [
+    "SUPABASE_URL",
+    "SUPABASE_SERVICE_ROLE_KEY",
+    "ADMIN_SECRET",
+    "R2_ACCOUNT_ID",
+    "R2_ACCESS_KEY_ID",
+    "R2_SECRET_ACCESS_KEY",
+    "R2_BUCKET_NAME",
+    "R2_PUBLIC_BASE_URL",
+  ].filter((name) => !process.env[name]?.trim());
+}

@@ -1,0 +1,111 @@
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { linkAccountShop } from "@/lib/auth/store";
+import { BRAND_COLOR, storeHostname } from "@/lib/brand";
+import { handleize } from "./handle";
+
+export async function provisionShop(input: {
+  name: string;
+  email?: string;
+  city?: string;
+  currency?: string;
+  country_code?: string;
+  industry?: string;
+  accountId?: string;
+  firstName?: string | null;
+}) {
+  const db = supabaseAdmin();
+  const handle = handleize(input.name);
+  const domain = storeHostname(handle);
+  const email = input.email?.trim() || `owner@${handle}.test`;
+  const currency = (input.currency || "NGN").toUpperCase().slice(0, 3);
+  const country = (input.country_code || "NG").toUpperCase().slice(0, 2);
+
+  const { data: existing } = await db.from("shops").select("id").eq("myshopify_domain", domain).maybeSingle();
+  const uniqueDomain = existing ? storeHostname(handle, Date.now().toString().slice(-4)) : domain;
+
+  const { data: shop, error } = await db
+    .from("shops")
+    .insert({
+      name: input.name.trim(),
+      myshopify_domain: uniqueDomain,
+      primary_domain: uniqueDomain,
+      email,
+      customer_email: email,
+      currency,
+      country_code: country,
+      city: input.city || null,
+      timezone: "Africa/Lagos",
+      iana_timezone: "Africa/Lagos",
+      plan: "trial",
+      brand_color: BRAND_COLOR,
+    })
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+
+  await db.from("shop_staff").insert({ shop_id: shop.id, email, first_name: input.firstName || "Owner", role: "owner" });
+  if (input.accountId) {
+    await linkAccountShop(input.accountId, shop.id);
+  }
+  await db.from("locations").insert({
+    shop_id: shop.id,
+    name: "Shop location",
+    city: input.city || null,
+    country_code: country,
+    fulfills_online_orders: true,
+  });
+  await db.from("shop_settings").insert({
+    shop_id: shop.id,
+    checkout: { guest: true, tipping: false, marketing_consent: true },
+    payments: { provider: "manual", test_mode: true, supported: ["card", "transfer"] },
+    brand: { industry: input.industry || "" },
+  });
+  const { data: market } = await db
+    .from("markets")
+    .insert({ shop_id: shop.id, name: country === "NG" ? "Nigeria" : "Primary", handle: country.toLowerCase(), primary_market: true, currency })
+    .select("id")
+    .single();
+  if (market) await db.from("market_regions").insert({ market_id: market.id, country_code: country });
+  const { data: zone } = await db.from("shipping_zones").insert({ shop_id: shop.id, name: "Domestic", countries: [{ code: country }] }).select("id").single();
+  if (zone) await db.from("shipping_rates").insert({ zone_id: zone.id, name: "Standard", price: 0 });
+  await db.from("tax_rates").insert({ shop_id: shop.id, country_code: country, name: "VAT", rate: country === "NG" ? 0.075 : 0 });
+  await db.from("themes").insert({ shop_id: shop.id, name: "Studio", role: "main" });
+  await db.from("pages").insert([
+    { shop_id: shop.id, title: "About", handle: "about", body_html: `<p>${input.name} is now on MAKEIT.</p>`, published_at: new Date().toISOString() },
+    { shop_id: shop.id, title: "Contact", handle: "contact", body_html: `<p>${email}</p>`, published_at: new Date().toISOString() },
+  ]);
+  await db.from("blogs").insert({ shop_id: shop.id, title: "News", handle: "news" });
+  const { data: menu } = await db.from("menus").insert({ shop_id: shop.id, handle: "main-menu", title: "Main menu" }).select("id").single();
+  if (menu) {
+    await db.from("menu_items").insert([
+      { menu_id: menu.id, title: "Catalog", url: "/collections/all", position: 1 },
+      { menu_id: menu.id, title: "About", url: "/pages/about", position: 2 },
+    ]);
+  }
+  await db.from("menus").insert({ shop_id: shop.id, handle: "footer", title: "Footer" });
+  await db.from("policies").insert(
+    [
+      ["privacy-policy", "Privacy policy", "We collect order and account data to fulfill purchases."],
+      ["refund-policy", "Refund policy", "Request a refund within 14 days of delivery."],
+      ["terms-of-service", "Terms of service", "Use of this store is subject to applicable law."],
+      ["shipping-policy", "Shipping policy", "Shipping times depend on your location."],
+    ].map(([handle, title, body]) => ({ shop_id: shop.id, handle, title, body })),
+  );
+  await db.from("domains").insert({ shop_id: shop.id, host: uniqueDomain, kind: "primary" });
+  await db.from("collections").insert({
+    shop_id: shop.id,
+    title: "All products",
+    handle: "all",
+    body_html: "",
+    published_at: new Date().toISOString(),
+  });
+  await db.from("notifications").insert(
+    [
+      ["order_confirmation", "Order confirmation"],
+      ["shipping_confirmation", "Shipping confirmation"],
+      ["customer_account_welcome", "Customer account welcome"],
+    ].map(([name, title]) => ({ shop_id: shop.id, name, title, body_html: title, enabled: true })),
+  );
+
+  return shop;
+}

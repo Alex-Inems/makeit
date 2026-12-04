@@ -1,0 +1,43 @@
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { getAccount } from "@/lib/auth/account";
+import { requireAdmin, shopError } from "@/lib/shop/guard";
+import { getShop, isMissingRelation } from "@/lib/shop/shop";
+import { formatMoney } from "@/lib/shop/money";
+
+export async function GET() {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const account = await getAccount();
+  try {
+    const shop = await getShop();
+    const db = supabaseAdmin();
+    const [orders, products, customers, checkouts, unfulfilled] = await Promise.all([
+      db.from("orders").select("id, name, email, total_price, financial_status, fulfillment_status, created_at").eq("shop_id", shop.id).order("created_at", { ascending: false }).limit(8),
+      db.from("products").select("id", { count: "exact", head: true }).eq("shop_id", shop.id),
+      db.from("customers").select("id", { count: "exact", head: true }).eq("shop_id", shop.id),
+      db.from("checkouts").select("id", { count: "exact", head: true }).eq("shop_id", shop.id).eq("status", "open"),
+      db.from("orders").select("id, total_price").eq("shop_id", shop.id).eq("status", "open").eq("fulfillment_status", "unfulfilled"),
+    ]);
+    const err = orders.error || products.error || customers.error;
+    if (err && isMissingRelation(err)) {
+      return Response.json({ error: "Commerce tables are missing. Run the MAKEIT SQL migrations in the editor." }, { status: 503 });
+    }
+    const sales = (orders.data ?? []).reduce((sum, order) => sum + (order.total_price ?? 0), 0);
+    const fulfillTotal = (unfulfilled.data ?? []).reduce((sum, order) => sum + (order.total_price ?? 0), 0);
+    return Response.json({
+      shop,
+      account,
+      stats: {
+        productCount: products.count ?? 0,
+        customerCount: customers.count ?? 0,
+        openCheckouts: checkouts.count ?? 0,
+        ordersToFulfill: unfulfilled.data?.length ?? 0,
+        salesLabel: formatMoney(sales, shop.currency),
+        fulfillLabel: formatMoney(fulfillTotal, shop.currency),
+      },
+      recentOrders: orders.data ?? [],
+    });
+  } catch (error) {
+    return shopError(error as { message?: string });
+  }
+}

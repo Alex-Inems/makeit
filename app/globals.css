@@ -1,26 +1,182 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f6f1ea;
+  --foreground: #161412;
+  --muted: #6f6860;
+  --line: rgba(22, 20, 18, 0.12);
+  --ink: #161412;
+  --panel: #fffdf8;
+  --accent: #b08956;
+  --accent-hover: #9a7548;
+  --topbar: #161412;
+  --sidebar: #efe8de;
+  --danger: #9b2c2c;
+  --warning: #8f6900;
+  --focus: #b08956;
+  --surface-2: #efe8de;
+  --cream: #f6f1ea;
+  --gold: #b08956;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-panel: var(--panel);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-topbar: var(--topbar);
+  --color-sidebar: var(--sidebar);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-store: var(--font-display);
+  --color-cream: var(--cream);
+  --color-gold: var(--gold);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), Inter, Arial, Helvetica, sans-serif;
+}
+
+::selection {
+  background: #b08956;
+  color: #fffdf8;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+.admin-app {
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+
+.p-btn {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.p-btn-primary {
+  color: #fffdf8;
+  background: #b08956;
+}
+
+.p-btn-primary:hover {
+  background-color: #9a7548;
+}
+
+.p-btn-primary:active {
+  background-color: #86653e;
+}
+
+.p-btn-secondary {
+  color: #303030;
+  background: #fff;
+  box-shadow:
+    inset 0 -1px 0 #b5b5b5,
+    0 0 0 1px rgba(0, 0, 0, 0.1),
+    0 0.5px 0 1.5px #fff;
+}
+
+.p-btn-secondary:hover {
+  background: #f7f7f7;
+}
+
+.p-btn-danger {
+  color: #fff;
+  background: #9b2c2c;
+}
+
+.p-card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow:
+    0 1px 0 rgba(26, 26, 26, 0.07),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.08),
+    inset 1px 0 0 rgba(0, 0, 0, 0.04),
+    inset -1px 0 0 rgba(0, 0, 0, 0.04);
+}
+
+.p-input {
+  height: 32px;
+  width: 100%;
+  border: 1px solid #8a8a8a;
+  border-radius: 8px;
+  background: #fff;
+  padding: 0 12px;
+  font-size: 13px;
+  outline: none;
+}
+
+.p-input:hover {
+  background: #f7f7f7;
+}
+
+.p-input:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.p-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.metric-label {
+  color: #616161;
+  font-size: 13px;
+  border-bottom: 1px dotted #8a8a8a;
+}
+
+.store-app {
+  font-family: var(--font-inter), Inter, Arial, Helvetica, sans-serif;
+  background: #fffdf8;
+  color: #161412;
+}
+
+.store-app h1,
+.store-app h2 {
+  font-family: var(--font-display), "Cormorant Garamond", Georgia, serif;
+}
+
+.store-btn {
+  display: inline-flex;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 28px;
+  background: #161412;
+  color: #fffdf8;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+
+.store-btn:hover {
+  background: #b08956;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }

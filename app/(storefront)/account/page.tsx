@@ -1,0 +1,61 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { formatMoney } from "@/lib/shop/money";
+import { storeFetch, storeHref } from "@/lib/storefront/client";
+
+export default function AccountPage() {
+  return (
+    <Suspense fallback={<main className="mx-auto max-w-3xl px-4 py-20 text-sm text-muted">Loading…</main>}>
+      <AccountBody />
+    </Suspense>
+  );
+}
+
+function AccountBody() {
+  const pathname = usePathname();
+  const [data, setData] = useState<{
+    customer: { email: string; first_name: string | null } | null;
+    orders: Array<{ id: string; name: string; total_price: number; financial_status: string }>;
+  } | null>(null);
+
+  useEffect(() => {
+    void storeFetch("/api/shop/account", undefined, pathname)
+      .then((res) => res.json())
+      .then(setData);
+  }, [pathname]);
+
+  if (!data?.customer) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-12">
+        <h1 className="text-3xl font-semibold">Account</h1>
+        <p className="mt-4 text-sm text-muted">
+          <Link href={storeHref("/account/login", pathname)} className="text-accent">
+            Sign in
+          </Link>{" "}
+          to see your orders.
+        </p>
+      </main>
+    );
+  }
+
+  return (
+    <main className="mx-auto max-w-3xl px-4 py-12">
+      <h1 className="text-3xl font-semibold">Account</h1>
+      <p className="mt-2 text-sm text-muted">{data.customer.email}</p>
+      <ul className="mt-8 divide-y divide-line">
+        {data.orders.map((order) => (
+          <li key={order.id} className="flex justify-between py-3 text-sm">
+            <Link href={storeHref(`/account/orders/${order.id}`, pathname)} className="text-accent">
+              {order.name}
+            </Link>
+            <span>{order.financial_status}</span>
+            <span>{formatMoney(order.total_price)}</span>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}

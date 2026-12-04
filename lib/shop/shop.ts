@@ -1,0 +1,169 @@
+import { cookies, headers } from "next/headers";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { getAccount } from "@/lib/auth/account";
+import { shopIdsForAccount } from "@/lib/auth/store";
+import { SHOP_COOKIE } from "@/lib/auth/constants";
+import { hostsForSlug, shopSlugFromHost } from "./url";
+
+export type Shop = {
+  id: string;
+  name: string;
+  myshopify_domain: string;
+  primary_domain: string | null;
+  email: string;
+  customer_email: string | null;
+  phone: string | null;
+  currency: string;
+  money_format: string;
+  timezone: string;
+  unit_system: string;
+  weight_unit: string;
+  country_code: string;
+  province_code: string | null;
+  address1: string | null;
+  address2: string | null;
+  city: string | null;
+  zip: string | null;
+  plan: string;
+  taxes_included: boolean;
+  tax_shipping: boolean;
+  password_enabled: boolean;
+  brand_color: string | null;
+  logo_url: string | null;
+  enabled_presentment_currencies: string[];
+};
+
+export type ShopListRow = Pick<Shop, "id" | "name" | "myshopify_domain" | "plan" | "city" | "currency" | "email"> & { created_at: string };
+
+export function publicShop(shop: Shop) {
+  return {
+    id: shop.id,
+    name: shop.name,
+    myshopify_domain: shop.myshopify_domain,
+    primary_domain: shop.primary_domain,
+    currency: shop.currency,
+    money_format: shop.money_format,
+    brand_color: shop.brand_color,
+    logo_url: shop.logo_url,
+    country_code: shop.country_code,
+  };
+}
+
+export async function listShopsForAccount(accountId: string) {
+  const db = supabaseAdmin();
+  const ids = await shopIdsForAccount(accountId);
+  if (!ids.length) return [] as ShopListRow[];
+  const { data, error } = await db
+    .from("shops")
+    .select("id, name, myshopify_domain, plan, city, currency, email, created_at")
+    .in("id", ids)
+    .order("created_at");
+  if (error) throw new Error(error.message);
+  return (data ?? []) as ShopListRow[];
+}
+
+export async function listShops() {
+  const account = await getAccount();
+  if (!account) return [] as ShopListRow[];
+  return listShopsForAccount(account.id);
+}
+
+export async function findShopBySlug(slug: string) {
+  const handle = slug.trim().toLowerCase();
+  if (!handle || handle.includes("/") || handle.includes(".")) return null;
+  const db = supabaseAdmin();
+  const hosts = hostsForSlug(handle);
+  const { data, error } = await db.from("shops").select("*").in("myshopify_domain", hosts).maybeSingle();
+  if (error) {
+    if (isMissingRelation(error)) return null;
+    throw new Error(error.message);
+  }
+  if (data) return data as Shop;
+  const { data: byPrimary } = await db.from("shops").select("*").in("primary_domain", hosts).maybeSingle();
+  if (byPrimary) return byPrimary as Shop;
+  const { data: domain, error: domainError } = await db.from("domains").select("shop_id").in("host", hosts).maybeSingle();
+  if (domainError && !isMissingRelation(domainError)) throw new Error(domainError.message);
+  if (!domain?.shop_id) return null;
+  const { data: shop } = await db.from("shops").select("*").eq("id", domain.shop_id).maybeSingle();
+  return (shop as Shop | null) ?? null;
+}
+
+export async function findShopByHost(host: string) {
+  const hostname = host.split(":")[0].toLowerCase();
+  if (!/^[a-z0-9.-]+$/.test(hostname)) return null;
+  const slug = shopSlugFromHost(hostname);
+  if (slug) return findShopBySlug(slug);
+  const db = supabaseAdmin();
+  const { data: domain, error } = await db.from("domains").select("shop_id").eq("host", hostname).maybeSingle();
+  if (error && !isMissingRelation(error)) throw new Error(error.message);
+  if (domain?.shop_id) {
+    const { data } = await db.from("shops").select("*").eq("id", domain.shop_id).maybeSingle();
+    if (data) return data as Shop;
+  }
+  const { data } = await db.from("shops").select("*").or(`myshopify_domain.eq.${hostname},primary_domain.eq.${hostname}`).maybeSingle();
+  return (data as Shop | null) ?? null;
+}
+
+function storeHintFrom(h: Headers, url?: string) {
+  const fromHeader = h.get("x-makeit-store")?.trim().toLowerCase();
+  if (fromHeader) return { slug: fromHeader, host: "" };
+  const fromNext = h.get("next-url");
+  const candidates = [url, fromNext, h.get("x-url"), h.get("referer")];
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    try {
+      const parsed = candidate.startsWith("http") ? new URL(candidate) : new URL(candidate, "http://makeit.local");
+      const store = parsed.searchParams.get("store")?.trim().toLowerCase();
+      if (store) return { slug: store, host: "" };
+      const fromPath = parsed.pathname.match(/^\/s\/([^/]+)/)?.[1];
+      if (fromPath) return { slug: fromPath, host: "" };
+    } catch {
+      continue;
+    }
+  }
+  const host = h.get("x-forwarded-host") || h.get("host") || "";
+  const slug = shopSlugFromHost(host);
+  return { slug, host };
+}
+
+export async function peekStorefrontShop(request?: Request) {
+  const h = request?.headers ?? (await headers());
+  const hint = storeHintFrom(h, request?.url);
+  if (hint.slug) return findShopBySlug(hint.slug);
+  if (hint.host) return findShopByHost(hint.host);
+  return null;
+}
+
+export async function getStorefrontShop(request?: Request): Promise<Shop> {
+  const shop = await peekStorefrontShop(request);
+  if (!shop) throw new Error("Store not found");
+  return shop;
+}
+
+export async function getShop(): Promise<Shop> {
+  const db = supabaseAdmin();
+  const jar = await cookies();
+  const selected = jar.get(SHOP_COOKIE)?.value;
+  const account = await getAccount();
+  if (account) {
+    const shops = await listShopsForAccount(account.id);
+    const allowed = selected ? shops.find((shop) => shop.id === selected) : shops[0];
+    const id = allowed?.id ?? shops[0]?.id;
+    if (!id) throw new Error("No shop yet — create a store from /stores/new.");
+    const { data, error } = await db.from("shops").select("*").eq("id", id).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error("No shop yet — create a store from /stores/new.");
+    return data as Shop;
+  }
+  if (selected) {
+    const { data, error } = await db.from("shops").select("*").eq("id", selected).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (data) return data as Shop;
+  }
+  throw new Error("No shop yet — create a store from /stores/new.");
+}
+
+export function isMissingRelation(error: { message?: string } | null) {
+  const message = error?.message?.toLowerCase() ?? "";
+  return message.includes("does not exist") || message.includes("schema cache");
+}

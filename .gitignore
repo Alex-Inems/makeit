@@ -32,6 +32,16 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# Local account fallback until 0004_accounts.sql is applied
+/.data
+
+# xAI MCP image output
+/generated
+
+# Temporary (pending) and approved template previews
+/public/previews
 
 # vercel
 .vercel

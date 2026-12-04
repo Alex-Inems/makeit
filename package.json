@@ -6,12 +6,20 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "mcp:xai-image": "node mcp/xai-image.mjs",
+    "mcp:xai-image:check": "node mcp/xai-image.mjs --check",
+    "mcp:xai-image:generate": "node mcp/xai-image.mjs --generate"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1170.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@supabase/supabase-js": "^2.119.0",
     "next": "16.4.6",
+    "playwright": "^1.65.1",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

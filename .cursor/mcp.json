@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "xai-image": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${workspaceFolder}/mcp/xai-image.mjs"],
+      "envFile": "${workspaceFolder}/.env.local",
+      "env": {
+        "WORKSPACE_FOLDER": "${workspaceFolder}"
+      }
+    }
+  }
+}

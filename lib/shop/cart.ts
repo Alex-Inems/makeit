@@ -1,0 +1,229 @@
+import { cookies } from "next/headers";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { getStorefrontShop, type Shop } from "./shop";
+import { nextOrderNumber } from "./catalog";
+
+export function cartCookieName(shopId: string) {
+  return `makeit_cart_${shopId}`;
+}
+
+export const CART_COOKIE = "makeit_cart";
+
+export async function getCartToken(shopId: string) {
+  const jar = await cookies();
+  return jar.get(cartCookieName(shopId))?.value ?? jar.get(CART_COOKIE)?.value ?? null;
+}
+
+export async function getOrCreateCheckout(shop?: Shop) {
+  const current = shop ?? (await getStorefrontShop());
+  const db = supabaseAdmin();
+  const token = await getCartToken(current.id);
+  if (token) {
+    const { data } = await db
+      .from("checkouts")
+      .select("*, checkout_line_items(*)")
+      .eq("token", token)
+      .eq("shop_id", current.id)
+      .eq("status", "open")
+      .maybeSingle();
+    if (data) return data;
+  }
+  const created = crypto.randomUUID().replace(/-/g, "");
+  const { data, error } = await db
+    .from("checkouts")
+    .insert({
+      shop_id: current.id,
+      token: created,
+      abandoned_checkout_url: `/checkouts/${created}`,
+    })
+    .select("*, checkout_line_items(*)")
+    .single();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function totalsForLines(lines: Array<{ quantity: number; price: number }>, shop?: Shop) {
+  const current = shop ?? (await getStorefrontShop());
+  const db = supabaseAdmin();
+  const subtotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
+  const { data: rate } = await db.from("shipping_rates").select("price").limit(1).maybeSingle();
+  const { data: tax } = await db.from("tax_rates").select("rate").eq("shop_id", current.id).limit(1).maybeSingle();
+  const shipping = lines.length ? (rate?.price ?? 0) : 0;
+  const taxAmount = current.taxes_included ? 0 : Math.round(subtotal * Number(tax?.rate ?? 0));
+  return { subtotal, shipping, tax: taxAmount, total: subtotal + shipping + taxAmount };
+}
+
+export async function addToCart(variantId: string, quantity: number, shop?: Shop) {
+  const db = supabaseAdmin();
+  const current = shop ?? (await getStorefrontShop());
+  const checkout = await getOrCreateCheckout(current);
+  const { data: variant, error: variantError } = await db
+    .from("product_variants")
+    .select("id, price, title, product_id, products(title)")
+    .eq("id", variantId)
+    .maybeSingle();
+  if (variantError || !variant) throw new Error(variantError?.message || "Variant not found");
+  const title = (variant.products as { title?: string } | null)?.title || variant.title;
+  const existing = (checkout.checkout_line_items as Array<{ id: string; variant_id: string; quantity: number }>).find(
+    (line) => line.variant_id === variantId,
+  );
+  if (existing) {
+    await db
+      .from("checkout_line_items")
+      .update({ quantity: existing.quantity + quantity })
+      .eq("id", existing.id);
+  } else {
+    await db.from("checkout_line_items").insert({
+      checkout_id: checkout.id,
+      variant_id: variantId,
+      title,
+      quantity,
+      price: variant.price,
+    });
+  }
+  const { data: lines } = await db.from("checkout_line_items").select("*").eq("checkout_id", checkout.id);
+  const totals = await totalsForLines(lines ?? [], current);
+  await db
+    .from("checkouts")
+    .update({
+      subtotal_price: totals.subtotal,
+      total_tax: totals.tax,
+      total_price: totals.total,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", checkout.id);
+  return { token: checkout.token, ...totals, lines: lines ?? [] };
+}
+
+export async function completeCheckout(input: {
+  email: string;
+  phone?: string;
+  shipping_address: Record<string, string>;
+  shop?: Shop;
+}) {
+  const shop = input.shop ?? (await getStorefrontShop());
+  const db = supabaseAdmin();
+  const checkout = await getOrCreateCheckout(shop);
+  const lines = (checkout.checkout_line_items ?? []) as Array<{
+    variant_id: string | null;
+    title: string;
+    quantity: number;
+    price: number;
+  }>;
+  if (!lines.length) throw new Error("Cart is empty");
+  const totals = await totalsForLines(lines, shop);
+  const orderNumber = await nextOrderNumber(shop.id);
+
+  let customerId: string | null = null;
+  const { data: existingCustomer } = await db
+    .from("customers")
+    .select("id, orders_count, total_spent")
+    .eq("shop_id", shop.id)
+    .eq("email", input.email)
+    .maybeSingle();
+  if (existingCustomer) {
+    customerId = existingCustomer.id;
+    await db
+      .from("customers")
+      .update({
+        orders_count: (existingCustomer.orders_count ?? 0) + 1,
+        total_spent: (existingCustomer.total_spent ?? 0) + totals.total,
+      })
+      .eq("id", existingCustomer.id);
+  } else {
+    const { data: created } = await db
+      .from("customers")
+      .insert({
+        shop_id: shop.id,
+        email: input.email,
+        first_name: input.shipping_address.first_name,
+        last_name: input.shipping_address.last_name,
+        phone: input.phone ?? null,
+        orders_count: 1,
+        total_spent: totals.total,
+      })
+      .select("id")
+      .single();
+    customerId = created?.id ?? null;
+  }
+
+  const { data: order, error: orderError } = await db
+    .from("orders")
+    .insert({
+      shop_id: shop.id,
+      order_number: orderNumber,
+      name: `#${orderNumber}`,
+      email: input.email,
+      phone: input.phone ?? null,
+      customer_id: customerId,
+      financial_status: "paid",
+      fulfillment_status: "unfulfilled",
+      status: "open",
+      subtotal_price: totals.subtotal,
+      total_shipping: totals.shipping,
+      total_tax: totals.tax,
+      total_price: totals.total,
+      total_outstanding: 0,
+      processed_at: new Date().toISOString(),
+      shipping_address: input.shipping_address,
+      billing_address: input.shipping_address,
+      source_name: "web",
+    })
+    .select("*")
+    .single();
+  if (orderError) throw new Error(orderError.message);
+
+  for (const line of lines) {
+    let productId: string | null = null;
+    if (line.variant_id) {
+      const { data: variant } = await db.from("product_variants").select("product_id").eq("id", line.variant_id).maybeSingle();
+      productId = variant?.product_id ?? null;
+    }
+    await db.from("order_line_items").insert({
+      order_id: order.id,
+      variant_id: line.variant_id,
+      product_id: productId,
+      title: line.title,
+      quantity: line.quantity,
+      price: line.price,
+    });
+    if (line.variant_id) {
+      const { data: item } = await db.from("inventory_items").select("id").eq("variant_id", line.variant_id).maybeSingle();
+      if (item) {
+        const { data: level } = await db
+          .from("inventory_levels")
+          .select("id, available")
+          .eq("inventory_item_id", item.id)
+          .limit(1)
+          .maybeSingle();
+        if (level) {
+          await db
+            .from("inventory_levels")
+            .update({ available: Math.max(0, (level.available ?? 0) - line.quantity) })
+            .eq("id", level.id);
+        }
+      }
+    }
+  }
+
+  await db.from("transactions").insert({
+    order_id: order.id,
+    kind: "sale",
+    status: "success",
+    amount: totals.total,
+    gateway: "manual",
+  });
+  await db
+    .from("checkouts")
+    .update({
+      status: "completed",
+      email: input.email,
+      phone: input.phone ?? null,
+      customer_id: customerId,
+      shipping_address: input.shipping_address,
+      completed_at: new Date().toISOString(),
+    })
+    .eq("id", checkout.id);
+
+  return order;
+}
