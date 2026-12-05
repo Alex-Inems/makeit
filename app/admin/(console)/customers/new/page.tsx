@@ -1,10 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Button, Card, Field, PageHeader, inputClass } from "@/components/admin/ui";
 
 export default function NewCustomerPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
+      <NewCustomerForm />
+    </Suspense>
+  );
+}
+
+function NewCustomerForm() {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
 

@@ -19,6 +19,10 @@ type FileDB = {
 const filePath = path.join(process.cwd(), ".data", "auth.json");
 let postgres: boolean | null = null;
 
+function allowFileFallback() {
+  return process.env.VERCEL !== "1" && process.env.NODE_ENV !== "production";
+}
+
 function missingRelation(error: { message?: string } | null) {
   const message = error?.message?.toLowerCase() ?? "";
   return message.includes("does not exist") || message.includes("schema cache");
@@ -98,6 +102,10 @@ export async function createAccount(input: { email: string; password_hash: strin
     }
   } catch (error) {
     if (error instanceof Error && error.message.includes("already exists")) throw error;
+    if (!allowFileFallback()) throw error instanceof Error ? error : new Error("Could not create account");
+  }
+  if (!allowFileFallback()) {
+    throw new Error("Accounts are not set up. Run supabase/migrations/0004_accounts.sql in the project database.");
   }
   return fileCreateAccount(input);
 }
@@ -113,9 +121,10 @@ export async function findAccountByEmail(email: string) {
       if (!error) return (data as AccountRecord | null) ?? null;
       if (!isUnavailable(error)) throw new Error(error.message);
     }
-  } catch {
-    /* use local accounts */
+  } catch (error) {
+    if (!allowFileFallback()) throw error;
   }
+  if (!allowFileFallback()) return null;
   const db = await readFileDB();
   return db.accounts.find((row) => row.email === email) ?? null;
 }
@@ -127,9 +136,10 @@ export async function findAccountById(id: string) {
       if (!error) return (data as AccountRecord | null) ?? null;
       if (!isUnavailable(error)) throw new Error(error.message);
     }
-  } catch {
-    /* use local accounts */
+  } catch (error) {
+    if (!allowFileFallback()) throw error;
   }
+  if (!allowFileFallback()) return null;
   const db = await readFileDB();
   return db.accounts.find((row) => row.id === id) ?? null;
 }
@@ -141,9 +151,10 @@ export async function shopIdsForAccount(accountId: string) {
       if (!error) return (data ?? []).map((row) => row.shop_id as string);
       if (!isUnavailable(error)) throw new Error(error.message);
     }
-  } catch {
-    /* use local memberships */
+  } catch (error) {
+    if (!allowFileFallback()) throw error;
   }
+  if (!allowFileFallback()) return [];
   const db = await readFileDB();
   return db.memberships.filter((row) => row.account_id === accountId).map((row) => row.shop_id);
 }
@@ -155,8 +166,11 @@ export async function linkAccountShop(accountId: string, shopId: string) {
       if (!error) return;
       if (!isUnavailable(error)) throw new Error(error.message);
     }
-  } catch {
-    /* keep a local membership so the account can still open this store */
+  } catch (error) {
+    if (!allowFileFallback()) throw error;
+  }
+  if (!allowFileFallback()) {
+    throw new Error("Accounts are not set up. Run supabase/migrations/0004_accounts.sql in the project database.");
   }
   const db = await readFileDB();
   if (!db.memberships.some((row) => row.account_id === accountId && row.shop_id === shopId)) {

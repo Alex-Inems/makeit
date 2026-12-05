@@ -2,23 +2,23 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { ACCOUNT_COOKIE } from "@/lib/auth/constants";
 import { BRAND_DOMAIN } from "@/lib/brand";
-import { isLocalHostname, shopSlugFromHost } from "@/lib/shop/url";
+import { incomingHost, isLocalHostname, shopSlugFromHost } from "@/lib/shop/url";
 
 function hostPort(request: NextRequest) {
-  const host = request.headers.get("host") || "";
+  const host = incomingHost(request.headers);
   return host.match(/:(\d+)$/)?.[1] || request.nextUrl.port || "";
 }
 
 function platformHost(request: NextRequest) {
   const port = hostPort(request);
-  const host = request.headers.get("host") || "";
+  const host = incomingHost(request.headers);
   if (isLocalHostname(host)) return port ? `localhost:${port}` : "localhost";
   return port ? `${BRAND_DOMAIN}:${port}` : BRAND_DOMAIN;
 }
 
 function storeHost(request: NextRequest, slug: string) {
   const port = hostPort(request);
-  const host = request.headers.get("host") || "";
+  const host = incomingHost(request.headers);
   if (isLocalHostname(host)) return port ? `${slug}.localhost:${port}` : `${slug}.localhost`;
   return port ? `${slug}.${BRAND_DOMAIN}:${port}` : `${slug}.${BRAND_DOMAIN}`;
 }
@@ -38,7 +38,7 @@ function rewriteToStore(request: NextRequest, slug: string, pathname: string) {
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const host = request.headers.get("host") || "";
+  const host = incomingHost(request.headers);
   const hostSlug = shopSlugFromHost(host);
 
   if (pathname.startsWith("/s/")) {

@@ -4,9 +4,17 @@ import { MakeitMark } from "@/components/admin/icons";
 import { readJson } from "@/lib/http/json";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 export default function StoresLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<div className="admin-app min-h-svh bg-background">{children}</div>}>
+      <StoresChrome>{children}</StoresChrome>
+    </Suspense>
+  );
+}
+
+function StoresChrome({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
 

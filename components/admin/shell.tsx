@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { adminNav } from "@/lib/admin/nav";
 import { displayDomain } from "@/lib/brand";
 import { readJson } from "@/lib/http/json";
@@ -10,6 +10,14 @@ import { storefrontPath } from "@/lib/shop/url";
 import { MakeitMark, Chevron, SearchIcon, icons } from "./icons";
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<div className="min-h-svh bg-background">{children}</div>}>
+      <AdminShellInner>{children}</AdminShellInner>
+    </Suspense>
+  );
+}
+
+function AdminShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [shopName, setShopName] = useState("Store");
   const [shopDomain, setShopDomain] = useState("");

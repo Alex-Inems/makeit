@@ -1,10 +1,32 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { Button, Card, PageHeader } from "./ui";
 
 export function CreateResource({
+  title,
+  type,
+  backHref,
+  children,
+  transform,
+}: {
+  title: string;
+  type: string;
+  backHref: string;
+  children: ReactNode;
+  transform?: (data: Record<string, string>) => Record<string, unknown>;
+}) {
+  return (
+    <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
+      <CreateResourceInner title={title} type={type} backHref={backHref} transform={transform}>
+        {children}
+      </CreateResourceInner>
+    </Suspense>
+  );
+}
+
+function CreateResourceInner({
   title,
   type,
   backHref,

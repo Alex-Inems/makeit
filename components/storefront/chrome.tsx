@@ -24,6 +24,20 @@ export function StoreChrome({
   children: React.ReactNode;
   shopName?: string | null;
 }) {
+  return (
+    <Suspense fallback={<div className="min-h-svh bg-white">{children}</div>}>
+      <StoreChromeInner shopName={shopName}>{children}</StoreChromeInner>
+    </Suspense>
+  );
+}
+
+function StoreChromeInner({
+  children,
+  shopName,
+}: {
+  children: React.ReactNode;
+  shopName?: string | null;
+}) {
   const pathname = usePathname();
   const [data, setData] = useState<Catalog>({});
   const [count, setCount] = useState(0);

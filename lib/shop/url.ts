@@ -6,6 +6,11 @@ export function hostnameOf(host: string | null | undefined) {
   return (host || "").split(":")[0].toLowerCase();
 }
 
+export function incomingHost(headers: Headers) {
+  const raw = headers.get("x-forwarded-host") || headers.get("host") || "";
+  return raw.split(",")[0]?.trim() || "";
+}
+
 export function isLocalHostname(hostname: string) {
   const host = hostnameOf(hostname);
   return host === "localhost" || host === "127.0.0.1" || host.endsWith(".localhost");

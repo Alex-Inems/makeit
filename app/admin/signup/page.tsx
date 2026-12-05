@@ -1,12 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MakeitMark } from "@/components/admin/icons";
 import { readJson } from "@/lib/http/json";
 
 export default function SignupPage() {
+  return (
+    <Suspense fallback={<main className="admin-app min-h-svh bg-ink" />}>
+      <SignupForm />
+    </Suspense>
+  );
+}
+
+function SignupForm() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);

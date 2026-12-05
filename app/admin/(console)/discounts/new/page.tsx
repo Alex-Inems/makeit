@@ -1,10 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Button, Card, Field, PageHeader, inputClass } from "@/components/admin/ui";
 
 export default function NewDiscountPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
+      <NewDiscountForm />
+    </Suspense>
+  );
+}
+
+function NewDiscountForm() {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {

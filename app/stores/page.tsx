@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { displayDomain } from "@/lib/brand";
 import { readJson } from "@/lib/http/json";
 import { storefrontPath } from "@/lib/shop/url";
@@ -17,6 +17,14 @@ type ShopRow = {
 };
 
 export default function StoresPage() {
+  return (
+    <Suspense fallback={<main className="mx-auto max-w-3xl px-5 py-10 text-[13px] text-muted">Loading stores…</main>}>
+      <StoresList />
+    </Suspense>
+  );
+}
+
+function StoresList() {
   const router = useRouter();
   const [shops, setShops] = useState<ShopRow[]>([]);
   const [currentId, setCurrentId] = useState<string | null>(null);
