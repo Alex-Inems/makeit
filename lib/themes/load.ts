@@ -88,14 +88,16 @@ function isFinitePreset(value?: string | null): value is ThemePresetId {
 
 export async function listShopThemes(shopId: string, brandColor?: string | null) {
   const db = supabaseAdmin();
-  let { data, error } = await db.from("themes").select(FULL_SELECT).eq("shop_id", shopId).order("created_at");
+  const full = await db.from("themes").select(FULL_SELECT).eq("shop_id", shopId).order("created_at");
+  let rows: ThemeRow[] | null = (full.data ?? null) as ThemeRow[] | null;
+  let error = full.error;
   if (error && missingThemeColumn(error)) {
     const fallback = await db.from("themes").select(BASIC_SELECT).eq("shop_id", shopId).order("created_at");
-    data = fallback.data as ThemeRow[] | null;
+    rows = (fallback.data ?? null) as ThemeRow[] | null;
     error = fallback.error;
   }
   if (error) throw new Error(error.message);
-  return Promise.all((data ?? []).map((row) => hydrateTheme(row as ThemeRow, brandColor)));
+  return Promise.all((rows ?? []).map((row) => hydrateTheme(row, brandColor)));
 }
 
 export async function getShopTheme(shopId: string, previewId?: string | null, brandColor?: string | null): Promise<ShopTheme | null> {

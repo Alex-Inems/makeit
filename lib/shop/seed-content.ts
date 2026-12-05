@@ -143,7 +143,10 @@ function normalizeContent(shop: SeedShopInput, raw: SeedStoreContent): SeedStore
       product_type: String(product.product_type || base.product_type || "Retail"),
       description_html: description,
       price: Math.min(9999999, Math.max(1, Math.round(Number(product.price) || base.price))),
-      compare_at_price: product.compare_at_price == null || product.compare_at_price === "" ? null : Math.round(Number(product.compare_at_price) || 0) || null,
+      compare_at_price: (() => {
+        const compare = Number(product.compare_at_price);
+        return Number.isFinite(compare) && compare > 0 ? Math.round(compare) : null;
+      })(),
       inventory: Math.max(4, Math.round(Number(product.inventory) || 18)),
       collection: handleize(product.collection || collections[0]?.handle || "featured"),
       tags: Array.isArray(product.tags) ? product.tags.map(String).slice(0, 6) : [],

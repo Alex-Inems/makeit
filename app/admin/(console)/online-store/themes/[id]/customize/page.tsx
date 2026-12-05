@@ -8,6 +8,12 @@ import { readJson } from "@/lib/http/json";
 import { storefrontPath } from "@/lib/shop/url";
 import { getThemePreset, type ShopTheme, type ThemeSection, type ThemeSettings } from "@/lib/themes/presets";
 
+type ThemePayload = {
+  theme?: ShopTheme | null;
+  shop?: { name?: string; myshopify_domain?: string; primary_domain?: string | null };
+  error?: string;
+};
+
 export default function CustomizePage() {
   return (
     <Suspense fallback={<div className="min-h-40" />}>
@@ -27,7 +33,7 @@ function CustomizeBody() {
 
   useEffect(() => {
     void fetch(`/api/shop/themes/${params.id}`)
-      .then((res) => readJson(res, { theme: null, error: "Theme not found" }))
+      .then((res) => readJson<ThemePayload>(res, { theme: null, error: "Theme not found" }))
       .then((json) => {
         if (json.theme) {
           setTheme(json.theme);
@@ -54,7 +60,7 @@ function CustomizeBody() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ settings }),
     });
-    const json = await readJson(res, { error: "Could not save" });
+    const json = await readJson<ThemePayload>(res, { error: "Could not save" });
     setSaving(false);
     if (!res.ok) {
       setError(json.error || "Could not save");
