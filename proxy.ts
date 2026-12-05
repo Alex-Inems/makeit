@@ -15,17 +15,16 @@ function withPort(hostname: string, port: string) {
 function platformHost(request: NextRequest) {
   const port = hostPort(request);
   const host = incomingHost(request.headers);
-  const base = platformBase(host);
-  if (isLocalHostname(host) || base === "localhost") return withPort("localhost", port);
-  return withPort(base, port);
+  if (isLocalHostname(host)) return withPort("localhost", port);
+  return withPort(platformBase(host), port);
 }
 
 function storeHost(request: NextRequest, slug: string) {
   const port = hostPort(request);
   const host = incomingHost(request.headers);
   const base = platformBase(host);
-  if (isLocalHostname(host) || base === "localhost") return withPort(`${slug}.localhost`, port);
-  return withPort(`${slug}.${base}`, port);
+  const store = base === "localhost" ? "lvh.me" : base;
+  return withPort(`${slug}.${store}`, port);
 }
 
 function withStoreHeaders(request: NextRequest, slug: string) {

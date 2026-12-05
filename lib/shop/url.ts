@@ -1,7 +1,8 @@
 import { BRAND_DOMAIN } from "@/lib/brand";
 
-const STORE_BASES = [BRAND_DOMAIN, "makeit.test", "myshopify.test"];
+const STORE_BASES = [BRAND_DOMAIN, "makeit.test", "myshopify.test", "lvh.me"];
 const PAAS_SUFFIXES = ["vercel.app", "now.sh"];
+const LOCAL_STORE_DOMAIN = "lvh.me";
 
 export function hostnameOf(host: string | null | undefined) {
   const raw = (host || "").trim().toLowerCase();
@@ -25,13 +26,22 @@ export function configuredAppDomain() {
 
 export function isLocalHostname(hostname: string) {
   const host = hostnameOf(hostname);
-  return host === "localhost" || host === "127.0.0.1" || host.endsWith(".localhost");
+  return (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host.endsWith(".localhost") ||
+    host === LOCAL_STORE_DOMAIN ||
+    host.endsWith(`.${LOCAL_STORE_DOMAIN}`)
+  );
 }
 
 export function platformBase(host: string | null | undefined) {
   const hostname = hostnameOf(host);
   if (!hostname || hostname === "127.0.0.1") return "localhost";
   if (hostname === "localhost" || hostname.endsWith(".localhost")) return "localhost";
+  if (hostname === LOCAL_STORE_DOMAIN || hostname === `www.${LOCAL_STORE_DOMAIN}` || hostname.endsWith(`.${LOCAL_STORE_DOMAIN}`)) {
+    return LOCAL_STORE_DOMAIN;
+  }
   const configured = configuredAppDomain();
   if (configured && (hostname === configured || hostname === `www.${configured}` || hostname.endsWith(`.${configured}`))) {
     return configured;
@@ -87,10 +97,13 @@ export function slugFromStorePath(pathname: string) {
   return match?.[1] ?? "";
 }
 
+function storeBase(base: string) {
+  return base === "localhost" ? LOCAL_STORE_DOMAIN : base;
+}
+
 function originFromBase(slug: string, base: string, protocol: string, port: string) {
   const portPart = port && port !== "80" && port !== "443" ? `:${port}` : "";
-  if (base === "localhost") return `${protocol}//${slug}.localhost${portPart}`;
-  return `${protocol}//${slug}.${base}${portPart}`;
+  return `${protocol}//${slug}.${storeBase(base)}${portPart}`;
 }
 
 export function storefrontOrigin(slug: string, host?: string | null) {
@@ -114,8 +127,8 @@ export function storefrontOrigin(slug: string, host?: string | null) {
 export function storefrontHost(shop: { myshopify_domain?: string | null; primary_domain?: string | null } | string, host?: string | null) {
   const slug = typeof shop === "string" ? shop : shopSlug(shop);
   if (!slug) return "";
-  const base = currentPlatformBase(host);
-  return base === "localhost" ? `${slug}.localhost` : `${slug}.${base}`;
+  const base = storeBase(currentPlatformBase(host));
+  return `${slug}.${base}`;
 }
 
 export function storefrontPath(
