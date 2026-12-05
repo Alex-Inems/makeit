@@ -20,9 +20,9 @@ async function PageBody({ params }: { params: Promise<{ handle: string }> }) {
     );
   }
   return (
-    <main className="mx-auto max-w-3xl px-4 py-12">
-      <h1 className="text-3xl font-semibold">{page.title}</h1>
-      <div className="prose mt-6 text-sm" dangerouslySetInnerHTML={{ __html: page.body_html || "" }} />
+    <main className="mx-auto max-w-3xl px-5 py-12">
+      <h1 className="text-4xl tracking-tight">{page.title}</h1>
+      <div className="store-prose mt-8 text-[16px] leading-8" dangerouslySetInnerHTML={{ __html: page.body_html || "" }} />
     </main>
   );
 }

@@ -51,7 +51,7 @@ function SignupForm() {
           <MakeitMark />
         </div>
         <h1 className="mt-4 text-center text-[20px] font-semibold">Create your store</h1>
-        <p className="mt-1 text-center text-[13px] text-muted">One email. Your store is ready after signup.</p>
+        <p className="mt-1 text-center text-[13px] text-muted">One email. Grok writes your catalog, pages, and photos from these details.</p>
         <input name="first_name" className="p-input mt-6" placeholder="Your name" autoComplete="given-name" />
         <input name="email" type="email" required className="p-input mt-3" placeholder="Email" autoComplete="email" />
         <input name="password" type="password" required minLength={8} className="p-input mt-3" placeholder="Password (8+ characters)" autoComplete="new-password" />
@@ -88,7 +88,7 @@ function SignupForm() {
         </div>
         {error ? <p className="mt-2 text-[13px] text-danger">{error}</p> : null}
         <button type="submit" disabled={saving} className="p-btn p-btn-primary mt-4 h-9 w-full disabled:opacity-50">
-          {saving ? "Creating store…" : "Create store"}
+          {saving ? "Grok is writing your store…" : "Create store"}
         </button>
         <p className="mt-4 text-center text-[13px] text-muted">
           Already have an account?{" "}

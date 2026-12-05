@@ -16,7 +16,14 @@ export default function SearchPage() {
 function SearchBody() {
   const pathname = usePathname();
   const [q, setQ] = useState("");
-  const [products, setProducts] = useState<Array<{ handle: string; title: string; product_variants?: Array<{ price: number; compare_at_price: number | null }> }>>([]);
+  const [products, setProducts] = useState<
+    Array<{
+      handle: string;
+      title: string;
+      product_variants?: Array<{ price: number; compare_at_price: number | null }>;
+      product_media?: Array<{ src?: string | null; alt?: string | null }>;
+    }>
+  >([]);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();

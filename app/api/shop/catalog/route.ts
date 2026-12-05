@@ -1,6 +1,8 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { shopError } from "@/lib/shop/guard";
 import { peekStorefrontShop, publicShop, isMissingRelation } from "@/lib/shop/shop";
+import { getShopTheme } from "@/lib/themes/load";
+import { publicTheme } from "@/lib/themes/presets";
 
 export async function GET(request: Request) {
   try {
@@ -47,6 +49,7 @@ export async function GET(request: Request) {
       .select("handle, title, menu_items(title, url, position)")
       .eq("shop_id", shop.id);
     const { data: policies } = await db.from("policies").select("handle, title").eq("shop_id", shop.id);
+    const theme = await getShopTheme(shop.id, searchParams.get("preview_theme_id") || request.headers.get("x-makeit-preview-theme"), shop.brand_color);
     return Response.json({
       shop: publicShop(shop),
       products: products ?? [],
@@ -54,6 +57,7 @@ export async function GET(request: Request) {
       pages: pages ?? [],
       menus: menus ?? [],
       policies: policies ?? [],
+      theme: publicTheme(theme),
     });
   } catch (error) {
     const err = error as { message?: string };

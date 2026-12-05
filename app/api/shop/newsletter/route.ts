@@ -1,0 +1,36 @@
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { shopError } from "@/lib/shop/guard";
+import { peekStorefrontShop } from "@/lib/shop/shop";
+
+export async function POST(request: Request) {
+  try {
+    const shop = await peekStorefrontShop(request);
+    if (!shop) return Response.json({ error: "Store not found" }, { status: 404 });
+    const body = (await request.json()) as { email?: string };
+    const email = String(body.email || "").trim().toLowerCase();
+    if (!email || !email.includes("@")) {
+      return Response.json({ error: "Enter a valid email" }, { status: 400 });
+    }
+    const db = supabaseAdmin();
+    const { data: existing } = await db.from("customers").select("id").eq("shop_id", shop.id).eq("email", email).maybeSingle();
+    if (existing?.id) {
+      await db
+        .from("customers")
+        .update({ accepts_marketing: true, accepts_marketing_updated_at: new Date().toISOString(), tags: ["newsletter"] })
+        .eq("id", existing.id);
+    } else {
+      const { error } = await db.from("customers").insert({
+        shop_id: shop.id,
+        email,
+        accepts_marketing: true,
+        accepts_marketing_updated_at: new Date().toISOString(),
+        tags: ["newsletter"],
+        currency: shop.currency,
+      });
+      if (error) return shopError(error);
+    }
+    return Response.json({ ok: true });
+  } catch (error) {
+    return shopError(error as { message?: string });
+  }
+}

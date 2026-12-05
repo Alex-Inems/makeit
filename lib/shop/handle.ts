@@ -1,5 +1,5 @@
 export function handleize(value: string) {
-  return value
+  return String(value || "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")

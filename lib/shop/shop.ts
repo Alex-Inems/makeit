@@ -46,6 +46,8 @@ export function publicShop(shop: Shop) {
     brand_color: shop.brand_color,
     logo_url: shop.logo_url,
     country_code: shop.country_code,
+    city: shop.city,
+    email: shop.customer_email || shop.email,
   };
 }
 

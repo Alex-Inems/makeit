@@ -27,10 +27,22 @@ function storeHost(request: NextRequest, slug: string) {
   return withPort(`${slug}.${store}`, port);
 }
 
+function withPreviewHeader(request: NextRequest, headers = new Headers(request.headers)) {
+  const preview = request.nextUrl.searchParams.get("preview_theme_id");
+  if (preview) headers.set("x-makeit-preview-theme", preview);
+  return headers;
+}
+
 function withStoreHeaders(request: NextRequest, slug: string) {
-  const headers = new Headers(request.headers);
+  const headers = withPreviewHeader(request);
   headers.set("x-makeit-store", slug);
   return headers;
+}
+
+function nextWithPreview(request: NextRequest) {
+  const headers = withPreviewHeader(request);
+  if (!request.nextUrl.searchParams.get("preview_theme_id")) return NextResponse.next();
+  return NextResponse.next({ request: { headers } });
 }
 
 function rewriteToStore(request: NextRequest, slug: string, pathname: string) {
@@ -74,8 +86,8 @@ export function proxy(request: NextRequest) {
   }
 
   const gated = pathname.startsWith("/admin") || pathname.startsWith("/stores");
-  if (!gated) return NextResponse.next();
-  if (pathname.startsWith("/admin/login") || pathname.startsWith("/admin/signup")) return NextResponse.next();
+  if (!gated) return nextWithPreview(request);
+  if (pathname.startsWith("/admin/login") || pathname.startsWith("/admin/signup")) return nextWithPreview(request);
 
   const cookie = request.cookies.get(ACCOUNT_COOKIE)?.value;
   if (!cookie) {
@@ -83,7 +95,7 @@ export function proxy(request: NextRequest) {
     login.searchParams.set("from", pathname);
     return NextResponse.redirect(login);
   }
-  return NextResponse.next();
+  return nextWithPreview(request);
 }
 
 export const config = {

@@ -14,10 +14,10 @@ async function Body({ params }: { params: Promise<{ blog: string; article: strin
   const post = await getArticle(blog, article);
   if (!post) return <main className="mx-auto max-w-3xl px-4 py-20 text-sm text-muted">Article not found.</main>;
   return (
-    <main className="mx-auto max-w-3xl px-4 py-12">
-      <p className="text-sm text-muted">{post.author}</p>
-      <h1 className="mt-1 text-3xl font-semibold">{post.title}</h1>
-      <div className="prose mt-6 text-sm" dangerouslySetInnerHTML={{ __html: post.body_html || "" }} />
+    <main className="mx-auto max-w-3xl px-5 py-12">
+      <p className="text-[13px] tracking-wide text-[color:var(--store-muted)]">{post.author}</p>
+      <h1 className="mt-2 text-4xl tracking-tight">{post.title}</h1>
+      <div className="store-prose mt-8 text-[16px] leading-8" dangerouslySetInnerHTML={{ __html: post.body_html || "" }} />
     </main>
   );
 }

@@ -7,6 +7,8 @@ import { SHOP_COOKIE } from "@/lib/auth/constants";
 import { shopCookie } from "@/lib/auth/session";
 import { incomingHost } from "@/lib/shop/url";
 
+export const maxDuration = 180;
+
 export async function GET() {
   const denied = await requireAdmin();
   if (denied) return denied;

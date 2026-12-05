@@ -18,9 +18,13 @@ export function storeHref(href: string, _pathname?: string) {
 
 export function storeApiUrl(input: string, pathname?: string) {
   const slug = currentStoreSlug(pathname);
-  if (!slug || input.startsWith("http://") || input.startsWith("https://")) return input;
+  if (input.startsWith("http://") || input.startsWith("https://")) return input;
   const url = new URL(input, "http://makeit.local");
-  url.searchParams.set("store", slug);
+  if (slug) url.searchParams.set("store", slug);
+  if (typeof window !== "undefined") {
+    const preview = new URLSearchParams(window.location.search).get("preview_theme_id");
+    if (preview) url.searchParams.set("preview_theme_id", preview);
+  }
   return `${url.pathname}${url.search}`;
 }
 

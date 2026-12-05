@@ -47,6 +47,10 @@ export function adminSecret() {
   return required("ADMIN_SECRET");
 }
 
+export function xaiApiKey() {
+  return process.env.XAI_API_KEY?.trim() || "";
+}
+
 export function isConfigured() {
   return missingEnv().length === 0;
 }

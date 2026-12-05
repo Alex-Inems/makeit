@@ -1,6 +1,8 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { linkAccountShop } from "@/lib/auth/store";
 import { BRAND_COLOR } from "@/lib/brand";
+import { provisionShopThemes } from "@/lib/themes/install";
+import { seedLaunchStore } from "./seed-store";
 import { storeHostname } from "./url";
 import { handleize } from "./handle";
 
@@ -71,7 +73,11 @@ export async function provisionShop(input: {
   const { data: zone } = await db.from("shipping_zones").insert({ shop_id: shop.id, name: "Domestic", countries: [{ code: country }] }).select("id").single();
   if (zone) await db.from("shipping_rates").insert({ zone_id: zone.id, name: "Standard", price: 0 });
   await db.from("tax_rates").insert({ shop_id: shop.id, country_code: country, name: "VAT", rate: country === "NG" ? 0.075 : 0 });
-  await db.from("themes").insert({ shop_id: shop.id, name: "Studio", role: "main" });
+  try {
+    await provisionShopThemes(shop.id, input.industry);
+  } catch {
+    await db.from("themes").insert({ shop_id: shop.id, name: "Studio", role: "main" });
+  }
   await db.from("pages").insert([
     { shop_id: shop.id, title: "About", handle: "about", body_html: `<p>${input.name} is now on MAKEIT.</p>`, published_at: new Date().toISOString() },
     { shop_id: shop.id, title: "Contact", handle: "contact", body_html: `<p>${email}</p>`, published_at: new Date().toISOString() },
@@ -108,6 +114,21 @@ export async function provisionShop(input: {
       ["customer_account_welcome", "Customer account welcome"],
     ].map(([name, title]) => ({ shop_id: shop.id, name, title, body_html: title, enabled: true })),
   );
+
+  try {
+    await seedLaunchStore({
+      id: shop.id,
+      name: shop.name,
+      email,
+      city: input.city,
+      currency,
+      country_code: country,
+      industry: input.industry,
+      firstName: input.firstName,
+    });
+  } catch (error) {
+    console.error("[seedLaunchStore]", error instanceof Error ? error.message : error);
+  }
 
   return shop;
 }

@@ -151,13 +151,26 @@ select {
 
 .store-app {
   font-family: var(--font-inter), Inter, Arial, Helvetica, sans-serif;
-  background: #fffdf8;
-  color: #161412;
+  background: var(--store-bg, #fffdf8);
+  color: var(--store-text, #161412);
+}
+
+.store-theme {
+  background: var(--store-bg, #fffdf8);
+  color: var(--store-text, #161412);
 }
 
 .store-app h1,
-.store-app h2 {
+.store-app h2,
+.store-theme h1,
+.store-theme h2 {
   font-family: var(--font-display), "Cormorant Garamond", Georgia, serif;
+}
+
+.store-theme[data-heading="sans"] h1,
+.store-theme[data-heading="sans"] h2 {
+  font-family: var(--font-inter), Inter, Arial, Helvetica, sans-serif;
+  letter-spacing: -0.03em;
 }
 
 .store-btn {
@@ -166,14 +179,92 @@ select {
   align-items: center;
   justify-content: center;
   padding: 0 28px;
-  background: #161412;
-  color: #fffdf8;
+  background: var(--store-text, #161412);
+  color: var(--store-bg, #fffdf8);
   font-size: 14px;
   letter-spacing: 0.04em;
 }
 
 .store-btn:hover {
-  background: #b08956;
+  background: var(--store-accent, #b08956);
+}
+
+.store-product-grid {
+  display: grid;
+  gap: 2rem;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+
+@media (min-width: 640px) {
+  .store-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .store-product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .store-theme[data-preset="atelier"] .store-product-grid,
+  .store-product-grid-atelier {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .store-theme[data-preset="kiosk"] .store-product-grid,
+  .store-product-grid-kiosk {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.store-theme-dense .store-product-grid {
+  gap: 1rem;
+}
+
+.store-product-media {
+  aspect-ratio: 3 / 4;
+}
+
+.store-theme[data-preset="market"] .store-product-media,
+.store-theme[data-preset="kiosk"] .store-product-media {
+  aspect-ratio: 1 / 1;
+}
+
+.store-theme[data-preset="lumen"] .store-product-media {
+  aspect-ratio: 4 / 5;
+}
+
+.store-theme-rounded .store-product-media,
+.store-theme-rounded .store-btn {
+  border-radius: 18px;
+}
+
+.store-theme[data-preset="atelier"] .store-hero-bleed {
+  background: var(--store-surface);
+}
+
+.store-theme[data-preset="kiosk"] .store-brand {
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.store-theme-dense .store-btn {
+  height: 40px;
+  padding: 0 18px;
+}
+
+.store-prose h3 {
+  margin-top: 1.5rem;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+}
+
+.store-prose p + p,
+.store-prose ul {
+  margin-top: 0.85rem;
+}
+
+.store-prose li {
+  margin-top: 0.35rem;
 }
 
 *:focus-visible {

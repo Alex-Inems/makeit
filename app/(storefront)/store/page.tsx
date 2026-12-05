@@ -1,8 +1,9 @@
-import Link from "next/link";
 import { Suspense } from "react";
-import { ProductCard } from "@/components/storefront/chrome";
-import { supabaseAdmin } from "@/lib/supabase/admin";
-import { storefrontReady } from "@/lib/shop/storefront";
+import { HomepageSections } from "@/components/storefront/sections";
+import { getHomeCatalog, storefrontReady } from "@/lib/shop/storefront";
+import { getShopTheme } from "@/lib/themes/load";
+import { defaultStudioTheme } from "@/lib/themes/presets";
+import { headers } from "next/headers";
 
 export default function OnlineStoreHome() {
   return (
@@ -22,34 +23,19 @@ async function StoreHome() {
       </main>
     );
   }
-  const { data: products } = await supabaseAdmin()
-    .from("products")
-    .select("handle, title, product_variants(price, compare_at_price)")
-    .eq("shop_id", shop.id)
-    .eq("status", "active")
-    .order("title");
+  const preview = (await headers()).get("x-makeit-preview-theme");
+  const theme = (await getShopTheme(shop.id, preview, shop.brand_color)) ?? defaultStudioTheme();
+  const catalog = await getHomeCatalog(shop.id);
 
   return (
-    <main>
-      <section className="border-b border-line px-5 py-20 text-center">
-        <p className="text-[13px] tracking-[0.2em] text-muted uppercase">Website</p>
-        <h1 className="mt-3 text-4xl tracking-tight">{shop.name}</h1>
-        <Link href="/collections/all" className="store-btn mt-8">
-          Catalog
-        </Link>
-      </section>
-      <section className="mx-auto max-w-[1200px] px-5 py-16">
-        <h2 className="mb-8 text-2xl tracking-tight">Products</h2>
-        {(products ?? []).length === 0 ? (
-          <p className="text-[14px] text-[#6a6a6a]">This store has no products yet. Add them from admin → Products.</p>
-        ) : (
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {(products ?? []).map((product) => (
-              <ProductCard key={product.handle} product={product} />
-            ))}
-          </div>
-        )}
-      </section>
-    </main>
+    <HomepageSections
+      sections={theme.settings.sections}
+      shopName={shop.name}
+      presetId={theme.preset}
+      products={catalog.products}
+      collections={catalog.collections}
+      articles={catalog.articles}
+      testimonials={theme.settings.testimonials ?? []}
+    />
   );
 }

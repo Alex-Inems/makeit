@@ -70,6 +70,50 @@ export async function getPolicy(handle: string) {
   return data;
 }
 
+export async function getHomeCatalog(shopId: string) {
+  const db = supabaseAdmin();
+  const [{ data: products }, { data: collections }, { data: articles }] = await Promise.all([
+    db
+      .from("products")
+      .select("handle, title, product_variants(price, compare_at_price), product_media(src, alt, position)")
+      .eq("shop_id", shopId)
+      .eq("status", "active")
+      .order("title"),
+    db.from("collections").select("handle, title, body_html, image_src").eq("shop_id", shopId).order("title"),
+    db
+      .from("articles")
+      .select("handle, title, summary_html, published_at")
+      .eq("shop_id", shopId)
+      .order("published_at", { ascending: false })
+      .limit(4),
+  ]);
+  return {
+    products: products ?? [],
+    collections: collections ?? [],
+    articles: articles ?? [],
+  };
+}
+
+export async function getArticles(shopId: string) {
+  const { data } = await supabaseAdmin()
+    .from("articles")
+    .select("handle, title, summary_html, author, published_at")
+    .eq("shop_id", shopId)
+    .order("published_at", { ascending: false });
+  return data ?? [];
+}
+
+export async function getRelatedProducts(shopId: string, handle: string) {
+  const { data } = await supabaseAdmin()
+    .from("products")
+    .select("handle, title, product_variants(price, compare_at_price), product_media(src, alt)")
+    .eq("shop_id", shopId)
+    .eq("status", "active")
+    .neq("handle", handle)
+    .limit(4);
+  return data ?? [];
+}
+
 export async function getArticle(blog: string, article: string) {
   const shop = await storefrontReady();
   if (!shop) return null;
