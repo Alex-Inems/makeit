@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { linkAccountShop } from "@/lib/auth/store";
-import { BRAND_COLOR, storeHostname } from "@/lib/brand";
+import { BRAND_COLOR } from "@/lib/brand";
+import { storeHostname } from "./url";
 import { handleize } from "./handle";
 
 export async function provisionShop(input: {
@@ -12,16 +13,17 @@ export async function provisionShop(input: {
   industry?: string;
   accountId?: string;
   firstName?: string | null;
+  host?: string | null;
 }) {
   const db = supabaseAdmin();
   const handle = handleize(input.name);
-  const domain = storeHostname(handle);
+  const domain = storeHostname(handle, undefined, input.host);
   const email = input.email?.trim() || `owner@${handle}.test`;
   const currency = (input.currency || "NGN").toUpperCase().slice(0, 3);
   const country = (input.country_code || "NG").toUpperCase().slice(0, 2);
 
   const { data: existing } = await db.from("shops").select("id").eq("myshopify_domain", domain).maybeSingle();
-  const uniqueDomain = existing ? storeHostname(handle, Date.now().toString().slice(-4)) : domain;
+  const uniqueDomain = existing ? storeHostname(handle, Date.now().toString().slice(-4), input.host) : domain;
 
   const { data: shop, error } = await db
     .from("shops")

@@ -86,6 +86,8 @@ async function fileCreateAccount(input: { email: string; password_hash: string; 
 }
 
 export async function createAccount(input: { email: string; password_hash: string; first_name: string | null }) {
+  const existing = await findAccountByEmail(input.email);
+  if (existing) throw new Error("An account with that email already exists");
   try {
     if (await usePostgres()) {
       const { data, error } = await supabaseAdmin()

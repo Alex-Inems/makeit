@@ -34,7 +34,7 @@ function LoginForm() {
       setError(json.error || "Could not log in");
       return;
     }
-    router.push(params.get("from") || "/stores");
+    router.push(params.get("from") || "/admin");
     router.refresh();
   }
 
@@ -45,7 +45,7 @@ function LoginForm() {
           <MakeitMark />
         </div>
         <h1 className="mt-4 text-center text-[20px] font-semibold">Log in to MAKEIT</h1>
-        <p className="mt-1 text-center text-[13px] text-muted">Continue to your stores</p>
+        <p className="mt-1 text-center text-[13px] text-muted">Continue to your store</p>
         <input
           type="email"
           value={email}

@@ -1,6 +1,4 @@
-import { BRAND_DOMAIN } from "@/lib/brand";
-
-const STORE_BASES = [BRAND_DOMAIN, "makeit.test", "myshopify.test", "lvh.me"];
+const LEGACY_STORE_BASES = ["lvh.me", "makeit.test", "myshopify.test"];
 const PAAS_SUFFIXES = ["vercel.app", "now.sh"];
 const LOCAL_STORE_DOMAIN = "lvh.me";
 
@@ -56,7 +54,7 @@ export function platformBase(host: string | null | undefined) {
     if (labels.length <= 1) return hostname;
     return `${labels.slice(1).join(".")}.${suffix}`;
   }
-  for (const suffix of STORE_BASES) {
+  for (const suffix of knownApexes()) {
     if (hostname === suffix || hostname === `www.${suffix}`) return suffix;
     if (hostname.endsWith(`.${suffix}`)) return suffix;
   }
@@ -161,12 +159,24 @@ export function withStorePrefix(slug: string, href: string) {
   return `${storefrontOrigin(slug)}${href.startsWith("/") ? href : `/${href}`}`;
 }
 
-export function hostsForSlug(slug: string) {
-  const bases = new Set(STORE_BASES);
+function knownApexes() {
+  const bases = new Set(LEGACY_STORE_BASES);
   const configured = configuredAppDomain();
   if (configured) bases.add(configured);
+  return bases;
+}
+
+export function hostsForSlug(slug: string, host?: string | null) {
+  const bases = knownApexes();
   const vercel = hostnameOf(process.env.VERCEL_URL);
   if (vercel) bases.add(platformBase(vercel));
-  if (typeof window !== "undefined") bases.add(currentPlatformBase());
-  return [...bases].map((base) => `${slug}.${base}`);
+  if (host) bases.add(platformBase(host));
+  bases.add(currentPlatformBase(host));
+  return [...bases].map((base) => `${slug}.${storeBase(base)}`);
+}
+
+export function storeHostname(handle: string, extra?: string, host?: string | null) {
+  const suffix = extra ? `-${extra}` : "";
+  const base = storeBase(currentPlatformBase(host));
+  return `${handle}${suffix}.${base}`;
 }

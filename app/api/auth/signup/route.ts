@@ -2,32 +2,65 @@ import { NextResponse } from "next/server";
 import { normalizeEmail } from "@/lib/auth/account";
 import { hashPassword } from "@/lib/auth/password";
 import { ACCOUNT_COOKIE, SHOP_COOKIE } from "@/lib/auth/constants";
-import { accountCookie, signAccountId } from "@/lib/auth/session";
-import { createAccount } from "@/lib/auth/store";
+import { accountCookie, shopCookie, signAccountId } from "@/lib/auth/session";
+import { createAccount, findAccountByEmail } from "@/lib/auth/store";
+import { provisionShop } from "@/lib/shop/provision";
+import { incomingHost, shopSlug } from "@/lib/shop/url";
 
 export async function POST(request: Request) {
-  const body = (await request.json()) as { email?: string; password?: string; first_name?: string };
+  const body = (await request.json()) as {
+    email?: string;
+    password?: string;
+    first_name?: string;
+    name?: string;
+    city?: string;
+    currency?: string;
+    country_code?: string;
+    industry?: string;
+  };
   const email = normalizeEmail(body.email || "");
   const password = String(body.password || "");
   const firstName = String(body.first_name || "").trim() || null;
+  const name = String(body.name || "").trim();
   if (!email || !email.includes("@")) {
     return NextResponse.json({ error: "Enter a valid email" }, { status: 400 });
   }
   if (password.length < 8) {
     return NextResponse.json({ error: "Password must be at least 8 characters" }, { status: 400 });
   }
+  if (!name) {
+    return NextResponse.json({ error: "Store name is required" }, { status: 400 });
+  }
   try {
+    if (await findAccountByEmail(email)) {
+      return NextResponse.json({ error: "That email is already registered. Log in instead." }, { status: 409 });
+    }
     const account = await createAccount({ email, password_hash: await hashPassword(password), first_name: firstName });
+    const shop = await provisionShop({
+      name,
+      email,
+      city: body.city,
+      currency: body.currency,
+      country_code: body.country_code,
+      industry: body.industry,
+      accountId: account.id,
+      firstName,
+      host: incomingHost(request.headers),
+    });
     const response = NextResponse.json(
-      { ok: true, account: { id: account.id, email: account.email, first_name: account.first_name } },
+      {
+        ok: true,
+        account: { id: account.id, email: account.email, first_name: account.first_name },
+        shop: { id: shop.id, name: shop.name, handle: shopSlug(shop), domain: shop.myshopify_domain },
+      },
       { status: 201 },
     );
     response.cookies.set(ACCOUNT_COOKIE, signAccountId(account.id), accountCookie());
-    response.cookies.set(SHOP_COOKIE, "", { path: "/", maxAge: 0 });
+    response.cookies.set(SHOP_COOKIE, shop.id, shopCookie());
     return response;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not create account";
     const status = message.includes("already exists") ? 409 : 400;
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json({ error: message.includes("already exists") ? "That email is already registered. Log in instead." : message }, { status });
   }
 }

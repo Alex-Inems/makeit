@@ -4,6 +4,8 @@ import { requireAdmin, shopError } from "@/lib/shop/guard";
 import { getShop, isMissingRelation, listShopsForAccount } from "@/lib/shop/shop";
 import { provisionShop } from "@/lib/shop/provision";
 import { SHOP_COOKIE } from "@/lib/auth/constants";
+import { shopCookie } from "@/lib/auth/session";
+import { incomingHost } from "@/lib/shop/url";
 
 export async function GET() {
   const denied = await requireAdmin();
@@ -46,9 +48,10 @@ export async function POST(request: Request) {
       industry: body.industry,
       accountId: account.id,
       firstName: account.first_name,
+      host: incomingHost(request.headers),
     });
     const res = NextResponse.json({ shop }, { status: 201 });
-    res.cookies.set(SHOP_COOKIE, shop.id, { path: "/", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
+    res.cookies.set(SHOP_COOKIE, shop.id, shopCookie());
     return res;
   } catch (error) {
     return shopError(error as { message?: string });
@@ -68,6 +71,6 @@ export async function PATCH(request: Request) {
     return Response.json({ error: "Store not found" }, { status: 404 });
   }
   const res = NextResponse.json({ ok: true, id });
-  res.cookies.set(SHOP_COOKIE, id, { path: "/", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
+  res.cookies.set(SHOP_COOKIE, id, shopCookie());
   return res;
 }

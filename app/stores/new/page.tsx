@@ -2,17 +2,7 @@
 
 import { useState } from "react";
 import { readJson } from "@/lib/http/json";
-
-const industries = [
-  "Fashion and apparel",
-  "Food and drink",
-  "Beauty and personal care",
-  "Electronics",
-  "Home and garden",
-  "Health",
-  "Services",
-  "Other",
-];
+import { STORE_INDUSTRIES } from "@/lib/shop/industries";
 
 export default function NewStorePage() {
   const [saving, setSaving] = useState(false);
@@ -49,7 +39,7 @@ export default function NewStorePage() {
         <label className="block text-[13px]">
           <span className="mb-1 block font-medium">What do you sell?</span>
           <select name="industry" className="p-input">
-            {industries.map((item) => (
+            {STORE_INDUSTRIES.map((item) => (
               <option key={item}>{item}</option>
             ))}
           </select>
@@ -57,10 +47,6 @@ export default function NewStorePage() {
         <label className="block text-[13px]">
           <span className="mb-1 block font-medium">City</span>
           <input name="city" className="p-input" placeholder="Lagos" />
-        </label>
-        <label className="block text-[13px]">
-          <span className="mb-1 block font-medium">Store email</span>
-          <input name="email" type="email" className="p-input" placeholder="you@business.com" />
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="block text-[13px]">

@@ -68,11 +68,11 @@ export async function listShops() {
   return listShopsForAccount(account.id);
 }
 
-export async function findShopBySlug(slug: string) {
+export async function findShopBySlug(slug: string, host?: string | null) {
   const handle = slug.trim().toLowerCase();
   if (!handle || handle.includes("/") || handle.includes(".")) return null;
   const db = supabaseAdmin();
-  const hosts = hostsForSlug(handle);
+  const hosts = hostsForSlug(handle, host);
   const { data, error } = await db.from("shops").select("*").in("myshopify_domain", hosts).maybeSingle();
   if (error) {
     if (isMissingRelation(error)) return null;
@@ -91,8 +91,6 @@ export async function findShopBySlug(slug: string) {
 export async function findShopByHost(host: string) {
   const hostname = host.split(":")[0].toLowerCase();
   if (!/^[a-z0-9.-]+$/.test(hostname)) return null;
-  const slug = shopSlugFromHost(hostname);
-  if (slug) return findShopBySlug(slug);
   const db = supabaseAdmin();
   const { data: domain, error } = await db.from("domains").select("shop_id").eq("host", hostname).maybeSingle();
   if (error && !isMissingRelation(error)) throw new Error(error.message);
@@ -101,12 +99,16 @@ export async function findShopByHost(host: string) {
     if (data) return data as Shop;
   }
   const { data } = await db.from("shops").select("*").or(`myshopify_domain.eq.${hostname},primary_domain.eq.${hostname}`).maybeSingle();
-  return (data as Shop | null) ?? null;
+  if (data) return data as Shop;
+  const slug = shopSlugFromHost(hostname);
+  if (slug) return findShopBySlug(slug, hostname);
+  return null;
 }
 
 function storeHintFrom(h: Headers, url?: string) {
+  const requestHost = h.get("x-forwarded-host") || h.get("host") || "";
   const fromHeader = h.get("x-makeit-store")?.trim().toLowerCase();
-  if (fromHeader) return { slug: fromHeader, host: "" };
+  if (fromHeader) return { slug: fromHeader, host: requestHost };
   const fromNext = h.get("next-url");
   const candidates = [url, fromNext, h.get("x-url"), h.get("referer")];
   for (const candidate of candidates) {
@@ -114,22 +116,21 @@ function storeHintFrom(h: Headers, url?: string) {
     try {
       const parsed = candidate.startsWith("http") ? new URL(candidate) : new URL(candidate, "http://makeit.local");
       const store = parsed.searchParams.get("store")?.trim().toLowerCase();
-      if (store) return { slug: store, host: "" };
+      if (store) return { slug: store, host: requestHost };
       const fromPath = parsed.pathname.match(/^\/s\/([^/]+)/)?.[1];
-      if (fromPath) return { slug: fromPath, host: "" };
+      if (fromPath) return { slug: fromPath, host: requestHost };
     } catch {
       continue;
     }
   }
-  const host = h.get("x-forwarded-host") || h.get("host") || "";
-  const slug = shopSlugFromHost(host);
-  return { slug, host };
+  const slug = shopSlugFromHost(requestHost);
+  return { slug, host: requestHost };
 }
 
 export async function peekStorefrontShop(request?: Request) {
   const h = request?.headers ?? (await headers());
   const hint = storeHintFrom(h, request?.url);
-  if (hint.slug) return findShopBySlug(hint.slug);
+  if (hint.slug) return findShopBySlug(hint.slug, hint.host);
   if (hint.host) return findShopByHost(hint.host);
   return null;
 }
