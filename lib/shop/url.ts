@@ -1,9 +1,17 @@
 import { BRAND_DOMAIN } from "@/lib/brand";
 
 const STORE_BASES = [BRAND_DOMAIN, "makeit.test", "myshopify.test"];
+const PAAS_SUFFIXES = ["vercel.app", "now.sh"];
 
 export function hostnameOf(host: string | null | undefined) {
-  return (host || "").split(":")[0].toLowerCase();
+  const raw = (host || "").trim().toLowerCase();
+  if (!raw) return "";
+  try {
+    if (raw.includes("://")) return new URL(raw).hostname;
+  } catch {
+    /* not a URL */
+  }
+  return raw.split(",")[0]?.trim().split(":")[0] || "";
 }
 
 export function incomingHost(headers: Headers) {
@@ -11,21 +19,60 @@ export function incomingHost(headers: Headers) {
   return raw.split(",")[0]?.trim() || "";
 }
 
+export function configuredAppDomain() {
+  return hostnameOf(process.env.NEXT_PUBLIC_APP_DOMAIN || process.env.VERCEL_PROJECT_PRODUCTION_URL || "");
+}
+
 export function isLocalHostname(hostname: string) {
   const host = hostnameOf(hostname);
   return host === "localhost" || host === "127.0.0.1" || host.endsWith(".localhost");
 }
 
+export function platformBase(host: string | null | undefined) {
+  const hostname = hostnameOf(host);
+  if (!hostname || hostname === "127.0.0.1") return "localhost";
+  if (hostname === "localhost" || hostname.endsWith(".localhost")) return "localhost";
+  const configured = configuredAppDomain();
+  if (configured && (hostname === configured || hostname === `www.${configured}` || hostname.endsWith(`.${configured}`))) {
+    return configured;
+  }
+  const parts = hostname.split(".");
+  if (parts[0] === "www") return parts.slice(1).join(".") || hostname;
+  for (const suffix of PAAS_SUFFIXES) {
+    if (hostname === suffix) return hostname;
+    if (!hostname.endsWith(`.${suffix}`)) continue;
+    const rest = hostname.slice(0, -(suffix.length + 1));
+    const labels = rest.split(".").filter(Boolean);
+    if (labels.length <= 1) return hostname;
+    return `${labels.slice(1).join(".")}.${suffix}`;
+  }
+  for (const suffix of STORE_BASES) {
+    if (hostname === suffix || hostname === `www.${suffix}`) return suffix;
+    if (hostname.endsWith(`.${suffix}`)) return suffix;
+  }
+  if (parts.length <= 2) return hostname;
+  return parts.slice(1).join(".");
+}
+
+export function currentPlatformBase(host?: string | null) {
+  if (host) return platformBase(host);
+  if (typeof window !== "undefined") return platformBase(window.location.hostname);
+  const configured = configuredAppDomain();
+  if (configured) return configured;
+  const vercel = hostnameOf(process.env.VERCEL_URL);
+  if (vercel) return platformBase(vercel);
+  return "localhost";
+}
+
 export function shopSlugFromHost(host: string | null | undefined) {
   const hostname = hostnameOf(host);
   if (!hostname || hostname === "localhost" || hostname === "127.0.0.1") return "";
-  if (hostname === BRAND_DOMAIN || hostname === `www.${BRAND_DOMAIN}` || hostname === "www.localhost") return "";
-  const parts = hostname.split(".");
-  if (parts[0] === "www") return "";
-  if (parts.length >= 2 && parts.at(-1) === "localhost") return parts[0] ?? "";
-  if (parts.length >= 3) {
-    const base = parts.slice(-2).join(".");
-    if (STORE_BASES.includes(base)) return parts[0] ?? "";
+  if (hostname.startsWith("www.")) return "";
+  const base = platformBase(hostname);
+  if (!base || hostname === base) return "";
+  if (hostname.endsWith(`.${base}`)) {
+    const slug = hostname.slice(0, -(base.length + 1));
+    if (slug && !slug.includes(".")) return slug;
   }
   return "";
 }
@@ -40,29 +87,46 @@ export function slugFromStorePath(pathname: string) {
   return match?.[1] ?? "";
 }
 
-export function storefrontOrigin(slug: string) {
+function originFromBase(slug: string, base: string, protocol: string, port: string) {
+  const portPart = port && port !== "80" && port !== "443" ? `:${port}` : "";
+  if (base === "localhost") return `${protocol}//${slug}.localhost${portPart}`;
+  return `${protocol}//${slug}.${base}${portPart}`;
+}
+
+export function storefrontOrigin(slug: string, host?: string | null) {
   if (!slug) return "";
   if (typeof window !== "undefined") {
     const { protocol, hostname, port } = window.location;
-    if (isLocalHostname(hostname)) {
-      return `${protocol}//${slug}.localhost${port ? `:${port}` : ""}`;
-    }
-    return `${protocol}//${slug}.${BRAND_DOMAIN}${port && port !== "80" && port !== "443" ? `:${port}` : ""}`;
+    return originFromBase(slug, platformBase(hostname), protocol, port);
+  }
+  if (host) {
+    const hostname = hostnameOf(host);
+    const local = isLocalHostname(hostname);
+    return originFromBase(slug, platformBase(hostname), local ? "http:" : "https:", host.match(/:(\d+)$/)?.[1] || (local ? process.env.PORT || "3000" : ""));
   }
   if (process.env.NODE_ENV !== "production") {
-    return `http://${slug}.localhost:${process.env.PORT || "3000"}`;
+    return originFromBase(slug, "localhost", "http:", process.env.PORT || "3000");
   }
-  return `https://${slug}.${BRAND_DOMAIN}`;
+  const base = currentPlatformBase();
+  return originFromBase(slug, base, base === "localhost" ? "http:" : "https:", "");
+}
+
+export function storefrontHost(shop: { myshopify_domain?: string | null; primary_domain?: string | null } | string, host?: string | null) {
+  const slug = typeof shop === "string" ? shop : shopSlug(shop);
+  if (!slug) return "";
+  const base = currentPlatformBase(host);
+  return base === "localhost" ? `${slug}.localhost` : `${slug}.${base}`;
 }
 
 export function storefrontPath(
   shop: { myshopify_domain?: string | null; primary_domain?: string | null } | string,
   rest = "",
+  host?: string | null,
 ) {
   const slug = typeof shop === "string" ? shop : shopSlug(shop);
   if (!slug) return rest || "/";
   const path = !rest || rest === "/" || rest === "/store" ? "" : rest.startsWith("/") ? rest : `/${rest}`;
-  return `${storefrontOrigin(slug)}${path}`;
+  return `${storefrontOrigin(slug, host)}${path}`;
 }
 
 export function withStorePrefix(slug: string, href: string) {
@@ -85,5 +149,11 @@ export function withStorePrefix(slug: string, href: string) {
 }
 
 export function hostsForSlug(slug: string) {
-  return STORE_BASES.map((base) => `${slug}.${base}`);
+  const bases = new Set(STORE_BASES);
+  const configured = configuredAppDomain();
+  if (configured) bases.add(configured);
+  const vercel = hostnameOf(process.env.VERCEL_URL);
+  if (vercel) bases.add(platformBase(vercel));
+  if (typeof window !== "undefined") bases.add(currentPlatformBase());
+  return [...bases].map((base) => `${slug}.${base}`);
 }

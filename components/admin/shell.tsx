@@ -4,9 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { adminNav } from "@/lib/admin/nav";
-import { displayDomain } from "@/lib/brand";
 import { readJson } from "@/lib/http/json";
-import { storefrontPath } from "@/lib/shop/url";
+import { storefrontHost, storefrontPath } from "@/lib/shop/url";
 import { MakeitMark, Chevron, SearchIcon, icons } from "./icons";
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -40,7 +39,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         const shop = json.shop as { name?: string; myshopify_domain?: string; primary_domain?: string } | undefined;
         if (shop?.name) setShopName(shop.name);
         if (shop?.myshopify_domain || shop?.primary_domain) {
-          setShopDomain(displayDomain(shop.primary_domain || shop.myshopify_domain));
+          setShopDomain(storefrontHost(shop));
           setWebsiteHref(storefrontPath(shop));
         }
         const account = json.account as { first_name?: string | null; email?: string } | undefined;
@@ -121,7 +120,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                   }}
                 >
                   <span className="block text-[13px] font-medium">{shop.name}</span>
-                  <span className="block text-[11px] text-muted">{displayDomain(shop.myshopify_domain)}</span>
+                  <span className="block text-[11px] text-muted">{storefrontHost(shop)}</span>
                 </button>
               ))}
               <Link href="/stores" className="mt-1 block rounded-lg px-3 py-2 text-[13px] hover:bg-[#f1f1f1]">

@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { displayDomain } from "@/lib/brand";
 import { readJson } from "@/lib/http/json";
-import { storefrontPath } from "@/lib/shop/url";
+import { storefrontHost, storefrontPath } from "@/lib/shop/url";
 
 type ShopRow = {
   id: string;
@@ -76,7 +75,7 @@ function StoresList() {
                   {shop.id === currentId ? <span className="p-badge bg-[#f3e6d2] text-[#6a4f2a]">Current</span> : null}
                 </span>
                 <span className="mt-0.5 block truncate text-[12px] text-muted">
-                  {displayDomain(shop.myshopify_domain)}
+                  {storefrontHost(shop)}
                   {shop.city ? ` · ${shop.city}` : ""} · {shop.plan}
                 </span>
               </span>

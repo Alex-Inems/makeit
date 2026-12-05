@@ -1,26 +1,31 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { ACCOUNT_COOKIE } from "@/lib/auth/constants";
-import { BRAND_DOMAIN } from "@/lib/brand";
-import { incomingHost, isLocalHostname, shopSlugFromHost } from "@/lib/shop/url";
+import { incomingHost, isLocalHostname, platformBase, shopSlugFromHost } from "@/lib/shop/url";
 
 function hostPort(request: NextRequest) {
   const host = incomingHost(request.headers);
   return host.match(/:(\d+)$/)?.[1] || request.nextUrl.port || "";
 }
 
+function withPort(hostname: string, port: string) {
+  return port ? `${hostname}:${port}` : hostname;
+}
+
 function platformHost(request: NextRequest) {
   const port = hostPort(request);
   const host = incomingHost(request.headers);
-  if (isLocalHostname(host)) return port ? `localhost:${port}` : "localhost";
-  return port ? `${BRAND_DOMAIN}:${port}` : BRAND_DOMAIN;
+  const base = platformBase(host);
+  if (isLocalHostname(host) || base === "localhost") return withPort("localhost", port);
+  return withPort(base, port);
 }
 
 function storeHost(request: NextRequest, slug: string) {
   const port = hostPort(request);
   const host = incomingHost(request.headers);
-  if (isLocalHostname(host)) return port ? `${slug}.localhost:${port}` : `${slug}.localhost`;
-  return port ? `${slug}.${BRAND_DOMAIN}:${port}` : `${slug}.${BRAND_DOMAIN}`;
+  const base = platformBase(host);
+  if (isLocalHostname(host) || base === "localhost") return withPort(`${slug}.localhost`, port);
+  return withPort(`${slug}.${base}`, port);
 }
 
 function withStoreHeaders(request: NextRequest, slug: string) {
