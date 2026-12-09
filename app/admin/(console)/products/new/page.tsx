@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { Suspense, useState } from "react";
+import { MediaPicker, uploadPendingMedia, type PendingMedia } from "@/components/admin/media-picker";
 import { Button, Card, Field, PageHeader, areaClass, inputClass } from "@/components/admin/ui";
 
 export default function NewProductPage() {
@@ -16,6 +17,7 @@ function NewProductForm() {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [pending, setPending] = useState<PendingMedia[]>([]);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,10 +30,15 @@ function NewProductForm() {
       body: JSON.stringify(Object.fromEntries(form.entries())),
     });
     const json = await res.json();
-    setSaving(false);
     if (!res.ok) {
+      setSaving(false);
       setError(json.error || "Could not save");
       return;
+    }
+    try {
+      if (pending.length) await uploadPendingMedia(json.product.id, pending);
+    } catch {
+      /* images can be retried on the product page */
     }
     router.push(`/admin/products/${json.product.id}`);
   }
@@ -56,18 +63,21 @@ function NewProductForm() {
             <textarea name="body_html" className={areaClass} placeholder="Product description" />
           </Field>
         </Card>
+        <Card className="p-4">
+          <MediaPicker media={[]} pending={pending} onPending={setPending} />
+        </Card>
         <Card className="grid gap-3 p-4 sm:grid-cols-2">
           <Field label="Price (NGN)">
-            <input name="price" type="number" step="0.01" defaultValue="0" className={inputClass} />
+            <input name="price" type="number" step="0.01" inputMode="decimal" defaultValue="0" className={inputClass} />
           </Field>
           <Field label="Compare-at price">
-            <input name="compare_at_price" type="number" step="0.01" className={inputClass} />
+            <input name="compare_at_price" type="number" step="0.01" inputMode="decimal" className={inputClass} />
           </Field>
           <Field label="SKU">
             <input name="sku" className={inputClass} />
           </Field>
           <Field label="Quantity">
-            <input name="inventory" type="number" defaultValue="0" className={inputClass} />
+            <input name="inventory" type="number" inputMode="numeric" defaultValue="0" className={inputClass} />
           </Field>
         </Card>
         <Card className="grid gap-3 p-4 sm:grid-cols-2">

@@ -61,13 +61,27 @@ select {
   letter-spacing: -0.01em;
 }
 
+.admin-app .p-btn,
+.admin-app button.p-btn,
+.admin-app a.p-btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.admin-app .p-input,
+.admin-app select.p-input {
+  min-height: 44px;
+  height: auto;
+  padding: 10px 12px;
+}
+
 .p-btn {
   display: inline-flex;
-  height: 32px;
+  height: 44px;
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  padding: 0 12px;
+  padding: 0 14px;
   font-size: 13px;
   font-weight: 550;
   cursor: pointer;
@@ -115,13 +129,13 @@ select {
 }
 
 .p-input {
-  height: 32px;
+  height: 44px;
   width: 100%;
   border: 1px solid #8a8a8a;
   border-radius: 8px;
   background: #fff;
   padding: 0 12px;
-  font-size: 13px;
+  font-size: 16px;
   outline: none;
 }
 
@@ -258,4 +272,34 @@ select {
 *:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (min-width: 768px) {
+  .p-btn {
+    height: 32px;
+    padding: 0 12px;
+  }
+
+  .p-input {
+    height: 32px;
+    font-size: 13px;
+  }
+
+  .admin-app .p-btn,
+  .admin-app button.p-btn,
+  .admin-app a.p-btn {
+    min-height: 32px;
+  }
+
+  .admin-app .p-input,
+  .admin-app select.p-input {
+    min-height: 32px;
+    height: 32px;
+    padding: 0 12px;
+  }
 }

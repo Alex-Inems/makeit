@@ -108,7 +108,7 @@ export async function productWithVariants(idOrHandle: { id?: string; handle?: st
   let query = db
     .from("products")
     .select(
-      "*, product_variants(*), product_options(*, product_option_values(*)), product_media(*), collection_products(collection_id, collections(id, title, handle))",
+      "*, product_variants(*, inventory_items(inventory_levels(available))), product_options(*, product_option_values(*)), product_media(*), collection_products(collection_id, collections(id, title, handle))",
     )
     .eq("shop_id", shop.id);
   if (idOrHandle.id) query = query.eq("id", idOrHandle.id);

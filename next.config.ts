@@ -12,6 +12,9 @@ const nextConfig = {
   allowedDevOrigins: ["*.localhost", "*.lvh.me", "lvh.me", ...(appDomain ? [appDomain, `*.${appDomain}`] : [])],
   experimental: {
     agentFeedback: true,
+    serverActions: {
+      bodySizeLimit: "10mb",
+    },
   },
   cacheComponents: true,
   partialPrefetching: true,

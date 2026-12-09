@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { MediaPicker, type ProductImage } from "@/components/admin/media-picker";
 import { Button, Card, Field, PageHeader, areaClass, inputClass } from "@/components/admin/ui";
 import { koboToNaira } from "@/lib/shop/money";
 
@@ -15,8 +16,27 @@ type Product = {
   tags: string[];
   seo_title: string | null;
   seo_description: string | null;
-  product_variants: Array<{ id: string; price: number; compare_at_price: number | null; sku: string | null }>;
+  product_media?: Array<ProductImage & { position?: number }> | null;
+  product_variants: Array<{
+    id: string;
+    price: number;
+    compare_at_price: number | null;
+    sku: string | null;
+    inventory_items?: Array<{ inventory_levels?: Array<{ available: number | null }> }> | { inventory_levels?: Array<{ available: number | null }> };
+  }>;
 };
+
+function asList<T>(value: T | T[] | null | undefined): T[] {
+  if (!value) return [];
+  return Array.isArray(value) ? value : [value];
+}
+
+function variantStock(product: Product) {
+  const variant = product.product_variants?.[0];
+  const levels = asList(variant?.inventory_items).flatMap((item) => item.inventory_levels ?? []);
+  if (!levels.length) return 0;
+  return levels.reduce((sum, level) => sum + Number(level.available ?? 0), 0);
+}
 
 export default function ProductEditorPage() {
   return (
@@ -31,6 +51,8 @@ function ProductEditor() {
   const router = useRouter();
   const [product, setProduct] = useState<Product | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
     void fetch(`/api/shop/products/${id}`)
@@ -40,18 +62,27 @@ function ProductEditor() {
 
   if (!product) return <p className="text-sm text-muted">Loading product…</p>;
   const variant = product.product_variants?.[0];
+  const media = (product.product_media ?? []).slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
+    setError("");
+    setSaved("");
     const form = new FormData(event.currentTarget);
-    await fetch(`/api/shop/products/${id}`, {
+    const res = await fetch(`/api/shop/products/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(Object.fromEntries(form.entries())),
     });
+    const json = await res.json();
     setSaving(false);
-    router.push("/admin/products");
+    if (!res.ok) {
+      setError(json.error || "Could not save");
+      return;
+    }
+    setProduct(json.product);
+    setSaved("Saved");
   }
 
   return (
@@ -67,6 +98,7 @@ function ProductEditor() {
           <Button
             variant="danger"
             onClick={() => {
+              if (!window.confirm("Delete this product?")) return;
               void fetch(`/api/shop/products/${id}`, { method: "DELETE" }).then(() => router.push("/admin/products"));
             }}
           >
@@ -74,6 +106,8 @@ function ProductEditor() {
           </Button>
         }
       />
+      {error ? <p className="mb-3 text-sm text-danger">{error}</p> : null}
+      {saved ? <p className="mb-3 text-sm text-accent">{saved}</p> : null}
       <div className="space-y-4">
         <Card className="space-y-3 p-4">
           <Field label="Title">
@@ -83,21 +117,32 @@ function ProductEditor() {
             <textarea name="body_html" defaultValue={product.body_html ?? ""} className={areaClass} />
           </Field>
         </Card>
+        <Card className="p-4">
+          <MediaPicker
+            productId={product.id}
+            media={media}
+            onMedia={(next) => setProduct({ ...product, product_media: next })}
+          />
+        </Card>
         <Card className="grid gap-3 p-4 sm:grid-cols-2">
           <Field label="Price (NGN)">
-            <input name="price" type="number" step="0.01" defaultValue={variant ? koboToNaira(variant.price) : 0} className={inputClass} />
+            <input name="price" type="number" step="0.01" inputMode="decimal" defaultValue={variant ? koboToNaira(variant.price) : 0} className={inputClass} />
           </Field>
           <Field label="Compare-at price">
             <input
               name="compare_at_price"
               type="number"
               step="0.01"
+              inputMode="decimal"
               defaultValue={variant?.compare_at_price ? koboToNaira(variant.compare_at_price) : ""}
               className={inputClass}
             />
           </Field>
           <Field label="SKU">
             <input name="sku" defaultValue={variant?.sku ?? ""} className={inputClass} />
+          </Field>
+          <Field label="Quantity">
+            <input name="inventory" type="number" inputMode="numeric" defaultValue={variantStock(product)} className={inputClass} />
           </Field>
           <Field label="Status">
             <select name="status" defaultValue={product.status} className={inputClass}>

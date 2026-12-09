@@ -70,3 +70,19 @@ export function Chevron({ open }: { open?: boolean }) {
     </svg>
   );
 }
+
+export function MenuIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="h-5 w-5 fill-current" aria-hidden>
+      <path d="M3 5h14v1.6H3V5Zm0 4.2h14v1.6H3V9.2Zm0 4.2h14V15H3v-1.6Z" />
+    </svg>
+  );
+}
+
+export function CloseIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="h-5 w-5 fill-current" aria-hidden>
+      <path d="M5.2 4.1 10 8.9l4.8-4.8 1.1 1.1L11.1 10l4.8 4.8-1.1 1.1L10 11.1l-4.8 4.8-1.1-1.1L8.9 10 4.1 5.2l1.1-1.1Z" />
+    </svg>
+  );
+}

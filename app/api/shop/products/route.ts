@@ -13,7 +13,7 @@ export async function GET(request: Request) {
     const db = supabaseAdmin();
     let query = db
       .from("products")
-      .select("id, title, handle, status, vendor, product_type, tags, updated_at, product_variants(id, price, sku), product_media(src, alt)")
+      .select("id, title, handle, status, vendor, product_type, tags, updated_at, product_variants(id, price, sku), product_media(src, alt, position)")
       .eq("shop_id", shop.id)
       .order("updated_at", { ascending: false });
     if (q) query = query.or(`title.ilike.%${q}%,handle.ilike.%${q}%,vendor.ilike.%${q}%`);

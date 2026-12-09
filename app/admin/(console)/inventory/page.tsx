@@ -42,7 +42,8 @@ export default function InventoryPage() {
     <div>
       <PageHeader title="Inventory" subtitle="On hand by location" />
       <Card>
-        <table className="w-full text-left text-sm">
+        <div className="admin-table-wrap">
+        <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="border-b border-line text-xs text-muted">
             <tr>
               <th className="px-4 py-2">Product</th>
@@ -82,6 +83,7 @@ export default function InventoryPage() {
             })}
           </tbody>
         </table>
+        </div>
       </Card>
     </div>
   );

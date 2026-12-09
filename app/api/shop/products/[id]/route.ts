@@ -1,8 +1,9 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
-import { productWithVariants } from "@/lib/shop/catalog";
+import { defaultLocationId, productWithVariants } from "@/lib/shop/catalog";
 import { nairaToKobo } from "@/lib/shop/money";
 import { handleize } from "@/lib/shop/handle";
+import { getShop } from "@/lib/shop/shop";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const denied = await requireAdmin();
@@ -45,11 +46,30 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       await db.from("product_variants").update(variantPatch).eq("product_id", id);
     }
     if (body.inventory !== undefined) {
+      const shop = await getShop();
+      const locationId = await defaultLocationId(shop.id);
       const { data: variants } = await db.from("product_variants").select("id").eq("product_id", id);
       for (const variant of variants ?? []) {
         const { data: item } = await db.from("inventory_items").select("id").eq("variant_id", variant.id).maybeSingle();
-        if (item) {
-          await db.from("inventory_levels").update({ available: Number(body.inventory) }).eq("inventory_item_id", item.id);
+        let itemId = item?.id as string | undefined;
+        if (!itemId) {
+          const { data: created } = await db
+            .from("inventory_items")
+            .insert({ shop_id: shop.id, variant_id: variant.id, tracked: true })
+            .select("id")
+            .single();
+          itemId = created?.id;
+        }
+        if (!itemId) continue;
+        const { data: level } = await db.from("inventory_levels").select("id").eq("inventory_item_id", itemId).maybeSingle();
+        if (level) {
+          await db.from("inventory_levels").update({ available: Number(body.inventory) }).eq("id", level.id);
+        } else if (locationId) {
+          await db.from("inventory_levels").insert({
+            inventory_item_id: itemId,
+            location_id: locationId,
+            available: Number(body.inventory),
+          });
         }
       }
     }

@@ -16,9 +16,8 @@ function ListingFallback() {
   return (
     <main className="sf-page">
       <div className="sf-hero has-art" aria-hidden="true">
-        <div className="sf-hero-art">
-          <div className="sf-skel" style={{ width: 56, height: 56, borderRadius: 8 }} />
-        </div>
+        <div className="sf-hero-media sf-hero-art" />
+        <div className="sf-hero-scrim" />
         <div className="sf-hero-body">
           <div className="sf-skel sf-skel-line" />
           <div className="sf-skel sf-skel-line" />

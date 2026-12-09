@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { collectionHandles, type StoreBrand, type StoreCollection, type StoreProduct } from "@/lib/storefront/model";
+import { collectionHandles, sortedMedia, type StoreBrand, type StoreCollection, type StoreProduct } from "@/lib/storefront/model";
 import { StoreCloser, StoreHero } from "./hero";
 import { ProductCard, ProductCardSkeleton } from "./product-card";
 
@@ -16,6 +16,14 @@ type SortId = (typeof SORTS)[number]["id"];
 
 function variantPrice(product: StoreProduct) {
   return product.product_variants?.[0]?.price ?? 0;
+}
+
+function firstCatalogImage(products: StoreProduct[]) {
+  for (const product of products) {
+    const src = sortedMedia(product)[0]?.src?.trim();
+    if (src) return src;
+  }
+  return "";
 }
 
 export function ProductListing({
@@ -83,7 +91,7 @@ export function ProductListing({
 
   return (
     <main className="sf-page">
-      {hero ? <StoreHero brand={brand} /> : <h1 className="sf-title">{heading}</h1>}
+      {hero ? <StoreHero brand={brand} image={firstCatalogImage(products)} /> : <h1 className="sf-title">{heading}</h1>}
       <form className="sf-search" role="search" onSubmit={(event) => event.preventDefault()}>
         <input
           className="sf-search-input"

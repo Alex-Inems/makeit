@@ -13,15 +13,17 @@ export function PageHeader({
   secondary?: ReactNode;
 }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h1 className="text-[20px] font-semibold tracking-tight text-ink">{title}</h1>
+    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <h1 className="text-[20px] font-semibold tracking-tight break-words text-ink">{title}</h1>
         {subtitle ? <p className="mt-1 text-[13px] text-muted">{subtitle}</p> : null}
       </div>
-      <div className="flex flex-wrap gap-2">
-        {secondary}
-        {primary}
-      </div>
+      {primary || secondary ? (
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
+          {secondary}
+          {primary}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -53,13 +55,13 @@ export function Button({
   }[variant];
   if (href) {
     return (
-      <Link href={href} className={cls}>
+      <Link href={href} className={`${cls} w-full sm:w-auto`}>
         {children}
       </Link>
     );
   }
   return (
-    <button type={type} onClick={onClick} disabled={disabled} className={`${cls} disabled:opacity-50`}>
+    <button type={type} onClick={onClick} disabled={disabled} className={`${cls} w-full disabled:opacity-50 sm:w-auto`}>
       {children}
     </button>
   );
@@ -87,7 +89,7 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 
 export const inputClass = "p-input";
 export const areaClass =
-  "min-h-28 w-full rounded-lg border border-[#8a8a8a] bg-white px-3 py-2 text-[13px] outline-none focus:outline-2 focus:outline-accent";
+  "min-h-28 w-full rounded-lg border border-[#8a8a8a] bg-white px-3 py-2 text-[16px] outline-none focus:outline-2 focus:outline-accent md:text-[13px]";
 
 export function EmptyState({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
   return (

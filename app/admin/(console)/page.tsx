@@ -46,8 +46,8 @@ export default function AdminHome() {
 
   return (
     <div>
-      <div className="mb-5 flex items-center justify-between">
-        <h1 className="text-[20px] font-semibold">
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-[20px] font-semibold break-words">
           {hello}, {name}
         </h1>
         <Button href={websiteHref} variant="secondary">
@@ -74,14 +74,18 @@ export default function AdminHome() {
               <li className="px-4 py-10 text-center text-[13px] text-muted">Orders will show here after checkout.</li>
             ) : (
               (data?.recentOrders ?? []).map((order) => (
-                <li key={order.id} className="flex items-center gap-3 border-t border-line px-4 py-3">
-                  <Link href={`/admin/orders/${order.id}`} className="w-16 font-medium text-accent">
-                    {order.name}
-                  </Link>
-                  <span className="flex-1 truncate text-muted">{order.email}</span>
-                  <Badge tone={statusTone(order.financial_status)}>{order.financial_status}</Badge>
-                  <Badge tone={statusTone(order.fulfillment_status)}>{order.fulfillment_status}</Badge>
-                  <span className="w-24 text-right">{formatMoney(order.total_price)}</span>
+                <li key={order.id} className="flex flex-col gap-2 border-t border-line px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
+                  <div className="flex items-center justify-between gap-3 sm:contents">
+                    <Link href={`/admin/orders/${order.id}`} className="font-medium text-accent sm:w-16">
+                      {order.name}
+                    </Link>
+                    <span className="sm:w-24 sm:text-right">{formatMoney(order.total_price)}</span>
+                  </div>
+                  <span className="truncate text-muted sm:flex-1">{order.email}</span>
+                  <span className="flex flex-wrap gap-2">
+                    <Badge tone={statusTone(order.financial_status)}>{order.financial_status}</Badge>
+                    <Badge tone={statusTone(order.fulfillment_status)}>{order.fulfillment_status}</Badge>
+                  </span>
                 </li>
               ))
             )}
