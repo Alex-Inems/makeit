@@ -1,20 +1,8 @@
 import { Suspense } from "react";
+import { policyByHandle } from "@/lib/shop/policies";
 import { getPolicy } from "@/lib/shop/storefront";
 
-const PLACEHOLDERS: Record<string, { title: string; body: string }> = {
-  "refund-policy": {
-    title: "Return Policy",
-    body: "Request a return or refund within 14 days of delivery. Items should be unused and in original condition.",
-  },
-  "privacy-policy": {
-    title: "Privacy",
-    body: "We collect order and contact details only to fulfill purchases and support delivery.",
-  },
-  "terms-of-service": {
-    title: "Terms",
-    body: "Use of this store is subject to applicable law. Orders are confirmed after you place them.",
-  },
-};
+const FALLBACK = { name: "this store", email: "the store owner", city: null, phone: null };
 
 export default function PolicyPage({ params }: { params: Promise<{ handle: string }> }) {
   return (
@@ -32,7 +20,7 @@ export default function PolicyPage({ params }: { params: Promise<{ handle: strin
 
 async function Body({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
-  const policy = (await getPolicy(handle)) ?? PLACEHOLDERS[handle];
+  const policy = (await getPolicy(handle)) ?? policyByHandle(handle, FALLBACK);
   if (!policy) {
     return (
       <main className="sf-page">
@@ -41,14 +29,10 @@ async function Body({ params }: { params: Promise<{ handle: string }> }) {
       </main>
     );
   }
-  const title = "title" in policy ? policy.title : policy.title;
-  const body = "body" in policy ? policy.body : policy.body;
   return (
     <main className="sf-page">
-      <h1 className="sf-title">{title}</h1>
-      <p className="sf-prose" style={{ whiteSpace: "pre-line" }}>
-        {body}
-      </p>
+      <h1 className="sf-title">{policy.title}</h1>
+      <div className="sf-prose">{policy.body}</div>
     </main>
   );
 }

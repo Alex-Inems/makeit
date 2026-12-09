@@ -68,6 +68,17 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         });
       }
       await db.from("orders").update({ fulfillment_status: "fulfilled" }).eq("id", id);
+      try {
+        const { notifyOrderShipped } = await import("@/lib/shop/notify");
+        await notifyOrderShipped(shop, {
+          id,
+          name: order?.name || "",
+          email: order?.email || "",
+          tracking_number: body.tracking_number || "",
+        });
+      } catch (error) {
+        console.error("[notify] shipping", error);
+      }
     } else if (body.action === "cancel") {
       await db
         .from("orders")

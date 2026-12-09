@@ -86,3 +86,11 @@ export function CloseIcon() {
     </svg>
   );
 }
+
+export function BellIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="h-5 w-5 fill-current" aria-hidden>
+      <path d="M10 2.2A4.4 4.4 0 0 0 5.6 6.6v2.1c0 .7-.3 1.4-.8 1.9L3.6 12h12.8l-1.2-1.4a2.6 2.6 0 0 1-.8-1.9V6.6A4.4 4.4 0 0 0 10 2.2ZM8 15.2a2 2 0 0 0 4 0H8Z" />
+    </svg>
+  );
+}

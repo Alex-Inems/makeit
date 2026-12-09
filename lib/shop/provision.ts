@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { linkAccountShop } from "@/lib/auth/store";
 import { provisionShopThemes } from "@/lib/themes/install";
+import { defaultStorePolicies } from "./policies";
 import { storeHostname } from "./url";
 import { handleize } from "./handle";
 
@@ -17,6 +18,7 @@ export async function provisionShop(input: {
   phone?: string | null;
   tagline?: string | null;
   description?: string | null;
+  policiesConsent?: boolean;
 }) {
   const db = supabaseAdmin();
   const handle = handleize(input.name);
@@ -24,6 +26,7 @@ export async function provisionShop(input: {
   const email = input.email?.trim() || `owner@${handle}.test`;
   const currency = (input.currency || "NGN").toUpperCase().slice(0, 3);
   const country = (input.country_code || "NG").toUpperCase().slice(0, 2);
+  const phone = input.phone?.trim() || null;
 
   const { data: existing } = await db.from("shops").select("id").eq("myshopify_domain", domain).maybeSingle();
   const uniqueDomain = existing ? storeHostname(handle, Date.now().toString().slice(-4), input.host) : domain;
@@ -43,7 +46,7 @@ export async function provisionShop(input: {
       iana_timezone: "Africa/Lagos",
       plan: "trial",
       brand_color: "#0F766E",
-      phone: input.phone || null,
+      phone,
     })
     .select("*")
     .single();
@@ -64,14 +67,20 @@ export async function provisionShop(input: {
     shop_id: shop.id,
     checkout: { guest: true, tipping: false, marketing_consent: true },
     payments: { provider: "manual", test_mode: true, supported: ["card", "transfer"] },
+    privacy: {
+      policies_consent: Boolean(input.policiesConsent),
+      policies_consented_at: input.policiesConsent ? new Date().toISOString() : null,
+    },
+    notifications: { inbox: [] },
     brand: {
       industry: input.industry || "",
       tagline: input.tagline || "",
       description: input.description || "",
       banner_url: "",
+      video_url: "",
       cta_label: "Shop products",
       cta_url: "#products",
-      whatsapp: input.phone || "",
+      whatsapp: phone || "",
     },
   });
   const { data: market } = await db
@@ -103,12 +112,10 @@ export async function provisionShop(input: {
   }
   await db.from("menus").insert({ shop_id: shop.id, handle: "footer", title: "Footer" });
   await db.from("policies").insert(
-    [
-      ["refund-policy", "Return Policy", "Request a return or refund within 14 days of delivery. Items should be unused and in original condition."],
-      ["privacy-policy", "Privacy", "We collect order and contact details only to fulfill purchases and support delivery."],
-      ["terms-of-service", "Terms", "Use of this store is subject to applicable law. Orders are confirmed after you place them."],
-      ["shipping-policy", "Delivery", "Delivery times depend on your location. The merchant will confirm delivery after you place an order."],
-    ].map(([handle, title, body]) => ({ shop_id: shop.id, handle, title, body })),
+    defaultStorePolicies({ name: input.name.trim(), email, city: input.city, phone }).map((policy) => ({
+      shop_id: shop.id,
+      ...policy,
+    })),
   );
   await db.from("domains").insert({ shop_id: shop.id, host: uniqueDomain, kind: "primary" });
   await db.from("collections").insert({
@@ -123,6 +130,7 @@ export async function provisionShop(input: {
       ["order_confirmation", "Order confirmation"],
       ["shipping_confirmation", "Shipping confirmation"],
       ["customer_account_welcome", "Customer account welcome"],
+      ["merchant_new_order", "New order"],
     ].map(([name, title]) => ({ shop_id: shop.id, name, title, body_html: title, enabled: true })),
   );
 

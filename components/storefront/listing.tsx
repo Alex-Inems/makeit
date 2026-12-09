@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { collectionHandles, sortedMedia, type StoreBrand, type StoreCollection, type StoreProduct } from "@/lib/storefront/model";
 import { StoreCloser, StoreHero } from "./hero";
+import { HomeVideo } from "./home-video";
 import { ProductCard, ProductCardSkeleton } from "./product-card";
 
 const SORTS = [
@@ -93,6 +94,12 @@ export function ProductListing({
     <main className="sf-page">
       {hero ? <StoreHero brand={brand} image={firstCatalogImage(products)} /> : <h1 className="sf-title">{heading}</h1>}
       <form className="sf-search" role="search" onSubmit={(event) => event.preventDefault()}>
+        <span className="sf-search-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+        </span>
         <input
           className="sf-search-input"
           type="search"
@@ -182,6 +189,7 @@ export function ProductListing({
           ))}
         </div>
       )}
+      {hero ? <HomeVideo url={brand.video_url} /> : null}
       {hero ? <StoreCloser brand={brand} /> : null}
     </main>
   );

@@ -48,6 +48,10 @@ export default function NewStorePage() {
           <span className="mb-1 block font-medium">City</span>
           <input name="city" className="p-input" placeholder="Lagos" />
         </label>
+        <label className="block text-[13px]">
+          <span className="mb-1 block font-medium">WhatsApp number</span>
+          <input name="phone" type="tel" required inputMode="tel" className="p-input" placeholder="0803 000 0000" autoComplete="tel" />
+        </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="block text-[13px]">
             <span className="mb-1 block font-medium">Currency</span>
@@ -70,6 +74,10 @@ export default function NewStorePage() {
             </select>
           </label>
         </div>
+        <label className="flex items-start gap-3 text-[13px] leading-5 text-muted">
+          <input name="policies_consent" type="checkbox" required className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent)]" />
+          <span>I agree to publish Return, Privacy, Terms, Delivery, Contact, and Legal notice policies. These state that MAKEIT hosts this store and is not the seller. I can edit store copy later.</span>
+        </label>
         <button type="submit" disabled={saving} className="p-btn p-btn-primary mt-2 h-9 w-full disabled:opacity-50">
           {saving ? "Creating…" : "Create store"}
         </button>

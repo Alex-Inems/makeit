@@ -5,7 +5,9 @@ import { getShop, isMissingRelation, listShopsForAccount } from "@/lib/shop/shop
 import { provisionShop } from "@/lib/shop/provision";
 import { SHOP_COOKIE } from "@/lib/auth/constants";
 import { shopCookie } from "@/lib/auth/session";
+import { consented } from "@/lib/shop/policies";
 import { incomingHost } from "@/lib/shop/url";
+import { validPhone } from "@/lib/storefront/model";
 
 export const maxDuration = 180;
 
@@ -41,6 +43,11 @@ export async function POST(request: Request) {
     const body = await request.json();
     const name = String(body.name || "").trim();
     if (!name) return Response.json({ error: "Store name is required" }, { status: 400 });
+    const phone = String(body.phone || "").trim();
+    if (!validPhone(phone)) return Response.json({ error: "Enter a valid WhatsApp number" }, { status: 400 });
+    if (!consented(body.policies_consent)) {
+      return Response.json({ error: "Confirm the store policies to continue" }, { status: 400 });
+    }
     const shop = await provisionShop({
       name,
       email: String(body.email || "").trim() || account.email,
@@ -51,6 +58,8 @@ export async function POST(request: Request) {
       accountId: account.id,
       firstName: account.first_name,
       host: incomingHost(request.headers),
+      phone,
+      policiesConsent: true,
     });
     const res = NextResponse.json({ shop }, { status: 201 });
     res.cookies.set(SHOP_COOKIE, shop.id, shopCookie());

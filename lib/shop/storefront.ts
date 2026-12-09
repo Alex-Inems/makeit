@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { PRODUCT_SELECT } from "@/lib/storefront/model";
+import { ensureStorePolicies, policyByHandle, policyShopFrom } from "./policies";
 import { getStorefrontShop, isMissingRelation } from "./shop";
 
 export async function storefrontReady() {
@@ -67,8 +68,10 @@ export async function getPage(handle: string) {
 export async function getPolicy(handle: string) {
   const shop = await storefrontReady();
   if (!shop) return null;
+  await ensureStorePolicies(shop);
   const { data } = await supabaseAdmin().from("policies").select("*").eq("shop_id", shop.id).eq("handle", handle).maybeSingle();
-  return data;
+  if (data?.body && data.body.length >= 800) return data;
+  return policyByHandle(handle, policyShopFrom(shop));
 }
 
 export async function getHomeCatalog(shopId: string) {

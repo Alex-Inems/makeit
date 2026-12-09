@@ -5,7 +5,9 @@ import { ACCOUNT_COOKIE, SHOP_COOKIE } from "@/lib/auth/constants";
 import { accountCookie, shopCookie, signAccountId } from "@/lib/auth/session";
 import { createAccount, findAccountByEmail } from "@/lib/auth/store";
 import { provisionShop } from "@/lib/shop/provision";
+import { consented } from "@/lib/shop/policies";
 import { incomingHost, shopSlug } from "@/lib/shop/url";
+import { validPhone } from "@/lib/storefront/model";
 
 export const maxDuration = 30;
 
@@ -19,6 +21,8 @@ export async function POST(request: Request) {
     currency?: string;
     country_code?: string;
     industry?: string;
+    phone?: string;
+    policies_consent?: boolean | string;
   };
   const email = normalizeEmail(body.email || "");
   const password = String(body.password || "");
@@ -32,6 +36,13 @@ export async function POST(request: Request) {
   }
   if (!name) {
     return NextResponse.json({ error: "Store name is required" }, { status: 400 });
+  }
+  const phone = String(body.phone || "").trim();
+  if (!validPhone(phone)) {
+    return NextResponse.json({ error: "Enter a valid WhatsApp number" }, { status: 400 });
+  }
+  if (!consented(body.policies_consent)) {
+    return NextResponse.json({ error: "Confirm the store policies to continue" }, { status: 400 });
   }
   try {
     if (await findAccountByEmail(email)) {
@@ -48,6 +59,8 @@ export async function POST(request: Request) {
       accountId: account.id,
       firstName,
       host: incomingHost(request.headers),
+      phone,
+      policiesConsent: true,
     });
     const response = NextResponse.json(
       {

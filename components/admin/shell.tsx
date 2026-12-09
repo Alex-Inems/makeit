@@ -6,7 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { adminNav } from "@/lib/admin/nav";
 import { readJson } from "@/lib/http/json";
 import { storefrontHost, storefrontPath } from "@/lib/shop/url";
-import { MakeitMark, Chevron, SearchIcon, CloseIcon, MenuIcon, icons } from "./icons";
+import { MakeitMark, Chevron, SearchIcon, CloseIcon, MenuIcon, BellIcon, icons } from "./icons";
 
 const bottomItems = [
   { href: "/admin", label: "Home" },
@@ -129,6 +129,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             </div>
           ) : null}
         </div>
+        <InboxBell />
         <div className="relative hidden sm:block">
           <button type="button" onClick={() => setSwitcher((v) => !v)} className="flex min-h-11 items-center gap-2 rounded-lg px-2 py-1 text-left hover:bg-white/8">
             <span>
@@ -335,6 +336,93 @@ function StoreMenu({ shops, onClose }: { shops: Array<{ id: string; name: string
       >
         Log out
       </button>
+    </div>
+  );
+}
+
+function InboxBell() {
+  const [open, setOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
+  const [items, setItems] = useState<Array<{ id: string; title: string; body: string; created_at: string; read: boolean; order_id?: string | null }>>([]);
+
+  async function load() {
+    const json = await fetch("/api/shop/notifications").then((res) =>
+      readJson(res, { inbox: [] as typeof items, unread: 0 }),
+    );
+    setItems(json.inbox ?? []);
+    setUnread(json.unread ?? 0);
+  }
+
+  useEffect(() => {
+    void load();
+    const id = window.setInterval(() => void load(), 20000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  async function mark(id?: string) {
+    const json = await fetch("/api/shop/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(id ? { id } : { all: true }),
+    }).then((res) => readJson(res, { inbox: items, unread: 0 }));
+    setItems(json.inbox ?? []);
+    setUnread(json.unread ?? 0);
+  }
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        className="relative grid h-11 w-11 place-items-center rounded-lg hover:bg-white/8"
+        aria-label={unread ? `${unread} unread notifications` : "Notifications"}
+        aria-expanded={open}
+        onClick={() => {
+          setOpen((value) => !value);
+          if (!open) void load();
+        }}
+      >
+        <BellIcon />
+        {unread > 0 ? (
+          <span className="absolute top-1.5 right-1.5 min-w-4 rounded-full bg-gold px-1 text-center text-[10px] font-bold text-[#fffdf8]">
+            {unread > 9 ? "9+" : unread}
+          </span>
+        ) : null}
+      </button>
+      {open ? (
+        <div className="absolute right-0 z-50 mt-1.5 w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl bg-white text-ink shadow-[0_8px_16px_-4px_rgba(26,26,26,.22)]">
+          <div className="flex items-center justify-between gap-2 px-3 py-2">
+            <p className="text-[13px] font-semibold">Notifications</p>
+            {unread ? (
+              <button type="button" className="text-[12px] text-accent" onClick={() => void mark()}>
+                Mark all read
+              </button>
+            ) : null}
+          </div>
+          <div className="max-h-[60vh] overflow-y-auto">
+            {items.length === 0 ? (
+              <p className="px-3 py-8 text-center text-[13px] text-muted">New orders will show here.</p>
+            ) : (
+              items.slice(0, 12).map((item) => (
+                <Link
+                  key={item.id}
+                  href={item.order_id ? `/admin/orders/${item.order_id}` : "/admin/settings/notifications"}
+                  className={`block border-t border-line px-3 py-2.5 ${item.read ? "" : "bg-[#fff8ee]"}`}
+                  onClick={() => {
+                    setOpen(false);
+                    if (!item.read) void mark(item.id);
+                  }}
+                >
+                  <p className="text-[13px] font-medium">{item.title}</p>
+                  <p className="mt-0.5 line-clamp-2 text-[12px] text-muted">{item.body}</p>
+                </Link>
+              ))
+            )}
+          </div>
+          <Link href="/admin/settings/notifications" className="block border-t border-line px-3 py-2.5 text-[13px] text-accent" onClick={() => setOpen(false)}>
+            Notification settings
+          </Link>
+        </div>
+      ) : null}
     </div>
   );
 }

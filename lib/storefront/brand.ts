@@ -7,6 +7,7 @@ type BrandJson = {
   slogan?: string;
   description?: string;
   banner_url?: string;
+  video_url?: string;
   whatsapp?: string;
   phone?: string;
   cta_label?: string;
@@ -28,6 +29,7 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     tagline: String(brand.tagline || brand.slogan || "").trim(),
     description: String(brand.description || "").trim(),
     banner_url: String(brand.banner_url || "").trim(),
+    video_url: String(brand.video_url || "").trim(),
     cta_label: String(brand.cta_label || "Shop products").trim() || "Shop products",
     cta_url: String(brand.cta_url || "#products").trim() || "#products",
     city: shop.city,

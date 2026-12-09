@@ -9,6 +9,7 @@ import { brandCopy, DEFAULT_DELIVERY, DEFAULT_PAYMENTS } from "@/lib/storefront/
 import { storeFetch, storeHref } from "@/lib/storefront/client";
 import { storeInitial, themeVars } from "@/lib/storefront/theme";
 import { ProductCard } from "./product-card";
+import { WhatsAppWidget } from "./whatsapp-widget";
 
 export { ProductCard };
 
@@ -21,6 +22,7 @@ const emptyBrand: StoreBrand = {
   tagline: "",
   description: "",
   banner_url: "",
+  video_url: "",
   cta_label: "Shop products",
   cta_url: "#products",
   city: null,
@@ -61,6 +63,7 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
             tagline: json.shop.tagline || "",
             description: json.shop.description || "",
             banner_url: json.shop.banner_url || "",
+            video_url: json.shop.video_url || "",
             cta_label: json.shop.cta_label || "Shop products",
             cta_url: json.shop.cta_url || "#products",
             city: json.shop.city || null,
@@ -75,6 +78,12 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
       .then((res) => res.json())
       .then((json) => setCount((json.lines ?? []).reduce((sum: number, line: { quantity: number }) => sum + line.quantity, 0)))
       .catch(() => undefined);
+    function onCart(event: Event) {
+      const next = (event as CustomEvent<{ count?: number }>).detail?.count;
+      if (typeof next === "number") setCount(next);
+    }
+    window.addEventListener("makeit:cart", onCart);
+    return () => window.removeEventListener("makeit:cart", onCart);
   }, [pathname]);
 
   const whatsapp = whatsappHref(shop.phone);
@@ -124,11 +133,15 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
         <p>Payment methods: {payments || DEFAULT_PAYMENTS}.</p>
         <p>{DEFAULT_DELIVERY}</p>
         <nav className="sf-footer-links" aria-label="Policies">
-          <Link href={href("/policies/refund-policy")}>Return Policy</Link>
+          <Link href={href("/policies/refund-policy")}>Returns</Link>
           <Link href={href("/policies/privacy-policy")}>Privacy</Link>
           <Link href={href("/policies/terms-of-service")}>Terms</Link>
+          <Link href={href("/policies/shipping-policy")}>Delivery</Link>
+          <Link href={href("/policies/contact-information")}>Contact</Link>
+          <Link href={href("/policies/legal-notice")}>Legal</Link>
         </nav>
       </footer>
+      <WhatsAppWidget phone={shop.phone} storeName={shop.name} />
       </div>
     </div>
   );

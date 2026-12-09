@@ -261,5 +261,18 @@ export async function completeCheckout(input: {
     })
     .eq("id", checkout.id);
 
+  try {
+    const { notifyOrderPlaced } = await import("./notify");
+    await notifyOrderPlaced(shop, {
+      id: order.id,
+      name: order.name,
+      email: input.email,
+      phone: input.phone ?? null,
+      total_price: order.total_price,
+    });
+  } catch (error) {
+    console.error("[notify] order", error);
+  }
+
   return order;
 }

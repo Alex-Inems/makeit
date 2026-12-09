@@ -42,11 +42,40 @@ function contrastRatio(a: Rgb, b: Rgb) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+const WHITE = { r: 255, g: 255, b: 255 };
+const INK = { r: 17, g: 24, b: 39 };
+
 export function onPrimaryColor(hex: string) {
   const rgb = hexToRgb(hex);
-  const white = contrastRatio(rgb, { r: 255, g: 255, b: 255 });
-  const dark = contrastRatio(rgb, { r: 17, g: 24, b: 39 });
+  const white = contrastRatio(rgb, WHITE);
+  const dark = contrastRatio(rgb, INK);
   return white >= 4.5 || white >= dark ? "#FFFFFF" : "#111827";
+}
+
+function mixTowardWhite(hex: string, amount: number) {
+  const rgb = hexToRgb(hex);
+  return toHex({
+    r: Math.min(255, Math.round(rgb.r + (255 - rgb.r) * amount)),
+    g: Math.min(255, Math.round(rgb.g + (255 - rgb.g) * amount)),
+    b: Math.min(255, Math.round(rgb.b + (255 - rgb.b) * amount)),
+  });
+}
+
+function readableOn(bg: string, preferred?: string | null) {
+  const base = sanitizeHex(bg);
+  const prefer = preferred ? sanitizeHex(preferred) : "";
+  if (prefer && contrastRatio(hexToRgb(prefer), hexToRgb(base)) >= 4.5) return prefer;
+  return onPrimaryColor(base);
+}
+
+function fillFor(hex: string) {
+  let fill = sanitizeHex(hex);
+  let on = onPrimaryColor(fill);
+  for (let step = 0; step < 8 && contrastRatio(hexToRgb(fill), hexToRgb(on)) < 4.5; step += 1) {
+    fill = on === "#FFFFFF" ? mixTowardBlack(fill, 0.14) : mixTowardWhite(fill, 0.14);
+    on = onPrimaryColor(fill);
+  }
+  return { fill, on };
 }
 
 function mixTowardBlack(hex: string, amount: number) {
@@ -61,11 +90,19 @@ function mixTowardBlack(hex: string, amount: number) {
 
 export function themeVars(primary?: string | null): CSSProperties {
   const color = sanitizeHex(primary);
+  const { fill, on } = fillFor(color);
+  const onFill = on;
+  const ctaBg = onFill === "#FFFFFF" ? "#FFFFFF" : "#111827";
+  const ctaFg = readableOn(ctaBg, fill === ctaBg ? "" : fill);
+  const link = readableOn("#FFFFFF", color);
   return {
-    "--primary": color,
-    "--primary-hover": mixTowardBlack(color, 0.12),
-    "--primary-active": mixTowardBlack(color, 0.22),
-    "--on-primary": onPrimaryColor(color),
+    "--primary": fill,
+    "--primary-hover": mixTowardBlack(fill, 0.12),
+    "--primary-active": mixTowardBlack(fill, 0.22),
+    "--on-primary": onFill,
+    "--cta-bg": ctaBg,
+    "--cta-fg": ctaFg === ctaBg ? (ctaBg === "#FFFFFF" ? "#111827" : "#FFFFFF") : ctaFg,
+    "--link": link === "#FFFFFF" ? "#111827" : link,
     "--bg": "#FFFFFF",
     "--surface": "#FFFFFF",
     "--border": "#E5E7EB",
@@ -77,6 +114,7 @@ export function themeVars(primary?: string | null): CSSProperties {
     "--danger": "#DC2626",
     "--warning": "#D97706",
     "--whatsapp": "#25D366",
+    "--on-whatsapp": "#052E16",
   } as CSSProperties;
 }
 

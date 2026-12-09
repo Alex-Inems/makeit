@@ -1,11 +1,16 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
+export const MAX_PAGE_ASSET_BYTES = Math.floor(1.5 * 1024 * 1024);
 const MAX_BYTES = 8 * 1024 * 1024;
 const TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
   "image/gif": "gif",
+};
+const VIDEO_TYPES: Record<string, string> = {
+  "video/mp4": "mp4",
+  "video/webm": "webm",
 };
 
 export function mediaExt(type: string, name = "") {
@@ -17,15 +22,10 @@ export function mediaExt(type: string, name = "") {
   return "";
 }
 
-export async function uploadShopImage(shopId: string, file: File) {
-  if (!file.size) throw new Error("Choose an image.");
-  if (file.size > MAX_BYTES) throw new Error("Images must be 8MB or smaller.");
-  const type = file.type || "image/jpeg";
-  const ext = mediaExt(type, file.name);
-  if (!ext) throw new Error("Use a JPG, PNG, WEBP, or GIF image.");
+async function putPublic(shopId: string, folder: string, file: File, ext: string, type: string) {
   const bytes = Buffer.from(await file.arrayBuffer());
   const db = supabaseAdmin();
-  const path = `${shopId}/products/${crypto.randomUUID()}.${ext}`;
+  const path = `${shopId}/${folder}/${crypto.randomUUID()}.${ext}`;
   try {
     await db.storage.createBucket("storefront", { public: true });
   } catch {
@@ -34,6 +34,24 @@ export async function uploadShopImage(shopId: string, file: File) {
   const { error } = await db.storage.from("storefront").upload(path, bytes, { contentType: type, upsert: false });
   if (error) throw new Error(error.message);
   return db.storage.from("storefront").getPublicUrl(path).data.publicUrl;
+}
+
+export async function uploadShopImage(shopId: string, file: File) {
+  if (!file.size) throw new Error("Choose an image.");
+  if (file.size > MAX_BYTES) throw new Error("Images must be 8MB or smaller.");
+  const type = file.type || "image/jpeg";
+  const ext = mediaExt(type, file.name);
+  if (!ext) throw new Error("Use a JPG, PNG, WEBP, or GIF image.");
+  return putPublic(shopId, "products", file, ext, type);
+}
+
+export async function uploadHomeVideo(shopId: string, file: File) {
+  if (!file.size) throw new Error("Choose a video.");
+  if (file.size > MAX_PAGE_ASSET_BYTES) throw new Error("Homepage video must be under 1.5MB. Use a short clip or a YouTube / Vimeo link.");
+  const type = file.type || "video/mp4";
+  const ext = VIDEO_TYPES[type] || (file.name.split(".").pop()?.toLowerCase() === "webm" ? "webm" : file.name.split(".").pop()?.toLowerCase() === "mp4" ? "mp4" : "");
+  if (!ext) throw new Error("Use an MP4 or WEBM video, or paste a YouTube / Vimeo link.");
+  return putPublic(shopId, "home", file, ext, type);
 }
 
 export function safeImageUrl(value: string) {

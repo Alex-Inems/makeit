@@ -70,6 +70,8 @@ function SignupForm() {
           ))}
         </select>
         <input name="city" className="p-input mt-3" placeholder="City" />
+        <input name="phone" type="tel" required inputMode="tel" className="p-input mt-3" placeholder="WhatsApp number" autoComplete="tel" />
+        <p className="mt-1 text-[12px] text-muted">Customers will use this number on the WhatsApp button on your store.</p>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <select name="currency" className="p-input" defaultValue="NGN">
             <option>NGN</option>
@@ -86,6 +88,12 @@ function SignupForm() {
             <option value="GB">United Kingdom</option>
           </select>
         </div>
+        <label className="mt-4 flex items-start gap-3 text-[13px] leading-5 text-muted">
+          <input name="policies_consent" type="checkbox" required className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent)]" />
+          <span>
+            I agree to publish Return, Privacy, Terms, Delivery, Contact, and Legal notice policies. These state that MAKEIT hosts this store and is not the seller. I can edit store copy later.
+          </span>
+        </label>
         {error ? <p className="mt-2 text-[13px] text-danger">{error}</p> : null}
         <button type="submit" disabled={saving} className="p-btn p-btn-primary mt-4 h-9 w-full disabled:opacity-50">
           {saving ? "Creating your store…" : "Create store"}
