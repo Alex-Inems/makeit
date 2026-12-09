@@ -69,6 +69,8 @@ export async function provisionShop(input: {
       tagline: input.tagline || "",
       description: input.description || "",
       banner_url: "",
+      cta_label: "Shop products",
+      cta_url: "#products",
       whatsapp: input.phone || "",
     },
   });

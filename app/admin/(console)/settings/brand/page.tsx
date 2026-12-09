@@ -21,6 +21,8 @@ export default function Page() {
             tagline: String(form.get("tagline") || ""),
             description: String(form.get("description") || ""),
             banner_url: String(form.get("banner_url") || ""),
+            cta_label: String(form.get("cta_label") || "Shop products"),
+            cta_url: String(form.get("cta_url") || "#products"),
             whatsapp: String(form.get("phone") || ""),
           },
         },

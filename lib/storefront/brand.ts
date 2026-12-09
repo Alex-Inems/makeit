@@ -9,6 +9,8 @@ type BrandJson = {
   banner_url?: string;
   whatsapp?: string;
   phone?: string;
+  cta_label?: string;
+  cta_url?: string;
 };
 
 type PaymentsJson = { supported?: string[] };
@@ -26,6 +28,8 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     tagline: String(brand.tagline || brand.slogan || "").trim(),
     description: String(brand.description || "").trim(),
     banner_url: String(brand.banner_url || "").trim(),
+    cta_label: String(brand.cta_label || "Shop products").trim() || "Shop products",
+    cta_url: String(brand.cta_url || "#products").trim() || "#products",
     city: shop.city,
     email: shop.customer_email || shop.email,
     payments: supported?.length ? supported.map(String) : ["transfer", "cash", "card"],

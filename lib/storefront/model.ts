@@ -67,6 +67,8 @@ export type StoreBrand = {
   tagline: string;
   description: string;
   banner_url: string;
+  cta_label: string;
+  cta_url: string;
   city: string | null;
   email: string | null;
   payments: string[];

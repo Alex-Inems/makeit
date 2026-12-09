@@ -15,7 +15,16 @@ export default function OnlineStoreHome() {
 function ListingFallback() {
   return (
     <main className="sf-page">
-      <h1 className="sf-sr-only">Products</h1>
+      <div className="sf-hero has-art" aria-hidden="true">
+        <div className="sf-hero-art">
+          <div className="sf-skel" style={{ width: 56, height: 56, borderRadius: 8 }} />
+        </div>
+        <div className="sf-hero-body">
+          <div className="sf-skel sf-skel-line" />
+          <div className="sf-skel sf-skel-line" />
+          <div className="sf-skel" style={{ height: 48, marginTop: 12 }} />
+        </div>
+      </div>
       <div className="sf-search">
         <div className="sf-skel" style={{ height: 44, borderRadius: 8 }} />
       </div>
@@ -50,7 +59,7 @@ async function StoreHome() {
       products={(catalog.products ?? []) as StoreProduct[]}
       collections={(catalog.collections ?? []) as StoreCollection[]}
       brand={brand}
-      bannerUrl={brand.banner_url}
+      hero
     />
   );
 }

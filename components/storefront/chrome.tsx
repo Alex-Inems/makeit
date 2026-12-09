@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import type { StoreBrand } from "@/lib/storefront/model";
 import { paymentLabel, whatsappHref } from "@/lib/storefront/model";
+import { brandCopy, DEFAULT_DELIVERY, DEFAULT_PAYMENTS } from "@/lib/storefront/defaults";
 import { storeFetch, storeHref } from "@/lib/storefront/client";
 import { storeInitial, themeVars } from "@/lib/storefront/theme";
 import { ProductCard } from "./product-card";
@@ -20,6 +21,8 @@ const emptyBrand: StoreBrand = {
   tagline: "",
   description: "",
   banner_url: "",
+  cta_label: "Shop products",
+  cta_url: "#products",
   city: null,
   email: null,
   payments: ["transfer", "cash", "card"],
@@ -58,6 +61,8 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
             tagline: json.shop.tagline || "",
             description: json.shop.description || "",
             banner_url: json.shop.banner_url || "",
+            cta_label: json.shop.cta_label || "Shop products",
+            cta_url: json.shop.cta_url || "#products",
             city: json.shop.city || null,
             email: json.shop.email || null,
             payments: json.shop.payments || shop.payments,
@@ -73,6 +78,7 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
   }, [pathname]);
 
   const whatsapp = whatsappHref(shop.phone);
+  const copy = brandCopy(shop);
   const payments = shop.payments.map(paymentLabel).join(", ");
 
   return (
@@ -106,7 +112,8 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
       ) : null}
       <div className="sf-main">{children}</div>
       <footer className="sf-footer">
-        {shop.tagline ? <p>{shop.tagline}</p> : null}
+        <p className="sf-footer-name">{shop.name}</p>
+        <p className="sf-footer-tagline">{copy.tagline}</p>
         {whatsapp ? (
           <p>
             <a href={whatsapp} rel="noopener noreferrer">
@@ -114,8 +121,8 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
             </a>
           </p>
         ) : null}
-        <p>Payment methods: {payments || "Pay on delivery, bank transfer, and card"}.</p>
-        <p>Delivery times depend on your location.</p>
+        <p>Payment methods: {payments || DEFAULT_PAYMENTS}.</p>
+        <p>{DEFAULT_DELIVERY}</p>
         <nav className="sf-footer-links" aria-label="Policies">
           <Link href={href("/policies/refund-policy")}>Return Policy</Link>
           <Link href={href("/policies/privacy-policy")}>Privacy</Link>

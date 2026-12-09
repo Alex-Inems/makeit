@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { collectionHandles, type StoreBrand, type StoreCollection, type StoreProduct } from "@/lib/storefront/model";
+import { StoreCloser, StoreHero } from "./hero";
 import { ProductCard, ProductCardSkeleton } from "./product-card";
 
 const SORTS = [
@@ -22,7 +23,7 @@ export function ProductListing({
   products,
   collections,
   brand,
-  bannerUrl,
+  hero = false,
   activeCollection = "all",
   initialQuery = "",
   loading = false,
@@ -34,7 +35,7 @@ export function ProductListing({
   products: StoreProduct[];
   collections: StoreCollection[];
   brand: StoreBrand;
-  bannerUrl?: string;
+  hero?: boolean;
   activeCollection?: string;
   initialQuery?: string;
   loading?: boolean;
@@ -82,7 +83,7 @@ export function ProductListing({
 
   return (
     <main className="sf-page">
-      <h1 className="sf-sr-only">{heading}</h1>
+      {hero ? <StoreHero brand={brand} /> : <h1 className="sf-title">{heading}</h1>}
       <form className="sf-search" role="search" onSubmit={(event) => event.preventDefault()}>
         <input
           className="sf-search-input"
@@ -139,11 +140,9 @@ export function ProductListing({
           </nav>
         ) : null}
       </div>
-      {bannerUrl ? (
-        <div className="sf-banner">
-          <img src={bannerUrl} alt={`${brand.name} banner`} />
-        </div>
-      ) : null}
+      <h2 id="products" className="sf-section-title" tabIndex={-1}>
+        Products
+      </h2>
       {error ? (
         <div className="sf-error">
           <p>{error}</p>
@@ -175,6 +174,7 @@ export function ProductListing({
           ))}
         </div>
       )}
+      {hero ? <StoreCloser brand={brand} /> : null}
     </main>
   );
 }
