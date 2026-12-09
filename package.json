@@ -2,11 +2,18 @@
   "name": "makeit",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.9.0"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "ci": "npm run lint && npm run typecheck && npm run test",
     "mcp:xai-image": "node mcp/xai-image.mjs",
     "mcp:xai-image:check": "node mcp/xai-image.mjs --check",
     "mcp:xai-image:generate": "node mcp/xai-image.mjs --generate"
@@ -29,6 +36,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   }
 }

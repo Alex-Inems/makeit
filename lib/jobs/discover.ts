@@ -61,8 +61,8 @@ export async function runDiscoverTick(job: ProcessingJob): Promise<TickResult> {
     queries.push(...fallback);
   }
 
-  let queryIndex = cursor.queryIndex ?? 0;
-  let page = cursor.page ?? 1;
+  const queryIndex = cursor.queryIndex ?? 0;
+  const page = cursor.page ?? 1;
   const perPage = cursor.perPage ?? 30;
   const limit = typeof cursor.limit === "number" && cursor.limit > 0 ? cursor.limit : null;
   const alreadyKept = job.progress.inserted + job.progress.updated;

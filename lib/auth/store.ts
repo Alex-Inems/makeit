@@ -40,7 +40,7 @@ function isUnavailable(error: { message?: string } | null) {
   );
 }
 
-async function usePostgres() {
+async function postgresReady() {
   if (postgres === true) return true;
   try {
     const { error } = await supabaseAdmin().from("accounts").select("id").limit(1);
@@ -89,7 +89,7 @@ export async function createAccount(input: { email: string; password_hash: strin
   const existing = await findAccountByEmail(input.email);
   if (existing) throw new Error("An account with that email already exists");
   try {
-    if (await usePostgres()) {
+    if (await postgresReady()) {
       const { data, error } = await supabaseAdmin()
         .from("accounts")
         .insert({ email: input.email, password_hash: input.password_hash, first_name: input.first_name })
@@ -114,7 +114,7 @@ export async function createAccount(input: { email: string; password_hash: strin
 
 export async function findAccountByEmail(email: string) {
   try {
-    if (await usePostgres()) {
+    if (await postgresReady()) {
       const { data, error } = await supabaseAdmin()
         .from("accounts")
         .select("id, email, first_name, last_name, password_hash")
@@ -133,7 +133,7 @@ export async function findAccountByEmail(email: string) {
 
 export async function findAccountById(id: string) {
   try {
-    if (await usePostgres()) {
+    if (await postgresReady()) {
       const { data, error } = await supabaseAdmin().from("accounts").select("id, email, first_name, last_name, password_hash").eq("id", id).maybeSingle();
       if (!error) return (data as AccountRecord | null) ?? null;
       if (!isUnavailable(error)) throw new Error(error.message);
@@ -148,7 +148,7 @@ export async function findAccountById(id: string) {
 
 export async function shopIdsForAccount(accountId: string) {
   try {
-    if (await usePostgres()) {
+    if (await postgresReady()) {
       const { data, error } = await supabaseAdmin().from("account_shops").select("shop_id").eq("account_id", accountId);
       if (!error) return (data ?? []).map((row) => row.shop_id as string);
       if (!isUnavailable(error)) throw new Error(error.message);
@@ -163,7 +163,7 @@ export async function shopIdsForAccount(accountId: string) {
 
 export async function linkAccountShop(accountId: string, shopId: string) {
   try {
-    if (await usePostgres()) {
+    if (await postgresReady()) {
       const { error } = await supabaseAdmin().from("account_shops").insert({ account_id: accountId, shop_id: shopId, role: "owner" });
       if (!error) return;
       if (!isUnavailable(error)) throw new Error(error.message);

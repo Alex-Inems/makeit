@@ -1,4 +1,24 @@
+import { emptyPay } from "@/lib/shop/payments";
 import type { StoreBrand } from "./model";
+
+export const emptyStoreBrand: StoreBrand = {
+  name: "Store",
+  currency: "NGN",
+  brand_color: "#0F766E",
+  logo_url: null,
+  phone: null,
+  tagline: "",
+  description: "",
+  banner_url: "",
+  video_url: "",
+  video_poster_url: "",
+  cta_label: "Shop products",
+  cta_url: "#products",
+  city: null,
+  email: null,
+  payments: ["transfer", "cash"],
+  pay: emptyPay,
+};
 
 export const DEFAULT_CTA_LABEL = "Shop products";
 export const DEFAULT_CTA_URL = "#products";

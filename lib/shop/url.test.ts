@@ -1,0 +1,26 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { hostnameOf, shopSlugFromHost, slugFromStorePath } from "./url";
+
+describe("store URLs", () => {
+  afterEach(() => {
+    delete process.env.NEXT_PUBLIC_APP_DOMAIN;
+  });
+
+  it("reads hostnames from URLs and forwarded hosts", () => {
+    expect(hostnameOf("https://Lex-Shoes.lvh.me:3000")).toBe("lex-shoes.lvh.me");
+    expect(hostnameOf("lex-shoes.lvh.me:3000")).toBe("lex-shoes.lvh.me");
+  });
+
+  it("takes the store slug from a subdomain, not from /s/ paths in production routing", () => {
+    expect(shopSlugFromHost("lex-shoes.lvh.me")).toBe("lex-shoes");
+    expect(shopSlugFromHost("localhost")).toBe("");
+    expect(shopSlugFromHost("lvh.me")).toBe("");
+    expect(slugFromStorePath("/s/lex-shoes/cart")).toBe("lex-shoes");
+  });
+
+  it("uses the configured apex for production-style hosts", () => {
+    process.env.NEXT_PUBLIC_APP_DOMAIN = "makeit.com";
+    expect(shopSlugFromHost("lex-shoes.makeit.com")).toBe("lex-shoes");
+    expect(shopSlugFromHost("www.makeit.com")).toBe("");
+  });
+});

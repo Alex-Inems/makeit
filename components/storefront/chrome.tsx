@@ -5,33 +5,13 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import type { StoreBrand } from "@/lib/storefront/model";
 import { paymentLabel, whatsappHref } from "@/lib/storefront/model";
-import { emptyPay } from "@/lib/shop/payments";
-import { brandCopy, DEFAULT_DELIVERY, DEFAULT_PAYMENTS } from "@/lib/storefront/defaults";
+import { brandCopy, DEFAULT_DELIVERY, DEFAULT_PAYMENTS, emptyStoreBrand } from "@/lib/storefront/defaults";
 import { storeFetch, storeHref } from "@/lib/storefront/client";
 import { storeInitial, themeVars } from "@/lib/storefront/theme";
 import { ProductCard } from "./product-card";
 import { WhatsAppWidget } from "./whatsapp-widget";
 
 export { ProductCard };
-
-const emptyBrand: StoreBrand = {
-  name: "Store",
-  currency: "NGN",
-  brand_color: "#0F766E",
-  logo_url: null,
-  phone: null,
-  tagline: "",
-  description: "",
-  banner_url: "",
-  video_url: "",
-  video_poster_url: "",
-  cta_label: "Shop products",
-  cta_url: "#products",
-  city: null,
-  email: null,
-  payments: ["transfer", "cash"],
-  pay: emptyPay,
-};
 
 export function StoreChrome({ children, brand }: { children: React.ReactNode; brand?: StoreBrand | null }) {
   return (
@@ -47,7 +27,7 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
   const [count, setCount] = useState(0);
   const [error, setError] = useState("");
   const href = (path: string) => storeHref(path, pathname);
-  const shop = live ?? brand ?? emptyBrand;
+  const shop = live ?? brand ?? emptyStoreBrand;
 
   useEffect(() => {
     void storeFetch("/api/shop/catalog", undefined, pathname)
@@ -57,23 +37,26 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
       })
       .then((json) => {
         if (json.shop) {
-          setLive({
-            name: json.shop.name || shop.name,
-            currency: json.shop.currency || "NGN",
-            brand_color: json.shop.brand_color,
-            logo_url: json.shop.logo_url,
-            phone: json.shop.phone || json.shop.whatsapp || shop.phone,
-            tagline: json.shop.tagline || "",
-            description: json.shop.description || "",
-            banner_url: json.shop.banner_url || "",
-            video_url: json.shop.video_url || "",
-            video_poster_url: json.shop.video_poster_url || "",
-            cta_label: json.shop.cta_label || "Shop products",
-            cta_url: json.shop.cta_url || "#products",
-            city: json.shop.city || null,
-            email: json.shop.email || null,
-            payments: json.shop.payments || shop.payments,
-            pay: json.shop.pay || shop.pay,
+          setLive((current) => {
+            const base = current ?? emptyStoreBrand;
+            return {
+              name: json.shop.name || base.name,
+              currency: json.shop.currency || "NGN",
+              brand_color: json.shop.brand_color,
+              logo_url: json.shop.logo_url,
+              phone: json.shop.phone || json.shop.whatsapp || base.phone,
+              tagline: json.shop.tagline || "",
+              description: json.shop.description || "",
+              banner_url: json.shop.banner_url || "",
+              video_url: json.shop.video_url || "",
+              video_poster_url: json.shop.video_poster_url || "",
+              cta_label: json.shop.cta_label || "Shop products",
+              cta_url: json.shop.cta_url || "#products",
+              city: json.shop.city || null,
+              email: json.shop.email || null,
+              payments: json.shop.payments || base.payments,
+              pay: json.shop.pay || base.pay,
+            };
           });
         }
         setError(json.error || "");

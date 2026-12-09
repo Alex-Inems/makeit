@@ -8,7 +8,6 @@ const appDomain = (process.env.NEXT_PUBLIC_APP_DOMAIN || "")
   .toLowerCase();
 
 const nextConfig = {
-  /* config options here */
   allowedDevOrigins: ["*.localhost", "*.lvh.me", "lvh.me", ...(appDomain ? [appDomain, `*.${appDomain}`] : [])],
   experimental: {
     agentFeedback: true,
