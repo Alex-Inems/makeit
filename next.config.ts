@@ -13,8 +13,9 @@ const nextConfig = {
   experimental: {
     agentFeedback: true,
     serverActions: {
-      bodySizeLimit: "10mb",
+      bodySizeLimit: "50mb",
     },
+    proxyClientMaxBodySize: "50mb",
   },
   cacheComponents: true,
   partialPrefetching: true,

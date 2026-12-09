@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Field, inputClass, areaClass } from "@/components/admin/ui";
 import { SettingsForm, shopValue } from "@/components/admin/settings-form";
+import { captureVideoPoster } from "@/lib/storefront/video-poster";
 
 export default function Page() {
   return (
@@ -23,6 +24,7 @@ export default function Page() {
             description: String(form.get("description") || ""),
             banner_url: String(form.get("banner_url") || ""),
             video_url: String(form.get("video_url") || ""),
+            video_poster_url: String(form.get("video_poster_url") || ""),
             cta_label: String(form.get("cta_label") || "Shop products"),
             cta_url: String(form.get("cta_url") || "#products"),
             whatsapp: String(form.get("phone") || ""),
@@ -43,7 +45,7 @@ export default function Page() {
             <Field label="Banner URL">
               <input name="banner_url" defaultValue={brand.banner_url || ""} className={inputClass} />
             </Field>
-            <HomeVideoField current={brand.video_url || ""} />
+            <HomeVideoField current={brand.video_url || ""} poster={brand.video_poster_url || ""} />
             <Field label="WhatsApp / phone">
               <input name="phone" defaultValue={shopValue(current.shop, "phone") || brand.whatsapp || ""} className={inputClass} />
             </Field>
@@ -60,8 +62,9 @@ export default function Page() {
   );
 }
 
-function HomeVideoField({ current }: { current: string }) {
+function HomeVideoField({ current, poster }: { current: string; poster: string }) {
   const [url, setUrl] = useState(current);
+  const [posterUrl, setPosterUrl] = useState(poster);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -70,6 +73,8 @@ function HomeVideoField({ current }: { current: string }) {
     setError("");
     const body = new FormData();
     body.set("file", file);
+    const preview = await captureVideoPoster(file);
+    if (preview) body.set("poster", preview);
     const res = await fetch("/api/shop/brand/media", { method: "POST", body });
     const json = await res.json();
     setBusy(false);
@@ -78,11 +83,13 @@ function HomeVideoField({ current }: { current: string }) {
       return;
     }
     setUrl(json.url);
+    setPosterUrl(json.poster || "");
   }
 
   return (
     <Field label="Homepage video (before the checkout CTA)">
       <input type="hidden" name="video_url" value={url} />
+      <input type="hidden" name="video_poster_url" value={posterUrl} />
       <input
         className={inputClass}
         value={url}
@@ -100,8 +107,9 @@ function HomeVideoField({ current }: { current: string }) {
         }}
       />
       <p className="mt-1 text-[12px] text-muted">
-        Keep clips under 1.5MB so the homepage stays light, or paste a YouTube / Vimeo link. Video is not downloaded until a shopper presses play.
+        Upload up to 50MB. Shoppers only see a still preview; the video downloads after they press play.
       </p>
+      {busy ? <p className="mt-1 text-[12px] text-muted">Uploading…</p> : null}
       {error ? <p className="mt-1 text-[12px] text-danger">{error}</p> : null}
     </Field>
   );

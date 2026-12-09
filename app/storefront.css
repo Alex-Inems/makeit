@@ -1276,12 +1276,50 @@ body:has(.store-app) {
 }
 
 .sf-video video,
-.sf-video iframe {
+.sf-video iframe,
+.sf-video-play,
+.store-app .sf-video-play img,
+.sf-video-fallback {
   display: block;
   width: 100%;
   height: 100%;
   border: 0;
   background: #111827;
+}
+
+.store-app .sf-video-play img {
+  max-width: none;
+  object-fit: cover;
+}
+
+.sf-video-play {
+  position: relative;
+  padding: 0;
+  cursor: pointer;
+  color: #111827;
+}
+
+.sf-video-fallback {
+  background:
+    radial-gradient(80% 70% at 50% 40%, color-mix(in srgb, var(--primary) 55%, #111827), #111827);
+}
+
+.sf-video-btn {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.sf-video-btn svg {
+  width: 64px;
+  height: 64px;
+  padding: 18px 16px 18px 20px;
+  border-radius: 999px;
+  background: #fff;
+  color: #111827;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 .sf-wa-widget {

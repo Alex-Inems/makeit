@@ -45,6 +45,7 @@ async function Body({ params }: { params: Promise<{ handle: string }> }) {
         description: "",
         banner_url: "",
         video_url: "",
+        video_poster_url: "",
         cta_label: "Shop products",
         cta_url: "#products",
         city: null,

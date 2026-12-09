@@ -78,6 +78,7 @@ export async function provisionShop(input: {
       description: input.description || "",
       banner_url: "",
       video_url: "",
+      video_poster_url: "",
       cta_label: "Shop products",
       cta_url: "#products",
       whatsapp: phone || "",

@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const MAX_PAGE_ASSET_BYTES = Math.floor(1.5 * 1024 * 1024);
+export const MAX_HOME_VIDEO_BYTES = 50 * 1024 * 1024;
 const MAX_BYTES = 8 * 1024 * 1024;
 const TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -47,11 +48,20 @@ export async function uploadShopImage(shopId: string, file: File) {
 
 export async function uploadHomeVideo(shopId: string, file: File) {
   if (!file.size) throw new Error("Choose a video.");
-  if (file.size > MAX_PAGE_ASSET_BYTES) throw new Error("Homepage video must be under 1.5MB. Use a short clip or a YouTube / Vimeo link.");
+  if (file.size > MAX_HOME_VIDEO_BYTES) throw new Error("Videos must be 50MB or smaller.");
   const type = file.type || "video/mp4";
   const ext = VIDEO_TYPES[type] || (file.name.split(".").pop()?.toLowerCase() === "webm" ? "webm" : file.name.split(".").pop()?.toLowerCase() === "mp4" ? "mp4" : "");
   if (!ext) throw new Error("Use an MP4 or WEBM video, or paste a YouTube / Vimeo link.");
   return putPublic(shopId, "home", file, ext, type);
+}
+
+export async function uploadHomePoster(shopId: string, file: File) {
+  if (!file.size) throw new Error("Choose a preview image.");
+  if (file.size > MAX_PAGE_ASSET_BYTES) throw new Error("Preview images must be under 1.5MB.");
+  const type = file.type || "image/jpeg";
+  const ext = mediaExt(type, file.name) || "jpg";
+  if (!["jpg", "jpeg", "png", "webp"].includes(ext)) throw new Error("Use a JPG, PNG, or WEBP preview.");
+  return putPublic(shopId, "home", file, ext === "jpeg" ? "jpg" : ext, type);
 }
 
 export function safeImageUrl(value: string) {
