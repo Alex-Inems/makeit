@@ -2,32 +2,52 @@ import { NextResponse } from "next/server";
 import { shopError } from "@/lib/shop/guard";
 import { cartCookieName, CART_COOKIE, completeCheckout } from "@/lib/shop/cart";
 import { peekStorefrontShop } from "@/lib/shop/shop";
+import { digitsOnly, validPhone } from "@/lib/storefront/model";
+
+function splitName(fullName: string) {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  const first_name = parts[0] || "";
+  const last_name = parts.slice(1).join(" ") || first_name;
+  return { first_name, last_name };
+}
 
 export async function POST(request: Request) {
   try {
     const shop = await peekStorefrontShop(request);
     if (!shop) return Response.json({ error: "Store not found" }, { status: 404 });
     const body = await request.json();
+    const fullName = String(body.full_name || `${body.first_name || ""} ${body.last_name || ""}`).trim();
+    const phone = String(body.phone || "").trim();
+    const address = String(body.address || body.address1 || "").trim();
+    const payment = String(body.payment_method || "transfer").trim();
+    if (!fullName) return Response.json({ error: "Name is required" }, { status: 400 });
+    if (!validPhone(phone)) return Response.json({ error: "Enter a valid phone number" }, { status: 400 });
+    if (!address) return Response.json({ error: "Address is required" }, { status: 400 });
+    const names = splitName(fullName);
+    const guestEmail = `${digitsOnly(phone)}@orders.${shop.myshopify_domain}`.toLowerCase();
+    const email = String(body.email || "").trim().toLowerCase() || guestEmail;
     const order = await completeCheckout({
       shop,
-      email: String(body.email || "").trim(),
-      phone: body.phone,
+      email,
+      phone,
+      payment_method: payment,
       shipping_address: {
-        first_name: body.first_name || "",
-        last_name: body.last_name || "",
-        address1: body.address1 || "",
-        address2: body.address2 || "",
-        city: body.city || "",
-        province: body.province || "",
-        zip: body.zip || "",
-        country: body.country || "NG",
-        phone: body.phone || "",
+        first_name: names.first_name,
+        last_name: names.last_name,
+        name: fullName,
+        address1: address,
+        address2: "",
+        city: String(body.city || shop.city || "").trim(),
+        province: String(body.province || "").trim(),
+        zip: String(body.zip || "").trim(),
+        country: String(body.country || shop.country_code || "NG"),
+        phone,
       },
     });
     const res = NextResponse.json({ order });
     res.cookies.set(CART_COOKIE, "", { path: "/", maxAge: 0 });
     res.cookies.set(cartCookieName(shop.id), "", { path: "/", maxAge: 0 });
-    res.cookies.set("makeit_customer_email", String(body.email || "").trim().toLowerCase(), {
+    res.cookies.set("makeit_customer_email", email, {
       path: "/",
       httpOnly: true,
       sameSite: "lax",

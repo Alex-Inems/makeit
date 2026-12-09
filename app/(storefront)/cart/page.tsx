@@ -4,92 +4,127 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { formatMoney } from "@/lib/shop/money";
+import type { CartLine } from "@/lib/storefront/model";
 import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { ProductImage } from "@/components/storefront/placeholder";
+import { QuantityStepper } from "@/components/storefront/quantity-stepper";
 
 type Cart = {
-  lines: Array<{ id: string; title: string; quantity: number; price: number }>;
+  lines: CartLine[];
   subtotal: number;
-  shipping: number;
-  tax: number;
-  total: number;
+  currency?: string;
 };
 
 export default function CartPage() {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-3xl px-5 py-20 text-sm text-[#6a6a6a]">Loading cart…</main>}>
+    <Suspense fallback={<CartFallback />}>
       <CartBody />
     </Suspense>
+  );
+}
+
+function CartFallback() {
+  return (
+    <main className="sf-page">
+      <h1 className="sf-title">Cart</h1>
+      <div className="sf-skel sf-skel-line" />
+    </main>
   );
 }
 
 function CartBody() {
   const pathname = usePathname();
   const [cart, setCart] = useState<Cart | null>(null);
+  const [error, setError] = useState("");
+  const currency = "NGN";
 
   async function load() {
-    const res = await storeFetch("/api/shop/cart", undefined, pathname);
-    setCart(await res.json());
+    try {
+      const res = await storeFetch("/api/shop/cart", undefined, pathname);
+      if (!res.ok) throw new Error("offline");
+      setCart(await res.json());
+      setError("");
+    } catch {
+      setError("Could not load your cart. Check your connection and try again.");
+    }
   }
 
   useEffect(() => {
     void load();
   }, [pathname]);
 
-  async function update(line_id: string, quantity: number) {
+  async function update(line: CartLine, quantity: number) {
     await storeFetch(
       "/api/shop/cart",
       {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(quantity < 1 ? { remove_id: line_id } : { line_id, quantity }),
+        body: JSON.stringify(quantity < 1 ? { remove_id: line.id } : { line_id: line.id, quantity }),
       },
       pathname,
     );
     await load();
   }
 
-  if (!cart) return <main className="mx-auto max-w-3xl px-5 py-20 text-sm text-[#6a6a6a]">Loading cart…</main>;
+  if (error) {
+    return (
+      <main className="sf-page">
+        <h1 className="sf-title">Cart</h1>
+        <div className="sf-error">
+          <p>{error}</p>
+          <button type="button" className="sf-link" onClick={() => void load()}>
+            Try again
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  if (!cart) return <CartFallback />;
 
   return (
-    <main className="mx-auto max-w-3xl px-5 py-14">
-      <h1 className="text-3xl tracking-tight">Your cart</h1>
+    <main className="sf-page">
+      <h1 className="sf-title">Cart</h1>
       {(cart.lines ?? []).length === 0 ? (
-        <p className="mt-8 text-[#6a6a6a]">
-          Your cart is empty.{" "}
-          <Link href={storeHref("/collections/all", pathname)} className="underline">
-            Continue shopping
+        <div className="sf-empty">
+          <p>Your cart is empty.</p>
+          <Link href={storeHref("/", pathname)} className="sf-link">
+            Back to shop
           </Link>
-        </p>
+        </div>
       ) : (
         <>
-          <ul className="mt-8 divide-y divide-[#e8e8e1]">
+          <ul>
             {cart.lines.map((line) => (
-              <li key={line.id} className="flex items-center justify-between py-5 text-[14px]">
-                <div>
-                  <p>{line.title}</p>
-                  <p className="text-[#6a6a6a]">{formatMoney(line.price)}</p>
+              <li key={line.id} className="sf-line">
+                <div className="sf-line-media">
+                  <ProductImage src={line.image} alt={line.image_alt || line.title} />
                 </div>
-                <div className="flex items-center gap-3">
-                  <button type="button" onClick={() => void update(line.id, line.quantity - 1)} className="h-8 w-8 border border-[#121212]">
-                    −
-                  </button>
-                  <span>{line.quantity}</span>
-                  <button type="button" onClick={() => void update(line.id, line.quantity + 1)} className="h-8 w-8 border border-[#121212]">
-                    +
-                  </button>
-                  <span className="w-24 text-right">{formatMoney(line.price * line.quantity)}</span>
+                <div className="sf-line-body">
+                  <p className="sf-line-name">{line.title}</p>
+                  <p className="sf-price" style={{ margin: 0 }}>
+                    {formatMoney(line.price, currency)}
+                  </p>
+                  <div className="sf-line-row">
+                    <QuantityStepper
+                      value={line.quantity}
+                      max={line.stock}
+                      onChange={(next) => void update(line, next)}
+                    />
+                    <button type="button" className="sf-icon-btn" aria-label={`Remove ${line.title}`} onClick={() => void update(line, 0)}>
+                      <RemoveIcon />
+                    </button>
+                  </div>
                 </div>
               </li>
             ))}
           </ul>
-          <div className="mt-8 space-y-2 text-[14px]">
-            <Row label="Subtotal" value={formatMoney(cart.subtotal)} />
-            <Row label="Shipping" value={formatMoney(cart.shipping)} />
-            <Row label="Taxes" value={formatMoney(cart.tax)} />
-            <Row label="Total" value={formatMoney(cart.total)} />
+          <div className="sf-subtotal">
+            <span>Subtotal</span>
+            <span>{formatMoney(cart.subtotal, currency)}</span>
           </div>
-          <Link href={storeHref("/checkout", pathname)} className="store-btn mt-8 w-full">
-            Check out
+          <Link href={storeHref("/checkout", pathname)} className="sf-cta" style={{ marginTop: 16 }}>
+            Proceed to Checkout
           </Link>
         </>
       )}
@@ -97,11 +132,13 @@ function CartBody() {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function RemoveIcon() {
   return (
-    <div className="flex justify-between">
-      <span className="text-[#6a6a6a]">{label}</span>
-      <span>{value}</span>
-    </div>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M5 7h14" />
+      <path d="M10 11v6M14 11v6" />
+      <path d="M7 7l1 13h8l1-13" />
+      <path d="M9 7V5h6v2" />
+    </svg>
   );
 }

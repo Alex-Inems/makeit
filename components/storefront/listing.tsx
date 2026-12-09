@@ -1,0 +1,180 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { collectionHandles, type StoreBrand, type StoreCollection, type StoreProduct } from "@/lib/storefront/model";
+import { ProductCard, ProductCardSkeleton } from "./product-card";
+
+const SORTS = [
+  { id: "newest", label: "Newest" },
+  { id: "price-asc", label: "Price: Low–High" },
+  { id: "price-desc", label: "Price: High–Low" },
+  { id: "name", label: "Name" },
+] as const;
+
+type SortId = (typeof SORTS)[number]["id"];
+
+function variantPrice(product: StoreProduct) {
+  return product.product_variants?.[0]?.price ?? 0;
+}
+
+export function ProductListing({
+  heading,
+  products,
+  collections,
+  brand,
+  bannerUrl,
+  activeCollection = "all",
+  initialQuery = "",
+  loading = false,
+  error = "",
+  onRetry,
+  onCollectionChange,
+}: {
+  heading: string;
+  products: StoreProduct[];
+  collections: StoreCollection[];
+  brand: StoreBrand;
+  bannerUrl?: string;
+  activeCollection?: string;
+  initialQuery?: string;
+  loading?: boolean;
+  error?: string;
+  onRetry?: () => void;
+  onCollectionChange?: (handle: string) => void;
+}) {
+  const [query, setQuery] = useState(initialQuery);
+  const [sort, setSort] = useState<SortId>("newest");
+  const [sortOpen, setSortOpen] = useState(false);
+  const [collection, setCollection] = useState(activeCollection);
+
+  const chips = collections.filter((item) => item.handle !== "all");
+  const hasFilters = Boolean(query.trim()) || (collection !== "all" && collection !== "");
+
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const selected = collections.find((item) => item.handle === collection);
+    const members = collection !== "all" && selected ? new Set(collectionHandles(selected)) : null;
+    const filtered = products.filter((product) => {
+      if (members && !members.has(product.handle)) return false;
+      if (needle && !product.title.toLowerCase().includes(needle) && !(product.body_html || "").toLowerCase().includes(needle)) {
+        return false;
+      }
+      return true;
+    });
+    const sorted = filtered.slice().sort((a, b) => {
+      if (sort === "price-asc") return variantPrice(a) - variantPrice(b);
+      if (sort === "price-desc") return variantPrice(b) - variantPrice(a);
+      if (sort === "name") return a.title.localeCompare(b.title);
+      return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+    });
+    return sorted;
+  }, [products, query, sort, collection, collections]);
+
+  function chooseCollection(handle: string) {
+    setCollection(handle);
+    onCollectionChange?.(handle);
+  }
+
+  function clearFilters() {
+    setQuery("");
+    chooseCollection("all");
+  }
+
+  return (
+    <main className="sf-page">
+      <h1 className="sf-sr-only">{heading}</h1>
+      <form className="sf-search" role="search" onSubmit={(event) => event.preventDefault()}>
+        <input
+          className="sf-search-input"
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search products"
+          aria-label="Search products"
+        />
+      </form>
+      <div className="sf-toolbar">
+        <div className="sf-sort">
+          <button type="button" className="sf-sort-btn" aria-haspopup="listbox" aria-expanded={sortOpen} onClick={() => setSortOpen((open) => !open)}>
+            Sort
+          </button>
+          {sortOpen ? (
+            <>
+              <div className="sf-sheet-backdrop" onClick={() => setSortOpen(false)} />
+              <div className="sf-sheet" role="listbox" aria-label="Sort products">
+                {SORTS.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    role="option"
+                    aria-selected={sort === option.id}
+                    className={sort === option.id ? "is-active" : ""}
+                    onClick={() => {
+                      setSort(option.id);
+                      setSortOpen(false);
+                    }}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : null}
+        </div>
+        {chips.length ? (
+          <nav className="sf-chips" aria-label="Collections">
+            <button type="button" className={`sf-chip${collection === "all" ? " is-active" : ""}`} onClick={() => chooseCollection("all")}>
+              All
+            </button>
+            {chips.map((item) => (
+              <button
+                key={item.handle}
+                type="button"
+                className={`sf-chip${collection === item.handle ? " is-active" : ""}`}
+                onClick={() => chooseCollection(item.handle)}
+              >
+                {item.title}
+              </button>
+            ))}
+          </nav>
+        ) : null}
+      </div>
+      {bannerUrl ? (
+        <div className="sf-banner">
+          <img src={bannerUrl} alt={`${brand.name} banner`} />
+        </div>
+      ) : null}
+      {error ? (
+        <div className="sf-error">
+          <p>{error}</p>
+          {onRetry ? (
+            <button type="button" className="sf-link" onClick={onRetry}>
+              Try again
+            </button>
+          ) : null}
+        </div>
+      ) : loading ? (
+        <div className="sf-grid" aria-busy="true" aria-label="Loading products">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <ProductCardSkeleton key={index} />
+          ))}
+        </div>
+      ) : visible.length === 0 ? (
+        <div className="sf-empty">
+          <p>No products found</p>
+          {hasFilters ? (
+            <button type="button" className="sf-link" onClick={clearFilters}>
+              Clear filters
+            </button>
+          ) : null}
+        </div>
+      ) : (
+        <div className="sf-grid">
+          {visible.map((product, index) => (
+            <ProductCard key={product.handle} product={product} currency={brand.currency} eager={index < 4} />
+          ))}
+        </div>
+      )}
+    </main>
+  );
+}

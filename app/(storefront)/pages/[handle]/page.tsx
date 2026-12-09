@@ -1,9 +1,16 @@
 import { Suspense } from "react";
 import { getPage } from "@/lib/shop/storefront";
+import { stripHtml } from "@/lib/storefront/model";
 
 export default function StorePage({ params }: { params: Promise<{ handle: string }> }) {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-3xl px-4 py-20 text-sm text-muted">Loading…</main>}>
+    <Suspense
+      fallback={
+        <main className="sf-page">
+          <h1 className="sf-title">Page</h1>
+        </main>
+      }
+    >
       <PageBody params={params} />
     </Suspense>
   );
@@ -14,15 +21,15 @@ async function PageBody({ params }: { params: Promise<{ handle: string }> }) {
   const page = await getPage(handle);
   if (!page) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-20 text-sm text-muted">
-        Page not found.
+      <main className="sf-page">
+        <h1 className="sf-title">Page not found</h1>
       </main>
     );
   }
   return (
-    <main className="mx-auto max-w-3xl px-5 py-12">
-      <h1 className="text-4xl tracking-tight">{page.title}</h1>
-      <div className="store-prose mt-8 text-[16px] leading-8" dangerouslySetInnerHTML={{ __html: page.body_html || "" }} />
+    <main className="sf-page">
+      <h1 className="sf-title">{page.title}</h1>
+      <p className="sf-prose">{stripHtml(page.body_html)}</p>
     </main>
   );
 }

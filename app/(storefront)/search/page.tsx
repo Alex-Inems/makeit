@@ -1,49 +1,42 @@
-"use client";
+import { Suspense } from "react";
+import { ProductListing } from "@/components/storefront/listing";
+import { getStorefrontBrand } from "@/lib/storefront/brand";
+import type { StoreCollection, StoreProduct } from "@/lib/storefront/model";
+import { getHomeCatalog, storefrontReady } from "@/lib/shop/storefront";
 
-import { usePathname } from "next/navigation";
-import { Suspense, useState } from "react";
-import { ProductCard } from "@/components/storefront/chrome";
-import { storeFetch } from "@/lib/storefront/client";
-
-export default function SearchPage() {
+export default function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-6xl px-4 py-20 text-sm text-muted">Loading…</main>}>
-      <SearchBody />
+    <Suspense
+      fallback={
+        <main className="sf-page">
+          <h1 className="sf-sr-only">Search products</h1>
+        </main>
+      }
+    >
+      <Body searchParams={searchParams} />
     </Suspense>
   );
 }
 
-function SearchBody() {
-  const pathname = usePathname();
-  const [q, setQ] = useState("");
-  const [products, setProducts] = useState<
-    Array<{
-      handle: string;
-      title: string;
-      product_variants?: Array<{ price: number; compare_at_price: number | null }>;
-      product_media?: Array<{ src?: string | null; alt?: string | null }>;
-    }>
-  >([]);
-
-  async function onSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    const res = await storeFetch(`/api/shop/catalog?q=${encodeURIComponent(q)}`, undefined, pathname);
-    const json = await res.json();
-    setProducts(json.products ?? []);
+async function Body({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const { q = "" } = await searchParams;
+  const shop = await storefrontReady();
+  if (!shop) {
+    return (
+      <main className="sf-page">
+        <h1>Store not found</h1>
+      </main>
+    );
   }
-
+  const brand = await getStorefrontBrand(shop);
+  const catalog = await getHomeCatalog(shop.id);
   return (
-    <main className="mx-auto max-w-6xl px-4 py-12">
-      <h1 className="text-3xl font-semibold">Search</h1>
-      <form onSubmit={onSubmit} className="mt-6 flex gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} className="h-11 flex-1 rounded-lg border border-line px-3" placeholder="Search products" />
-        <button className="h-11 rounded-lg bg-accent px-4 text-sm text-white">Search</button>
-      </form>
-      <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-        {products.map((product) => (
-          <ProductCard key={product.handle} product={product} />
-        ))}
-      </div>
-    </main>
+    <ProductListing
+      heading="Search products"
+      products={(catalog.products ?? []) as StoreProduct[]}
+      collections={(catalog.collections ?? []) as StoreCollection[]}
+      brand={brand}
+      initialQuery={q}
+    />
   );
 }

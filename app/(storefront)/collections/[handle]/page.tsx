@@ -1,10 +1,23 @@
 import { Suspense } from "react";
-import { ProductCard } from "@/components/storefront/chrome";
-import { getCollection } from "@/lib/shop/storefront";
+import { ProductListing } from "@/components/storefront/listing";
+import { getStorefrontBrand } from "@/lib/storefront/brand";
+import type { StoreCollection, StoreProduct } from "@/lib/storefront/model";
+import { getHomeCatalog, storefrontReady } from "@/lib/shop/storefront";
 
 export default function CollectionPage({ params }: { params: Promise<{ handle: string }> }) {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-[1200px] px-5 py-20 text-sm text-muted">Loading…</main>}>
+    <Suspense
+      fallback={
+        <main className="sf-page">
+          <h1 className="sf-sr-only">Products</h1>
+          <div className="sf-grid" aria-busy="true">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div key={index} className="sf-skel sf-skel-media" />
+            ))}
+          </div>
+        </main>
+      }
+    >
       <Body params={params} />
     </Suspense>
   );
@@ -12,33 +25,25 @@ export default function CollectionPage({ params }: { params: Promise<{ handle: s
 
 async function Body({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
-  const collection = await getCollection(handle);
-  const products = ((collection?.collection_products ?? []) as Array<{ products: Record<string, unknown> | null }>)
-    .map((row) => row.products)
-    .filter(Boolean) as Array<{
-    handle: string;
-    title: string;
-    product_variants?: Array<{ price: number; compare_at_price: number | null }>;
-    product_media?: Array<{ src?: string | null; alt?: string | null }>;
-  }>;
-
+  const shop = await storefrontReady();
+  if (!shop) {
+    return (
+      <main className="sf-page">
+        <h1>Store not found</h1>
+      </main>
+    );
+  }
+  const brand = await getStorefrontBrand(shop);
+  const catalog = await getHomeCatalog(shop.id);
+  const collections = (catalog.collections ?? []) as StoreCollection[];
+  const current = collections.find((item) => item.handle === handle);
   return (
-    <main className="mx-auto max-w-[1200px] px-5 py-12">
-      {collection && "image_src" in collection && collection.image_src ? (
-        <div className="mb-10 overflow-hidden bg-[color:var(--store-surface)]">
-          <img src={collection.image_src as string} alt={collection.title} className="max-h-[420px] w-full object-cover" />
-        </div>
-      ) : null}
-      <h1 className="text-3xl tracking-tight md:text-5xl">{collection?.title ?? (handle === "all" ? "Products" : handle)}</h1>
-      {collection && "body_html" in collection && collection.body_html ? (
-        <div className="store-prose mt-4 max-w-2xl text-[16px] leading-7 text-[color:var(--store-muted)]" dangerouslySetInnerHTML={{ __html: collection.body_html as string }} />
-      ) : null}
-      <p className="mt-4 text-[14px] text-[color:var(--store-muted)]">{products.length} products</p>
-      <div className="store-product-grid mt-10">
-        {products.map((product) => (
-          <ProductCard key={product.handle} product={product} />
-        ))}
-      </div>
-    </main>
+    <ProductListing
+      heading={current?.title || (handle === "all" ? "Products" : handle)}
+      products={(catalog.products ?? []) as StoreProduct[]}
+      collections={collections}
+      brand={brand}
+      activeCollection={handle}
+    />
   );
 }

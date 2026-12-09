@@ -7,7 +7,7 @@ import { createAccount, findAccountByEmail } from "@/lib/auth/store";
 import { provisionShop } from "@/lib/shop/provision";
 import { incomingHost, shopSlug } from "@/lib/shop/url";
 
-export const maxDuration = 180;
+export const maxDuration = 30;
 
 export async function POST(request: Request) {
   const body = (await request.json()) as {

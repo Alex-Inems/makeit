@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { shopError } from "@/lib/shop/guard";
-import { addToCart, cartCookieName, CART_COOKIE, getCartToken, getOrCreateCheckout, totalsForLines } from "@/lib/shop/cart";
+import { addToCart, cartCookieName, CART_COOKIE, enrichCartLines, getCartToken, getOrCreateCheckout, totalsForLines } from "@/lib/shop/cart";
 import { peekStorefrontShop } from "@/lib/shop/shop";
 
 const empty = { token: null, lines: [], subtotal: 0, shipping: 0, tax: 0, total: 0 };
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
       .eq("status", "open")
       .maybeSingle();
     if (!data) return Response.json(empty);
-    const lines = data.checkout_line_items ?? [];
+    const lines = await enrichCartLines(data.checkout_line_items ?? []);
     const totals = await totalsForLines(lines, shop);
     return Response.json({ token: data.token, checkout_id: data.id, lines, ...totals });
   } catch (error) {
@@ -61,7 +61,7 @@ export async function PATCH(request: Request) {
       .from("checkouts")
       .update({ subtotal_price: totals.subtotal, total_tax: totals.tax, total_price: totals.total })
       .eq("id", checkout.id);
-    return Response.json({ token: checkout.token, lines: lines ?? [], ...totals });
+    return Response.json({ token: checkout.token, lines: await enrichCartLines(lines ?? []), ...totals });
   } catch (error) {
     return shopError(error as { message?: string });
   }

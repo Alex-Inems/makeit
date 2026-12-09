@@ -48,6 +48,7 @@ export function publicShop(shop: Shop) {
     country_code: shop.country_code,
     city: shop.city,
     email: shop.customer_email || shop.email,
+    phone: shop.phone,
   };
 }
 

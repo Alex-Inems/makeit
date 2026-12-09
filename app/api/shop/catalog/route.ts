@@ -1,8 +1,8 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { shopError } from "@/lib/shop/guard";
 import { peekStorefrontShop, publicShop, isMissingRelation } from "@/lib/shop/shop";
-import { getShopTheme } from "@/lib/themes/load";
-import { publicTheme } from "@/lib/themes/presets";
+import { storeBrandFrom } from "@/lib/storefront/brand";
+import { PRODUCT_SELECT } from "@/lib/storefront/model";
 
 export async function GET(request: Request) {
   try {
@@ -13,63 +13,57 @@ export async function GET(request: Request) {
     const collection = searchParams.get("collection");
     const q = searchParams.get("q");
     const db = supabaseAdmin();
+    const { data: settings } = await db.from("shop_settings").select("brand, payments").eq("shop_id", shop.id).maybeSingle();
+    const brand = storeBrandFrom(shop, settings);
+    const shopPayload = { ...publicShop(shop), ...brand };
+
     if (handle) {
       const { data, error } = await db
         .from("products")
-        .select("*, product_variants(*), product_media(*), product_options(*, product_option_values(*))")
+        .select(PRODUCT_SELECT)
         .eq("shop_id", shop.id)
         .eq("handle", handle)
         .eq("status", "active")
         .maybeSingle();
       if (error) return shopError(error);
-      return Response.json({ product: data, shop: publicShop(shop) });
+      return Response.json({ product: data, shop: shopPayload });
     }
     if (collection) {
       const { data: col } = await db
         .from("collections")
-        .select("*, collection_products(position, products(*, product_variants(*), product_media(*)))")
+        .select(`*, collection_products(position, products(${PRODUCT_SELECT}))`)
         .eq("shop_id", shop.id)
         .eq("handle", collection)
         .maybeSingle();
-      return Response.json({ collection: col, shop: publicShop(shop) });
+      return Response.json({ collection: col, shop: shopPayload });
     }
-    let query = db
-      .from("products")
-      .select("*, product_variants(*), product_media(*)")
-      .eq("shop_id", shop.id)
-      .eq("status", "active")
-      .order("title");
+    let query = db.from("products").select(PRODUCT_SELECT).eq("shop_id", shop.id).eq("status", "active").order("created_at", { ascending: false });
     if (q) query = query.ilike("title", `%${q}%`);
     const { data: products, error } = await query;
     if (error) return shopError(error);
-    const { data: collections } = await db.from("collections").select("id, title, handle").eq("shop_id", shop.id);
-    const { data: pages } = await db.from("pages").select("id, title, handle").eq("shop_id", shop.id);
-    const { data: menus } = await db
-      .from("menus")
-      .select("handle, title, menu_items(title, url, position)")
+    const { data: collections } = await db
+      .from("collections")
+      .select("id, title, handle, image_src, collection_products(products(handle))")
       .eq("shop_id", shop.id);
+    const { data: pages } = await db.from("pages").select("id, title, handle").eq("shop_id", shop.id);
     const { data: policies } = await db.from("policies").select("handle, title").eq("shop_id", shop.id);
-    const theme = await getShopTheme(shop.id, searchParams.get("preview_theme_id") || request.headers.get("x-makeit-preview-theme"), shop.brand_color);
     return Response.json({
-      shop: publicShop(shop),
+      shop: shopPayload,
       products: products ?? [],
       collections: collections ?? [],
       pages: pages ?? [],
-      menus: menus ?? [],
       policies: policies ?? [],
-      theme: publicTheme(theme),
     });
   } catch (error) {
     const err = error as { message?: string };
     if (isMissingRelation(err) || err.message?.includes("schema cache") || err.message?.includes("No shop") || err.message?.includes("Store not found")) {
       return Response.json({
-        shop: { name: "MAKEIT", brand_color: "#b08956" },
+        shop: { name: "MAKEIT", brand_color: "#0F766E" },
         products: [],
         collections: [],
         pages: [],
-        menus: [],
         policies: [],
-        error: "Commerce tables are missing. Run the MAKEIT SQL migrations in the editor.",
+        error: "Could not load this store. Check your connection and try again.",
       });
     }
     return shopError(err);

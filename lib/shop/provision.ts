@@ -1,8 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { linkAccountShop } from "@/lib/auth/store";
-import { BRAND_COLOR } from "@/lib/brand";
 import { provisionShopThemes } from "@/lib/themes/install";
-import { seedLaunchStore } from "./seed-store";
 import { storeHostname } from "./url";
 import { handleize } from "./handle";
 
@@ -16,6 +14,9 @@ export async function provisionShop(input: {
   accountId?: string;
   firstName?: string | null;
   host?: string | null;
+  phone?: string | null;
+  tagline?: string | null;
+  description?: string | null;
 }) {
   const db = supabaseAdmin();
   const handle = handleize(input.name);
@@ -41,7 +42,8 @@ export async function provisionShop(input: {
       timezone: "Africa/Lagos",
       iana_timezone: "Africa/Lagos",
       plan: "trial",
-      brand_color: BRAND_COLOR,
+      brand_color: "#0F766E",
+      phone: input.phone || null,
     })
     .select("*")
     .single();
@@ -62,7 +64,13 @@ export async function provisionShop(input: {
     shop_id: shop.id,
     checkout: { guest: true, tipping: false, marketing_consent: true },
     payments: { provider: "manual", test_mode: true, supported: ["card", "transfer"] },
-    brand: { industry: input.industry || "" },
+    brand: {
+      industry: input.industry || "",
+      tagline: input.tagline || "",
+      description: input.description || "",
+      banner_url: "",
+      whatsapp: input.phone || "",
+    },
   });
   const { data: market } = await db
     .from("markets")
@@ -78,8 +86,9 @@ export async function provisionShop(input: {
   } catch {
     await db.from("themes").insert({ shop_id: shop.id, name: "Studio", role: "main" });
   }
+  const about = input.description?.trim() || `${input.name.trim()} is open for orders.`;
   await db.from("pages").insert([
-    { shop_id: shop.id, title: "About", handle: "about", body_html: `<p>${input.name} is now on MAKEIT.</p>`, published_at: new Date().toISOString() },
+    { shop_id: shop.id, title: "About", handle: "about", body_html: `<p>${about}</p>`, published_at: new Date().toISOString() },
     { shop_id: shop.id, title: "Contact", handle: "contact", body_html: `<p>${email}</p>`, published_at: new Date().toISOString() },
   ]);
   await db.from("blogs").insert({ shop_id: shop.id, title: "News", handle: "news" });
@@ -93,10 +102,10 @@ export async function provisionShop(input: {
   await db.from("menus").insert({ shop_id: shop.id, handle: "footer", title: "Footer" });
   await db.from("policies").insert(
     [
-      ["privacy-policy", "Privacy policy", "We collect order and account data to fulfill purchases."],
-      ["refund-policy", "Refund policy", "Request a refund within 14 days of delivery."],
-      ["terms-of-service", "Terms of service", "Use of this store is subject to applicable law."],
-      ["shipping-policy", "Shipping policy", "Shipping times depend on your location."],
+      ["refund-policy", "Return Policy", "Request a return or refund within 14 days of delivery. Items should be unused and in original condition."],
+      ["privacy-policy", "Privacy", "We collect order and contact details only to fulfill purchases and support delivery."],
+      ["terms-of-service", "Terms", "Use of this store is subject to applicable law. Orders are confirmed after you place them."],
+      ["shipping-policy", "Delivery", "Delivery times depend on your location. The merchant will confirm delivery after you place an order."],
     ].map(([handle, title, body]) => ({ shop_id: shop.id, handle, title, body })),
   );
   await db.from("domains").insert({ shop_id: shop.id, host: uniqueDomain, kind: "primary" });
@@ -114,21 +123,6 @@ export async function provisionShop(input: {
       ["customer_account_welcome", "Customer account welcome"],
     ].map(([name, title]) => ({ shop_id: shop.id, name, title, body_html: title, enabled: true })),
   );
-
-  try {
-    await seedLaunchStore({
-      id: shop.id,
-      name: shop.name,
-      email,
-      city: input.city,
-      currency,
-      country_code: country,
-      industry: input.industry,
-      firstName: input.firstName,
-    });
-  } catch (error) {
-    console.error("[seedLaunchStore]", error instanceof Error ? error.message : error);
-  }
 
   return shop;
 }

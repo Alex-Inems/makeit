@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { PRODUCT_SELECT } from "@/lib/storefront/model";
 import { getStorefrontShop, isMissingRelation } from "./shop";
 
 export async function storefrontReady() {
@@ -23,7 +24,7 @@ export async function getPublishedProduct(handle: string) {
   if (!shop) return null;
   const { data } = await supabaseAdmin()
     .from("products")
-    .select("*, product_variants(*), product_media(*)")
+    .select(PRODUCT_SELECT)
     .eq("shop_id", shop.id)
     .eq("handle", handle)
     .eq("status", "active")
@@ -37,7 +38,7 @@ export async function getCollection(handle: string) {
   if (handle === "all") {
     const { data: products } = await supabaseAdmin()
       .from("products")
-      .select("*, product_variants(*), product_media(*)")
+      .select(PRODUCT_SELECT)
       .eq("shop_id", shop.id)
       .eq("status", "active")
       .order("title");
@@ -49,7 +50,7 @@ export async function getCollection(handle: string) {
   }
   const { data } = await supabaseAdmin()
     .from("collections")
-    .select("*, collection_products(position, products(*, product_variants(*), product_media(*)))")
+    .select(`*, collection_products(position, products(${PRODUCT_SELECT}))`)
     .eq("shop_id", shop.id)
     .eq("handle", handle)
     .maybeSingle();
@@ -75,11 +76,11 @@ export async function getHomeCatalog(shopId: string) {
   const [{ data: products }, { data: collections }, { data: articles }] = await Promise.all([
     db
       .from("products")
-      .select("handle, title, product_variants(price, compare_at_price), product_media(src, alt, position)")
+      .select(PRODUCT_SELECT)
       .eq("shop_id", shopId)
       .eq("status", "active")
       .order("title"),
-    db.from("collections").select("handle, title, body_html, image_src").eq("shop_id", shopId).order("title"),
+    db.from("collections").select("handle, title, body_html, image_src, collection_products(products(handle))").eq("shop_id", shopId).order("title"),
     db
       .from("articles")
       .select("handle, title, summary_html, published_at")
@@ -106,7 +107,7 @@ export async function getArticles(shopId: string) {
 export async function getRelatedProducts(shopId: string, handle: string) {
   const { data } = await supabaseAdmin()
     .from("products")
-    .select("handle, title, product_variants(price, compare_at_price), product_media(src, alt)")
+    .select(PRODUCT_SELECT)
     .eq("shop_id", shopId)
     .eq("status", "active")
     .neq("handle", handle)

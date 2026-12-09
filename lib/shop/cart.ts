@@ -95,11 +95,46 @@ export async function addToCart(variantId: string, quantity: number, shop?: Shop
   return { token: checkout.token, ...totals, lines: lines ?? [] };
 }
 
+export async function enrichCartLines(
+  lines: Array<{ id: string; title: string; quantity: number; price: number; variant_id?: string | null }>,
+) {
+  const ids = [...new Set(lines.map((line) => line.variant_id).filter(Boolean))] as string[];
+  if (!ids.length) return lines.map((line) => ({ ...line, image: null, image_alt: line.title, stock: null as number | null }));
+  const db = supabaseAdmin();
+  const { data } = await db
+    .from("product_variants")
+    .select("id, image_id, inventory_items(inventory_levels(available)), products(title, product_media(id, src, alt, position))")
+    .in("id", ids);
+  const byId = new Map((data ?? []).map((row) => [row.id, row]));
+  return lines.map((line) => {
+    const variant = line.variant_id ? byId.get(line.variant_id) : null;
+    const product = variant?.products as { title?: string; product_media?: Array<{ id?: string; src?: string | null; alt?: string | null; position?: number }> } | Array<{ title?: string; product_media?: Array<{ id?: string; src?: string | null; alt?: string | null; position?: number }> }> | null;
+    const prod = Array.isArray(product) ? product[0] : product;
+    const media = (prod?.product_media ?? []).slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+    const match = variant?.image_id ? media.find((item) => item.id === variant.image_id) : media[0];
+    const items = variant?.inventory_items;
+    const itemList = !items ? [] : Array.isArray(items) ? items : [items];
+    const levels = itemList.flatMap((item) => {
+      const raw = (item as { inventory_levels?: unknown }).inventory_levels;
+      return !raw ? [] : Array.isArray(raw) ? raw : [raw];
+    }) as Array<{ available?: number | null }>;
+    const stock = levels.length ? levels.reduce((sum, level) => sum + Number(level.available ?? 0), 0) : null;
+    return {
+      ...line,
+      image: match?.src || null,
+      image_alt: match?.alt || prod?.title || line.title,
+      stock,
+    };
+  });
+}
+
 export async function completeCheckout(input: {
   email: string;
   phone?: string;
   shipping_address: Record<string, string>;
   shop?: Shop;
+  payment_method?: string;
+  note?: string;
 }) {
   const shop = input.shop ?? (await getStorefrontShop());
   const db = supabaseAdmin();
@@ -168,6 +203,7 @@ export async function completeCheckout(input: {
       shipping_address: input.shipping_address,
       billing_address: input.shipping_address,
       source_name: "web",
+      note: input.note || (input.payment_method ? `Payment: ${input.payment_method}` : null),
     })
     .select("*")
     .single();
@@ -211,7 +247,7 @@ export async function completeCheckout(input: {
     kind: "sale",
     status: "success",
     amount: totals.total,
-    gateway: "manual",
+    gateway: input.payment_method || "manual",
   });
   await db
     .from("checkouts")

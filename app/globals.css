@@ -150,21 +150,9 @@ select {
 }
 
 .store-app {
-  font-family: var(--font-inter), Inter, Arial, Helvetica, sans-serif;
-  background: var(--store-bg, #fffdf8);
-  color: var(--store-text, #161412);
-}
-
-.store-theme {
-  background: var(--store-bg, #fffdf8);
-  color: var(--store-text, #161412);
-}
-
-.store-app h1,
-.store-app h2,
-.store-theme h1,
-.store-theme h2 {
-  font-family: var(--font-display), "Cormorant Garamond", Georgia, serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg, #ffffff);
+  color: var(--text, #111827);
 }
 
 .store-theme[data-heading="sans"] h1,
