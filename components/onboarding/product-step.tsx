@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { uploadPendingMedia } from "@/components/admin/media-picker";
 import { readJson } from "@/lib/http/json";
 
 export function ProductStep({
@@ -46,32 +45,17 @@ export function ProductStep({
     }
     onBusy(true);
     onError("");
-    const res = await fetch("/api/shop/products", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: name, price: amount, inventory: 10, status: "draft" }),
-    });
+    const body = new FormData();
+    body.set("title", name);
+    body.set("price", String(amount));
+    body.set("inventory", "10");
+    body.set("status", "active");
+    body.set("images", file);
+    const res = await fetch("/api/shop/products", { method: "POST", body });
     const json = await readJson<{ error?: string; product?: { id: string } }>(res, { error: "Could not save item" });
     if (!res.ok || !json.product?.id) {
       onBusy(false);
       onError(json.error || "Could not save item");
-      return;
-    }
-    try {
-      await uploadPendingMedia(json.product.id, [{ key: "first", file, preview }]);
-    } catch {
-      onBusy(false);
-      onError("The photo did not upload. Try another picture.");
-      return;
-    }
-    const live = await fetch(`/api/shop/products/${json.product.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "active" }),
-    });
-    if (!live.ok) {
-      onBusy(false);
-      onError("Add a photo before this item can go in your shop.");
       return;
     }
     await fetch("/api/shop/onboarding", {
@@ -125,7 +109,7 @@ export function ProductStep({
         />
       </label>
       <button type="button" className="onboard-photo" onClick={() => input.current?.click()}>
-        {preview ? <img src={preview} alt="" /> : <span>Add a photo</span>}
+        {preview ? <img src={preview} alt="" /> : <span>Add a photo of this item</span>}
       </button>
       <input
         ref={input}

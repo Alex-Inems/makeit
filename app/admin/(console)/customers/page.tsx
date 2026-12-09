@@ -6,18 +6,18 @@ export default function CustomersPage() {
   return (
     <ResourceIndex
       title="Customers"
+      subtitle="People who have ordered from you."
       resource="customers"
-      createHref="/admin/customers/new"
-      createLabel="Add customer"
       columns={[
-        { key: "first_name", label: "First name" },
-        { key: "last_name", label: "Last name" },
+        { key: "first_name", label: "Name" },
         { key: "email", label: "Email" },
         { key: "orders_count", label: "Orders" },
-        { key: "total_spent", label: "Amount spent", type: "money" },
-        { key: "state", label: "Status", type: "badge" },
+        { key: "total_spent", label: "Spent", type: "money" },
       ]}
       rowHref={(row) => `/admin/customers/${row.id}`}
+      tabs={[]}
+      emptyTitle="No customers yet"
+      emptyDescription="They show up here after they place an order."
     />
   );
 }

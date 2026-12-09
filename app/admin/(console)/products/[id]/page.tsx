@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { MediaPicker, type ProductImage } from "@/components/admin/media-picker";
-import { Button, Card, Field, PageHeader, areaClass, inputClass } from "@/components/admin/ui";
+import { Button, Card, Field, MobileSave, PageHeader, areaClass, inputClass } from "@/components/admin/ui";
 import { koboToNaira } from "@/lib/shop/money";
 
 type Product = {
@@ -96,6 +96,7 @@ function ProductEditor() {
     <form onSubmit={onSubmit} className="mx-auto max-w-3xl">
       <PageHeader
         title={product.title}
+        hideActionsOnMobile
         primary={
           <Button type="submit" disabled={saving}>
             {saving ? "Saving…" : "Save"}
@@ -117,7 +118,7 @@ function ProductEditor() {
       {saved ? <p className="mb-3 text-sm text-accent">{saved}</p> : null}
       <div className="space-y-4">
         <Card className="space-y-3 p-4">
-          <Field label="Title">
+          <Field label="Name">
             <input name="title" defaultValue={product.title} className={inputClass} />
           </Field>
           <Field label="Description">
@@ -132,51 +133,34 @@ function ProductEditor() {
           />
         </Card>
         <Card className="grid gap-3 p-4 sm:grid-cols-2">
-          <Field label="Price (NGN)">
+          <Field label="Price (naira)">
             <input name="price" type="number" step="0.01" inputMode="decimal" defaultValue={variant ? koboToNaira(variant.price) : 0} className={inputClass} />
           </Field>
-          <Field label="Compare-at price">
-            <input
-              name="compare_at_price"
-              type="number"
-              step="0.01"
-              inputMode="decimal"
-              defaultValue={variant?.compare_at_price ? koboToNaira(variant.compare_at_price) : ""}
-              className={inputClass}
-            />
-          </Field>
-          <Field label="SKU">
-            <input name="sku" defaultValue={variant?.sku ?? ""} className={inputClass} />
-          </Field>
-          <Field label="Quantity">
+          <Field label="How many in stock">
             <input name="inventory" type="number" inputMode="numeric" defaultValue={variantStock(product)} className={inputClass} />
           </Field>
-          <Field label="Status">
-            <select name="status" defaultValue={product.status} className={inputClass}>
-              <option value="active">Active</option>
-              <option value="draft">Draft</option>
-              <option value="archived">Archived</option>
+          <Field label="Show in shop">
+            <select name="status" defaultValue={product.status === "archived" ? "draft" : product.status} className={inputClass}>
+              <option value="active">Yes, people can buy it</option>
+              <option value="draft">No, keep it hidden</option>
             </select>
           </Field>
-          <Field label="Product type">
-            <input name="product_type" defaultValue={product.product_type ?? ""} className={inputClass} />
-          </Field>
-          <Field label="Vendor">
-            <input name="vendor" defaultValue={product.vendor ?? ""} className={inputClass} />
-          </Field>
-          <Field label="Tags">
-            <input name="tags" defaultValue={(product.tags ?? []).join(", ")} className={inputClass} />
-          </Field>
         </Card>
-        <Card className="space-y-3 p-4">
-          <h2 className="text-sm font-semibold">Search engine listing</h2>
-          <Field label="Page title">
-            <input name="seo_title" defaultValue={product.seo_title ?? ""} className={inputClass} />
-          </Field>
-          <Field label="Meta description">
-            <textarea name="seo_description" defaultValue={product.seo_description ?? ""} className={areaClass} />
-          </Field>
-        </Card>
+        <MobileSave>
+          <Button type="submit" disabled={saving}>
+            {saving ? "Saving…" : "Save"}
+          </Button>
+        </MobileSave>
+        <button
+          type="button"
+          className="mt-2 min-h-11 w-full text-[15px] text-danger md:hidden"
+          onClick={() => {
+            if (!window.confirm("Delete this product?")) return;
+            void fetch(`/api/shop/products/${id}`, { method: "DELETE" }).then(() => router.push("/admin/products"));
+          }}
+        >
+          Delete
+        </button>
       </div>
     </form>
   );

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { formatMoney } from "@/lib/shop/money";
 import { imageFor, productImages } from "@/lib/shop/media";
+import { prettyStatus } from "@/lib/admin/labels";
 import { SearchIcon } from "./icons";
 import { Badge, Button, Card, EmptyState, PageHeader, statusTone } from "./ui";
 
@@ -40,7 +41,7 @@ export function ResourceIndex({
   rowHref?: (row: Record<string, unknown>) => string;
   emptyTitle?: string;
   emptyDescription?: string;
-  tabs?: string[];
+  tabs?: Array<string | { id: string; label: string }>;
 }) {
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [q, setQ] = useState("");
@@ -74,9 +75,21 @@ export function ResourceIndex({
 
   const filters = tabs ?? ["All"];
   const visible = rows.filter((row) => {
-    if (tab === "All") return true;
-    return String(row.status ?? row.financial_status ?? row.fulfillment_status ?? "").toLowerCase() === tab.toLowerCase();
+    if (tab === "All" || tab === "all") return true;
+    const status = String(row.status ?? "").toLowerCase();
+    const pay = String(row.financial_status ?? "").toLowerCase();
+    const fulfill = String(row.fulfillment_status ?? "").toLowerCase();
+    const needle = tab.toLowerCase();
+    return status === needle || pay === needle || fulfill === needle;
   });
+
+  function tabId(item: string | { id: string; label: string }) {
+    return typeof item === "string" ? item : item.id;
+  }
+
+  function tabLabel(item: string | { id: string; label: string }) {
+    return typeof item === "string" ? item : item.label;
+  }
 
   function thumb(row: Record<string, unknown>) {
     const media = row.product_media;
@@ -109,18 +122,23 @@ export function ResourceIndex({
       {error ? <p className="mb-3 text-[13px] text-danger">{error}</p> : null}
       <Card>
         <div className="flex flex-col gap-2 border-b border-line px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center">
+          {filters.length > 1 ? (
           <div className="-mx-1 flex gap-1 overflow-x-auto pb-1">
-            {filters.map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => setTab(item)}
-                className={`min-h-11 shrink-0 rounded-lg px-3 py-1 text-[13px] ${tab === item ? "bg-[#e3e3e3] font-medium" : "text-muted hover:bg-[#f1f1f1]"}`}
-              >
-                {item}
-              </button>
-            ))}
+            {filters.map((item) => {
+              const id = tabId(item);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setTab(id)}
+                  className={`min-h-11 shrink-0 rounded-lg px-3 py-1 text-[13px] ${tab === id ? "bg-[#e3e3e3] font-medium" : "text-muted hover:bg-[#f1f1f1]"}`}
+                >
+                  {tabLabel(item)}
+                </button>
+              );
+            })}
           </div>
+          ) : null}
           <div className="relative w-full sm:ml-auto sm:max-w-[220px]">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-2 h-3.5 w-3.5 -translate-y-1/2 text-[#8a8a8a]" />
             <input
@@ -143,20 +161,32 @@ export function ResourceIndex({
               {visible.map((row) => {
                 const href = rowHref?.(row) || "#";
                 const src = thumb(row);
+                const showThumb = columns[0]?.key === "title";
                 const price = priceLabel(row);
+                const money = typeof row.total_price === "number" ? formatMoney(row.total_price) : "";
                 return (
                   <li key={String(row.id)}>
                     <Link href={href} className="flex min-h-[72px] items-center gap-3 px-3 py-3">
-                      {src ? (
-                        <img src={src} alt="" className="h-14 w-14 shrink-0 rounded-md object-cover bg-[#f1f1f1]" />
-                      ) : (
-                        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-md bg-[#f1f1f1] text-[11px] text-muted">No image</span>
-                      )}
+                      {showThumb ? (
+                        src ? (
+                          <img src={src} alt="" className="h-14 w-14 shrink-0 rounded-md object-cover bg-[#f1f1f1]" />
+                        ) : (
+                          <span className="h-14 w-14 shrink-0 rounded-md bg-[#f1f1f1]" />
+                        )
+                      ) : null}
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{String(row.title ?? row.name ?? "Untitled")}</span>
-                        <span className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-muted">
-                          {row.status ? <Badge tone={statusTone(String(row.status))}>{String(row.status)}</Badge> : null}
+                        <span className="block truncate text-[16px] font-medium">{String(row.title ?? row.name ?? row.host ?? "Untitled")}</span>
+                        {row.email ? <span className="mt-0.5 block truncate text-[13px] text-muted">{String(row.email)}</span> : null}
+                        <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
+                          {row.status ? <Badge tone={statusTone(String(row.status))}>{prettyStatus(String(row.status))}</Badge> : null}
+                          {row.financial_status ? (
+                            <Badge tone={statusTone(String(row.financial_status))}>{prettyStatus(String(row.financial_status))}</Badge>
+                          ) : null}
+                          {row.fulfillment_status ? (
+                            <Badge tone={statusTone(String(row.fulfillment_status))}>{prettyStatus(String(row.fulfillment_status))}</Badge>
+                          ) : null}
                           {price ? <span>{price}</span> : null}
+                          {money ? <span className="font-medium text-ink">{money}</span> : null}
                         </span>
                       </span>
                     </Link>
@@ -168,9 +198,6 @@ export function ResourceIndex({
           <table className="w-full text-left text-[13px]">
             <thead>
               <tr className="bg-[#f7f7f7] text-[12px] text-muted">
-                <th className="w-10 px-3 py-2 font-medium">
-                  <input type="checkbox" className="h-4 w-4 rounded border-[#8a8a8a]" />
-                </th>
                 {columns.map((col) => (
                   <th key={col.key} className="px-3 py-2 font-medium">
                     {col.label}
@@ -184,15 +211,12 @@ export function ResourceIndex({
                 const src = thumb(row);
                 return (
                   <tr key={String(row.id)} className="border-t border-line hover:bg-[#f7f7f7]">
-                    <td className="px-3 py-2">
-                      <input type="checkbox" className="h-4 w-4 rounded border-[#8a8a8a]" />
-                    </td>
                     {columns.map((col, index) => {
                       const raw = get(row, col.key);
                       let content: ReactNode = raw == null ? "—" : String(raw);
                       if (col.type === "money" && typeof raw === "number") content = formatMoney(raw);
                       if (col.type === "date" && raw) content = new Date(String(raw)).toLocaleString();
-                      if (col.type === "badge" && raw) content = <Badge tone={statusTone(String(raw))}>{String(raw)}</Badge>;
+                      if (col.type === "badge" && raw) content = <Badge tone={statusTone(String(raw))}>{prettyStatus(String(raw))}</Badge>;
                       if (col.type === "count" && Array.isArray(raw)) content = String(raw.length);
                       const first = href && index === 0;
                       const inner = first ? (

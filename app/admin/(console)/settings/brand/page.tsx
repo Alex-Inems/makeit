@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { ImageUpload } from "@/components/admin/image-upload";
+import { VideoField } from "@/components/admin/video-field";
 import { Field, inputClass, areaClass } from "@/components/admin/ui";
 import { SettingsForm, shopValue } from "@/components/admin/settings-form";
-import { captureVideoPoster } from "@/lib/storefront/video-poster";
 
 export default function Page() {
   return (
@@ -34,84 +35,58 @@ export default function Page() {
     >
       {(current) => {
         const brand = (current.settings.brand || {}) as Record<string, string>;
-        return (
-          <>
-            <Field label="Primary color">
-              <input name="brand_color" defaultValue={shopValue(current.shop, "brand_color") || "#0F766E"} className={inputClass} />
-            </Field>
-            <Field label="Logo URL">
-              <input name="logo_url" defaultValue={shopValue(current.shop, "logo_url")} className={inputClass} />
-            </Field>
-            <Field label="Banner URL">
-              <input name="banner_url" defaultValue={brand.banner_url || ""} className={inputClass} />
-            </Field>
-            <HomeVideoField current={brand.video_url || ""} poster={brand.video_poster_url || ""} />
-            <Field label="WhatsApp / phone">
-              <input name="phone" defaultValue={shopValue(current.shop, "phone") || brand.whatsapp || ""} className={inputClass} placeholder="0803 000 0000" />
-              <p className="mt-1 text-[12px] text-muted">This number is the small WhatsApp button on the bottom right of your store.</p>
-            </Field>
-            <Field label="Tagline">
-              <input name="tagline" defaultValue={brand.tagline || brand.slogan || ""} className={inputClass} />
-            </Field>
-            <Field label="Description">
-              <textarea name="description" defaultValue={brand.description || ""} className={areaClass} />
-            </Field>
-          </>
-        );
+        return <BrandFields current={current} brand={brand} />;
       }}
     </SettingsForm>
   );
 }
 
-function HomeVideoField({ current, poster }: { current: string; poster: string }) {
-  const [url, setUrl] = useState(current);
-  const [posterUrl, setPosterUrl] = useState(poster);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function onFile(file: File) {
-    setBusy(true);
-    setError("");
-    const body = new FormData();
-    body.set("file", file);
-    const preview = await captureVideoPoster(file);
-    if (preview) body.set("poster", preview);
-    const res = await fetch("/api/shop/brand/media", { method: "POST", body });
-    const json = await res.json();
-    setBusy(false);
-    if (!res.ok) {
-      setError(json.error || "Could not upload video");
-      return;
-    }
-    setUrl(json.url);
-    setPosterUrl(json.poster || "");
-  }
+function BrandFields({
+  current,
+  brand,
+}: {
+  current: { shop: Record<string, unknown>; settings: Record<string, unknown> };
+  brand: Record<string, string>;
+}) {
+  const [logo, setLogo] = useState(shopValue(current.shop, "logo_url"));
+  const [banner, setBanner] = useState(brand.banner_url || "");
+  const [video, setVideo] = useState(brand.video_url || "");
+  const [poster, setPoster] = useState(brand.video_poster_url || "");
 
   return (
-    <Field label="Homepage video (before the checkout CTA)">
-      <input type="hidden" name="video_url" value={url} />
-      <input type="hidden" name="video_poster_url" value={posterUrl} />
-      <input
-        className={inputClass}
-        value={url}
-        onChange={(event) => setUrl(event.target.value)}
-        placeholder="YouTube, Vimeo, or MP4 URL"
+    <>
+      <Field label="Primary color">
+        <input name="brand_color" defaultValue={shopValue(current.shop, "brand_color") || "#0F766E"} className={inputClass} />
+      </Field>
+      <ImageUpload label="Logo" hint="Tap to add logo" value={logo} kind="logo" name="logo_url" onUrl={setLogo} />
+      <ImageUpload
+        label="Hero photo"
+        hint="Big photo at the top of your shop — not a product picture"
+        value={banner}
+        kind="banner"
+        name="banner_url"
+        onUrl={setBanner}
       />
-      <input
-        className="mt-2 block w-full text-[13px]"
-        type="file"
-        accept="video/mp4,video/webm"
-        disabled={busy}
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) void onFile(file);
+      <VideoField
+        url={video}
+        poster={poster}
+        onChange={(next) => {
+          setVideo(next.url);
+          setPoster(next.poster);
         }}
       />
-      <p className="mt-1 text-[12px] text-muted">
-        Upload up to 50MB. Shoppers see a still until they press play. The clip is streamed for playback only — it is not offered as a download.
-      </p>
-      {busy ? <p className="mt-1 text-[12px] text-muted">Uploading…</p> : null}
-      {error ? <p className="mt-1 text-[12px] text-danger">{error}</p> : null}
-    </Field>
+      <input type="hidden" name="video_url" value={video} />
+      <input type="hidden" name="video_poster_url" value={poster} />
+      <Field label="WhatsApp / phone">
+        <input name="phone" defaultValue={shopValue(current.shop, "phone") || brand.whatsapp || ""} className={inputClass} placeholder="0803 000 0000" />
+        <p className="mt-1 text-[12px] text-muted">This number is the small WhatsApp button on the bottom right of your store.</p>
+      </Field>
+      <Field label="Tagline">
+        <input name="tagline" defaultValue={brand.tagline || brand.slogan || ""} className={inputClass} />
+      </Field>
+      <Field label="Description">
+        <textarea name="description" defaultValue={brand.description || ""} className={areaClass} />
+      </Field>
+    </>
   );
 }

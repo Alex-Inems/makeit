@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { prettyStatus } from "@/lib/admin/labels";
 import { Badge, Button, Card, PageHeader, statusTone } from "@/components/admin/ui";
 import { formatMoney } from "@/lib/shop/money";
 
@@ -57,17 +58,15 @@ function OrderDetail() {
   }
 
   if (!order) return <p className="text-sm text-muted">Loading order…</p>;
+  const toPack = order.fulfillment_status !== "fulfilled" && order.status === "open";
 
   return (
-    <div>
+    <div className="mx-auto max-w-2xl">
       <PageHeader
         title={order.name}
         subtitle={order.email}
-        primary={
-          order.fulfillment_status !== "fulfilled" && order.status === "open" ? (
-            <Button onClick={() => void act("fulfill")}>Fulfill items</Button>
-          ) : null
-        }
+        hideActionsOnMobile
+        primary={toPack ? <Button onClick={() => void act("fulfill")}>Mark packed</Button> : null}
         secondary={
           order.status === "open" ? (
             <Button variant="secondary" onClick={() => void act("cancel")}>
@@ -76,88 +75,70 @@ function OrderDetail() {
           ) : null
         }
       />
-      <div className="mb-4 flex gap-2">
-        <Badge tone={statusTone(order.financial_status)}>{order.financial_status}</Badge>
-        <Badge tone={statusTone(order.fulfillment_status)}>{order.fulfillment_status}</Badge>
-        <Badge tone={statusTone(order.status)}>{order.status}</Badge>
+      <div className="mb-4 flex flex-wrap gap-2">
+        <Badge tone={statusTone(order.financial_status)}>{prettyStatus(order.financial_status)}</Badge>
+        <Badge tone={statusTone(order.fulfillment_status)}>{prettyStatus(order.fulfillment_status)}</Badge>
       </div>
-      <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-        <div className="space-y-4">
-          <Card>
-            <h2 className="border-b border-line px-4 py-3 text-sm font-semibold">Unfulfilled ({order.order_line_items?.length ?? 0})</h2>
-            <ul>
-              {order.order_line_items?.map((line) => (
-                <li key={line.id} className="flex justify-between px-4 py-3 text-sm">
-                  <span>
-                    {line.title} × {line.quantity}
-                  </span>
-                  <span>{formatMoney(line.price * line.quantity)}</span>
-                </li>
-              ))}
-            </ul>
-            {order.fulfillment_status !== "fulfilled" ? (
-              <div className="flex gap-2 border-t border-line p-4">
-                <input
-                  value={tracking}
-                  onChange={(e) => setTracking(e.target.value)}
-                  placeholder="Tracking number"
-                  className="h-9 flex-1 rounded-lg border border-line px-3 text-sm"
-                />
-                <Button onClick={() => void act("fulfill")}>Mark as fulfilled</Button>
-              </div>
-            ) : null}
-          </Card>
-          <Card>
-            <h2 className="border-b border-line px-4 py-3 text-sm font-semibold">Paid</h2>
-            <div className="space-y-1 px-4 py-3 text-sm">
-              <Row label="Subtotal" value={formatMoney(order.subtotal_price)} />
-              <Row label="Shipping" value={formatMoney(order.total_shipping)} />
-              <Row label="Tax" value={formatMoney(order.total_tax)} />
-              <Row label="Total" value={formatMoney(order.total_price)} />
+      <div className="space-y-4">
+        <Card>
+          <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Items</h2>
+          <ul>
+            {order.order_line_items?.map((line) => (
+              <li key={line.id} className="flex justify-between gap-3 px-4 py-3 text-[15px]">
+                <span>
+                  {line.title} × {line.quantity}
+                </span>
+                <span className="shrink-0">{formatMoney(line.price * line.quantity)}</span>
+              </li>
+            ))}
+          </ul>
+          {toPack ? (
+            <div className="flex flex-col gap-2 border-t border-line p-4">
+              <input
+                value={tracking}
+                onChange={(e) => setTracking(e.target.value)}
+                placeholder="Tracking number (optional)"
+                className="p-input"
+              />
+              <Button onClick={() => void act("fulfill")}>Mark packed</Button>
+              {order.status === "open" ? (
+                <Button variant="secondary" onClick={() => void act("cancel")}>
+                  Cancel order
+                </Button>
+              ) : null}
             </div>
-            <ul className="border-t border-line">
-              {order.transactions?.map((tx) => (
-                <li key={tx.id} className="flex justify-between px-4 py-2 text-sm">
-                  <span>
-                    {tx.kind} · {tx.gateway}
-                  </span>
-                  <span>
-                    {tx.status} {formatMoney(tx.amount)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </div>
-        <div className="space-y-4">
-          <Card className="p-4 text-sm">
-            <h2 className="font-semibold">Customer</h2>
-            <p className="mt-2">
-              {order.customers?.first_name} {order.customers?.last_name}
-            </p>
-            <p className="text-muted">{order.email}</p>
-          </Card>
-          <Card className="p-4 text-sm">
-            <h2 className="font-semibold">Shipping address</h2>
-            <p className="mt-2 whitespace-pre-line text-muted">
-              {order.shipping_address
-                ? `${order.shipping_address.address1 ?? ""}\n${order.shipping_address.city ?? ""} ${order.shipping_address.country ?? ""}`
-                : "None"}
-            </p>
-          </Card>
-          <Card className="p-4 text-sm">
-            <h2 className="font-semibold">Fulfillments</h2>
-            {(order.fulfillments ?? []).length === 0 ? (
-              <p className="mt-2 text-muted">No fulfillments</p>
-            ) : (
-              order.fulfillments.map((f) => (
-                <p key={f.id} className="mt-2">
-                  {f.status} {f.tracking_number}
-                </p>
-              ))
-            )}
-          </Card>
-        </div>
+          ) : order.status === "open" ? (
+            <div className="border-t border-line p-4 md:hidden">
+              <Button variant="secondary" onClick={() => void act("cancel")}>
+                Cancel order
+              </Button>
+            </div>
+          ) : null}
+        </Card>
+        <Card>
+          <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Payment</h2>
+          <div className="space-y-2 px-4 py-3 text-[15px]">
+            <Row label="Items" value={formatMoney(order.subtotal_price)} />
+            <Row label="Delivery" value={formatMoney(order.total_shipping)} />
+            <Row label="Tax" value={formatMoney(order.total_tax)} />
+            <Row label="Total" value={formatMoney(order.total_price)} />
+          </div>
+        </Card>
+        <Card className="p-4 text-[15px]">
+          <h2 className="font-semibold">Customer</h2>
+          <p className="mt-2">
+            {order.customers?.first_name} {order.customers?.last_name}
+          </p>
+          <p className="break-all text-muted">{order.email}</p>
+        </Card>
+        <Card className="p-4 text-[15px]">
+          <h2 className="font-semibold">Deliver to</h2>
+          <p className="mt-2 whitespace-pre-line text-muted">
+            {order.shipping_address
+              ? `${order.shipping_address.address1 ?? ""}\n${order.shipping_address.city ?? ""} ${order.shipping_address.country ?? ""}`
+              : "No address yet"}
+          </p>
+        </Card>
       </div>
     </div>
   );
@@ -165,7 +146,7 @@ function OrderDetail() {
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between">
+    <div className="flex justify-between gap-3">
       <span className="text-muted">{label}</span>
       <span>{value}</span>
     </div>

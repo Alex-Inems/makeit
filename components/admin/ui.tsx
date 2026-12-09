@@ -6,24 +6,36 @@ export function PageHeader({
   subtitle,
   primary,
   secondary,
+  hideActionsOnMobile = false,
 }: {
   title: string;
   subtitle?: string;
   primary?: ReactNode;
   secondary?: ReactNode;
+  hideActionsOnMobile?: boolean;
 }) {
   return (
     <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
       <div className="min-w-0">
-        <h1 className="text-[20px] font-semibold tracking-tight break-words text-ink">{title}</h1>
-        {subtitle ? <p className="mt-1 text-[13px] text-muted">{subtitle}</p> : null}
+        <h1 className="text-[22px] font-semibold tracking-tight break-words text-ink md:text-[20px]">{title}</h1>
+        {subtitle ? <p className="mt-1 text-[15px] leading-snug text-muted md:text-[13px]">{subtitle}</p> : null}
       </div>
       {primary || secondary ? (
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
+        <div
+          className={`w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap ${hideActionsOnMobile ? "hidden md:flex" : "flex"}`}
+        >
           {secondary}
           {primary}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+export function MobileSave({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom,0px))] z-10 -mx-3 mt-4 border-t border-line bg-background/95 px-3 py-3 backdrop-blur md:hidden">
+      {children}
     </div>
   );
 }
@@ -80,8 +92,8 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="block text-[13px]">
-      <span className="mb-1 block font-medium">{label}</span>
+    <label className="block text-[15px] md:text-[13px]">
+      <span className="mb-1.5 block font-medium">{label}</span>
       {children}
     </label>
   );

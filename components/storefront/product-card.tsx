@@ -22,6 +22,8 @@ export function ProductCard({
   eager?: boolean;
 }) {
   const pathname = usePathname();
+  const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState(false);
   const variant = primaryVariant(product);
   const price = variant?.price ?? 0;
   const compare = variant?.compare_at_price ?? null;
@@ -31,8 +33,6 @@ export function ProductCard({
   const off = onSale ? discountPercent(price, compare) : 0;
   const inStock = productPurchasable(product);
   const alt = media?.alt || product.title;
-  const [adding, setAdding] = useState(false);
-  const [added, setAdded] = useState(false);
 
   async function add(event: MouseEvent<HTMLButtonElement>) {
     event.preventDefault();

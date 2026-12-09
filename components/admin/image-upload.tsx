@@ -1,0 +1,52 @@
+"use client";
+
+import { useRef, useState } from "react";
+
+export function ImageUpload({
+  label,
+  hint,
+  value,
+  kind,
+  name,
+  onUrl,
+}: {
+  label: string;
+  hint?: string;
+  value: string;
+  kind: "logo" | "banner";
+  name?: string;
+  onUrl: (url: string) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function onFile(file: File | null) {
+    if (!file) return;
+    setBusy(true);
+    setError("");
+    const body = new FormData();
+    body.set("file", file);
+    body.set("kind", kind);
+    const res = await fetch("/api/shop/brand/media", { method: "POST", body });
+    const json = await res.json();
+    setBusy(false);
+    if (!res.ok) {
+      setError(json.error || "Could not upload");
+      return;
+    }
+    onUrl(json.url);
+  }
+
+  return (
+    <div>
+      {name ? <input type="hidden" name={name} value={value} /> : null}
+      <p className="mb-2 text-[15px] font-medium md:text-[13px]">{label}</p>
+      <button type="button" className={`onboard-photo${kind === "banner" ? " is-banner" : " is-logo"}`} onClick={() => input.current?.click()}>
+        {value ? <img src={value} alt="" /> : <span>{busy ? "Uploading…" : hint || "Tap to add a photo"}</span>}
+      </button>
+      <input ref={input} type="file" accept="image/*" className="onboard-sr-file" onChange={(event) => void onFile(event.target.files?.[0] || null)} />
+      {error ? <p className="mt-1 text-[12px] text-danger">{error}</p> : null}
+    </div>
+  );
+}

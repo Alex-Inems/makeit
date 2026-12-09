@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, statusTone } from "@/components/admin/ui";
+import { InstallDashboard } from "@/components/admin/pwa";
+import { ShareShop } from "@/components/admin/share-shop";
+import { Button, Card } from "@/components/admin/ui";
 import { formatMoney } from "@/lib/shop/money";
 import { storefrontPath } from "@/lib/shop/url";
 
@@ -30,105 +32,99 @@ type Bootstrap = {
 
 export default function AdminHome() {
   const [data, setData] = useState<Bootstrap | null>(null);
-  const [hello, setHello] = useState("Welcome");
 
   useEffect(() => {
     void fetch("/api/shop/bootstrap")
       .then((res) => res.json())
       .then(setData);
-    const hour = new Date().getHours();
-    setHello(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
   }, []);
 
   const stats = data?.stats;
   const name = data?.account?.first_name || data?.shop?.name || "there";
-  const websiteHref = data?.shop ? storefrontPath(data.shop) : "/store";
+  const websiteHref = data?.shop ? storefrontPath(data.shop) : "";
+  const toPack = stats?.ordersToFulfill ?? 0;
+  const products = stats?.productCount ?? 0;
 
   return (
-    <div>
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-[20px] font-semibold break-words">
-          {hello}, {name}
-        </h1>
-        <Button href={websiteHref} variant="secondary">
-          View your store
-        </Button>
+    <div className="mx-auto max-w-2xl">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-[22px] font-semibold tracking-tight break-words md:text-[24px]">Hi, {name}</h1>
+        </div>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <InstallDashboard />
+          {websiteHref ? (
+            <Button href={websiteHref} variant="secondary">
+              See shop
+            </Button>
+          ) : null}
+        </div>
       </div>
       {data?.error ? <Card className="mb-4 p-4 text-[13px] text-danger">{data.error}</Card> : null}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Total sales" value={stats?.salesLabel ?? "₦0.00"} />
-        <Stat label="Orders to fulfill" value={stats ? String(stats.ordersToFulfill) : "0"} hint={stats?.fulfillLabel} href="/admin/orders" />
-        <Stat label="Products" value={stats ? String(stats.productCount) : "0"} href="/admin/products" />
-        <Stat label="Customers" value={stats ? String(stats.customerCount) : "0"} href="/admin/customers" />
+
+      <div className="dash-actions">
+        <Link href="/admin/products/new" className="dash-action">
+          <strong>Add product</strong>
+          <span>Name, photo, price. One save.</span>
+        </Link>
+        <Link href="/admin/orders" className="dash-action">
+          <strong>Orders</strong>
+          <span>{toPack ? `${toPack} to pack` : "When people buy, they show here."}</span>
+        </Link>
+        <Link href="/admin/online-store" className="dash-action">
+          <strong>Website</strong>
+          <span>Logo, shop photo, and words.</span>
+        </Link>
+        <Link href="/admin/settings/payments" className="dash-action">
+          <strong>Get paid</strong>
+          <span>Transfer, Paystack, or a link.</span>
+        </Link>
       </div>
-      <div className="mt-4 grid gap-3 lg:grid-cols-[1.4fr_.8fr]">
-        <Card>
-          <div className="flex items-center justify-between px-4 py-3">
-            <h2 className="text-[13px] font-semibold">Orders</h2>
-            <Link href="/admin/orders" className="text-[13px] text-accent">
-              View all
-            </Link>
-          </div>
-          <ul>
-            {(data?.recentOrders ?? []).length === 0 ? (
-              <li className="px-4 py-10 text-center text-[13px] text-muted">Orders will show here after checkout.</li>
-            ) : (
-              (data?.recentOrders ?? []).map((order) => (
-                <li key={order.id} className="flex flex-col gap-2 border-t border-line px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
-                  <div className="flex items-center justify-between gap-3 sm:contents">
-                    <Link href={`/admin/orders/${order.id}`} className="font-medium text-accent sm:w-16">
-                      {order.name}
-                    </Link>
-                    <span className="sm:w-24 sm:text-right">{formatMoney(order.total_price)}</span>
-                  </div>
-                  <span className="truncate text-muted sm:flex-1">{order.email}</span>
-                  <span className="flex flex-wrap gap-2">
-                    <Badge tone={statusTone(order.financial_status)}>{order.financial_status}</Badge>
-                    <Badge tone={statusTone(order.fulfillment_status)}>{order.fulfillment_status}</Badge>
-                  </span>
-                </li>
-              ))
-            )}
-          </ul>
-        </Card>
+
+      <div className="mt-4 grid grid-cols-2 gap-3">
         <Card className="p-4">
-          <h2 className="text-[13px] font-semibold">Setup guide</h2>
-          <p className="mt-1 text-[12px] text-muted">Use this personalized guide to get your store ready for customers.</p>
-          <ol className="mt-3 space-y-2 text-[13px]">
-            {[
-              ["Add products", "/admin/products"],
-              ["Customize your website", "/admin/online-store/themes"],
-              ["Set up payments", "/admin/settings/payments"],
-              ["Set shipping rates", "/admin/settings/shipping"],
-              ["Place a test order", websiteHref],
-            ].map(([label, href]) => (
-              <li key={label} className="flex items-center gap-2 rounded-lg bg-[#f7f7f7] px-3 py-2">
-                <span className="grid h-4 w-4 place-items-center rounded-full border border-[#8a8a8a] text-[10px]" />
-                <Link href={href} className="text-accent">
-                  {label}
+          <p className="text-[13px] text-muted">Sold</p>
+          <p className="mt-1 text-[22px] font-semibold">{stats?.salesLabel ?? "₦0"}</p>
+        </Card>
+        <Link href="/admin/products">
+          <Card className="p-4">
+            <p className="text-[13px] text-muted">In your shop</p>
+            <p className="mt-1 text-[22px] font-semibold">{products} {products === 1 ? "item" : "items"}</p>
+          </Card>
+        </Link>
+      </div>
+
+      <Card className="mt-4">
+        <div className="flex items-center justify-between px-4 py-3">
+          <h2 className="text-[15px] font-semibold">Latest orders</h2>
+          <Link href="/admin/orders" className="text-[13px] text-accent">
+            See all
+          </Link>
+        </div>
+        <ul>
+          {(data?.recentOrders ?? []).length === 0 ? (
+            <li className="px-4 pb-6 text-[13px] text-muted">No orders yet. Share your shop so people can buy.</li>
+          ) : (
+            (data?.recentOrders ?? []).slice(0, 5).map((order) => (
+              <li key={order.id} className="border-t border-line">
+                <Link href={`/admin/orders/${order.id}`} className="flex min-h-14 items-center justify-between gap-3 px-4 py-3">
+                  <span>
+                    <span className="block font-medium">{order.name}</span>
+                    <span className="text-[12px] text-muted">{order.email || "Customer"}</span>
+                  </span>
+                  <span className="font-medium">{formatMoney(order.total_price)}</span>
                 </Link>
               </li>
-            ))}
-          </ol>
-        </Card>
-      </div>
-    </div>
-  );
-}
+            ))
+          )}
+        </ul>
+      </Card>
 
-function Stat({ label, value, hint, href }: { label: string; value: string; hint?: string; href?: string }) {
-  const inner = (
-    <div className="p-4">
-      <p className="metric-label inline">{label}</p>
-      <p className="mt-2 text-[22px] font-semibold tracking-tight">{value}</p>
-      {hint ? <p className="mt-1 text-[12px] text-muted">{hint}</p> : null}
+      {data?.shop && websiteHref ? (
+        <Card className="mt-4 p-4">
+          <ShareShop url={websiteHref} name={data.shop.name || "my shop"} />
+        </Card>
+      ) : null}
     </div>
-  );
-  return href ? (
-    <Link href={href}>
-      <Card>{inner}</Card>
-    </Link>
-  ) : (
-    <Card>{inner}</Card>
   );
 }

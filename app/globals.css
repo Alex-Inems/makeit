@@ -57,7 +57,7 @@ select {
 }
 
 .admin-app {
-  font-size: 13px;
+  font-size: 16px;
   letter-spacing: -0.01em;
 }
 
@@ -77,14 +77,16 @@ select {
 
 .p-btn {
   display: inline-flex;
-  height: 44px;
+  min-height: 44px;
+  height: auto;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  padding: 0 14px;
-  font-size: 13px;
-  font-weight: 550;
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-size: 16px;
+  font-weight: 650;
   cursor: pointer;
+  text-align: center;
 }
 
 .p-btn-primary {
@@ -161,6 +163,56 @@ select {
   color: #616161;
   font-size: 13px;
   border-bottom: 1px dotted #8a8a8a;
+}
+
+.dash-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.dash-action {
+  display: flex;
+  min-height: 96px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 16px;
+  background: #fff;
+  padding: 16px;
+  box-shadow:
+    0 1px 0 rgba(26, 26, 26, 0.07),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+}
+
+.dash-action strong {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.dash-action span {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.share-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.share-actions .p-btn {
+  width: 100%;
+}
+
+.share-actions .span-all {
+  grid-column: 1 / -1;
+}
+
+.dash-action:active {
+  background: #f7f7f7;
 }
 
 .store-app {
@@ -515,9 +567,23 @@ a.onboard-back {
 }
 
 .onboard-phone-hero {
+  position: relative;
   padding: 18px 16px 16px;
   background: var(--primary, #0f766e);
+  background-size: cover;
+  background-position: center;
   color: var(--on-primary, #fff);
+}
+
+.onboard-phone-hero.has-photo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.55));
+}
+
+.onboard-phone-hero.has-photo > * {
+  position: relative;
 }
 
 .onboard-phone-name {
@@ -590,6 +656,7 @@ a.onboard-back {
 
 .onboard-photo {
   display: grid;
+  width: 100%;
   place-items: center;
   min-height: 140px;
   overflow: hidden;
@@ -608,6 +675,32 @@ a.onboard-back {
   object-fit: cover;
 }
 
+.onboard-photo.is-banner {
+  min-height: 180px;
+}
+
+.onboard-photo.is-banner img {
+  height: 180px;
+}
+
+.onboard-photo.is-logo {
+  min-height: 88px;
+}
+
+.onboard-photo.is-logo img {
+  height: 88px;
+  object-fit: contain;
+}
+
+.onboard-share {
+  margin: 16px 0;
+  text-align: left;
+}
+
+.onboard-share .p-btn {
+  min-height: 40px;
+}
+
 .onboard-sr,
 .onboard-sr-file {
   position: absolute;
@@ -622,26 +715,45 @@ a.onboard-back {
 }
 
 @media (min-width: 768px) {
+  .admin-app {
+    font-size: 13px;
+  }
+
   .p-btn {
-    height: 32px;
-    padding: 0 12px;
+    min-height: 36px;
+    padding: 8px 14px;
+    font-size: 13px;
   }
 
   .p-input {
-    height: 32px;
+    min-height: 36px;
+    height: 36px;
     font-size: 13px;
   }
 
   .admin-app .p-btn,
   .admin-app button.p-btn,
   .admin-app a.p-btn {
-    min-height: 32px;
+    min-height: 36px;
   }
 
   .admin-app .p-input,
   .admin-app select.p-input {
-    min-height: 32px;
-    height: 32px;
+    min-height: 36px;
+    height: 36px;
     padding: 0 12px;
+  }
+
+  .share-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .share-actions .p-btn {
+    width: auto;
+  }
+
+  .share-actions .span-all {
+    grid-column: auto;
   }
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Button, Card, PageHeader } from "./ui";
+import { Button, Card, MobileSave, PageHeader } from "./ui";
 
 type SettingsPayload = { shop?: Record<string, unknown>; settings?: Record<string, unknown> };
 
@@ -41,9 +41,12 @@ export function SettingsForm({
 
   return (
     <form onSubmit={onSubmit} className="mx-auto max-w-2xl">
-      <PageHeader title={title} subtitle={subtitle} primary={<Button type="submit">Save</Button>} />
-      {saved ? <p className="mb-3 text-sm text-accent">{saved}</p> : null}
-      <Card className="space-y-3 p-4">{typeof children === "function" ? children(current) : children}</Card>
+      <PageHeader title={title} subtitle={subtitle} hideActionsOnMobile primary={<Button type="submit">Save</Button>} />
+      {saved ? <p className="mb-3 text-[15px] text-accent">{saved}</p> : null}
+      <Card className="space-y-4 p-4">{typeof children === "function" ? children(current) : children}</Card>
+      <MobileSave>
+        <Button type="submit">Save</Button>
+      </MobileSave>
     </form>
   );
 }

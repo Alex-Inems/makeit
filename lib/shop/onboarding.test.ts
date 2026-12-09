@@ -15,5 +15,7 @@ describe("onboarding", () => {
 
   it("reads color_set from saved settings", () => {
     expect(parseOnboarding({ started: true, color_set: true }).color_set).toBe(true);
+    expect(parseOnboarding({ started: true, look_set: true }).look_set).toBe(true);
+    expect(parseOnboarding({ started: true }).look_set).toBe(false);
   });
 });

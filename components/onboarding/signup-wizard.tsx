@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ColorStep } from "@/components/onboarding/color-step";
+import { saveShopLook, markLookSet } from "@/components/admin/save-look";
 import { DoneStep } from "@/components/onboarding/done-step";
+import { LookStep } from "@/components/onboarding/look-step";
 import { OnboardBack, OnboardNext, OnboardShell } from "@/components/onboarding/shell";
 import { ProductStep } from "@/components/onboarding/product-step";
 import { readJson } from "@/lib/http/json";
@@ -24,6 +25,7 @@ export function SignupWizard() {
   const [you, setYou] = useState({ first_name: "", email: "", password: "" });
   const [shop, setShop] = useState({ name: "", phone: "", industry: "Other", consent: false });
   const [color, setColor] = useState("#0F766E");
+  const [look, setLook] = useState({ tagline: "", logo: null as File | null, hero: null as File | null, logoPreview: "", heroPreview: "" });
   const [website, setWebsite] = useState("");
   const [done, setDone] = useState(false);
   const handle = useMemo(() => handlePreview(shop.name), [shop.name]);
@@ -82,14 +84,43 @@ export function SignupWizard() {
       }),
     });
     const json = await readJson<{ error?: string; shop?: { domain?: string; handle?: string } }>(res, { error: "Could not create shop" });
-    setBusy(false);
     if (!res.ok) {
+      setBusy(false);
       setError(json.error || "Could not create shop");
       if (json.error?.toLowerCase().includes("email")) setStep(1);
       return;
     }
+    try {
+      await saveShopLook({ tagline: look.tagline, logo: look.logo, hero: look.hero });
+      await markLookSet();
+    } catch (err) {
+      setBusy(false);
+      setError(err instanceof Error ? err.message : "Could not save your shop look.");
+      return;
+    }
+    setBusy(false);
     setWebsite(storefrontPath(json.shop?.handle || handle));
     setStep(4);
+  }
+
+  function pickLook(kind: "logo" | "hero", file: File | null) {
+    const key = kind === "logo" ? "logoPreview" : "heroPreview";
+    const prev = look[key];
+    if (prev) URL.revokeObjectURL(prev);
+    setLook((current) => ({
+      ...current,
+      [kind]: file,
+      [key]: file ? URL.createObjectURL(file) : "",
+    }));
+  }
+
+  function nextFromLook() {
+    setError("");
+    if (!look.hero) {
+      setError("Add a shop photo. This is the big picture at the top — not a product picture.");
+      return;
+    }
+    void createStore();
   }
 
   if (done) {
@@ -227,10 +258,10 @@ export function SignupWizard() {
       <OnboardShell
         step={3}
         total={TOTAL}
-        title="Pick your shop color"
-        hint="Tap a color. The little phone shows how your shop will look."
+        title="How should your shop look?"
+        hint="Color, a shop photo for the top of the page, and a logo if you have one."
         error={error}
-        onSubmit={() => void createStore()}
+        onSubmit={nextFromLook}
         actions={
           <>
             <OnboardNext busy={busy}>Looks good</OnboardNext>
@@ -238,7 +269,17 @@ export function SignupWizard() {
           </>
         }
       >
-        <ColorStep color={color} storeName={shop.name} onChange={setColor} />
+        <LookStep
+          color={color}
+          storeName={shop.name}
+          tagline={look.tagline}
+          logoPreview={look.logoPreview}
+          heroPreview={look.heroPreview}
+          onColor={setColor}
+          onTagline={(value) => setLook((current) => ({ ...current, tagline: value }))}
+          onLogo={(file) => pickLook("logo", file)}
+          onHero={(file) => pickLook("hero", file)}
+        />
       </OnboardShell>
     );
   }

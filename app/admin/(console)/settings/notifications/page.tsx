@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ResourceIndex } from "@/components/admin/resource-index";
-import { Card } from "@/components/admin/ui";
+import { Card, PageHeader } from "@/components/admin/ui";
 import { readJson } from "@/lib/http/json";
 
 type Item = {
@@ -26,10 +26,11 @@ export default function Page() {
 
   return (
     <div>
+      <PageHeader title="Alerts" subtitle="When a new order comes in." />
       <Card className="mb-4">
         <div className="px-4 py-3">
-          <h2 className="text-[13px] font-semibold">Inbox</h2>
-          <p className="mt-1 text-[12px] text-muted">Order and shipping notices for this store.</p>
+          <h2 className="text-[15px] font-semibold">Inbox</h2>
+          <p className="mt-1 text-[13px] text-muted">New orders show here and in the bell.</p>
         </div>
         <ul>
           {items.length === 0 ? (
@@ -52,12 +53,13 @@ export default function Page() {
         </ul>
       </Card>
       <ResourceIndex
-        title="Notification emails"
+        title="Email alerts"
+        subtitle="Optional emails when something happens."
         resource="notifications"
         columns={[
-          { key: "name", label: "Notification" },
+          { key: "name", label: "Alert" },
           { key: "title", label: "Subject" },
-          { key: "enabled", label: "Enabled" },
+          { key: "enabled", label: "On?" },
         ]}
       />
     </div>

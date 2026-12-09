@@ -6,10 +6,14 @@ import { onPrimaryColor, themeVars } from "@/lib/storefront/theme";
 export function ColorStep({
   color,
   storeName,
+  tagline,
+  heroPreview,
   onChange,
 }: {
   color: string;
   storeName: string;
+  tagline?: string;
+  heroPreview?: string;
   onChange: (hex: string) => void;
 }) {
   const name = storeName.trim() || "My shop";
@@ -18,9 +22,12 @@ export function ColorStep({
     <div>
       <div className="onboard-phone" style={themeVars(color)}>
         <div className="onboard-phone-bar" />
-        <div className="onboard-phone-hero">
+        <div
+          className={`onboard-phone-hero${heroPreview ? " has-photo" : ""}`}
+          style={heroPreview ? { backgroundImage: `url(${heroPreview})` } : undefined}
+        >
           <p className="onboard-phone-name">{name}</p>
-          <p className="onboard-phone-tag">Open for orders</p>
+          <p className="onboard-phone-tag">{tagline?.trim() || "Open for orders"}</p>
           <span className="onboard-phone-cta">Shop products</span>
         </div>
         <div className="onboard-phone-item">

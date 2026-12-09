@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { handleize } from "./handle";
 import { getShop } from "./shop";
+import { uploadShopImage } from "./upload";
 
 export async function nextOrderNumber(shopId: string) {
   const db = supabaseAdmin();
@@ -32,6 +33,41 @@ export async function productImageCount(productId: string) {
 export async function assertProductCanGoLive(productId: string) {
   if (!(await productImageCount(productId))) {
     throw new Error("Add a photo before this product can go live.");
+  }
+}
+
+export async function publishProduct(productId: string) {
+  await assertProductCanGoLive(productId);
+  const { error } = await supabaseAdmin()
+    .from("products")
+    .update({ status: "active", published_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq("id", productId);
+  if (error) throw new Error(error.message);
+}
+
+export async function attachProductImages(productId: string, files: File[]) {
+  const shop = await getShop();
+  const db = supabaseAdmin();
+  const { data: last } = await db
+    .from("product_media")
+    .select("position")
+    .eq("product_id", productId)
+    .order("position", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  let position = (last?.position ?? 0) + 1;
+  for (const file of files) {
+    if (!(file instanceof File) || !file.size) continue;
+    const src = await uploadShopImage(shop.id, file);
+    const { error } = await db.from("product_media").insert({
+      product_id: productId,
+      src,
+      alt: file.name || null,
+      position,
+      media_type: "image",
+    });
+    if (error) throw new Error(error.message);
+    position += 1;
   }
 }
 

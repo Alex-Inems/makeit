@@ -2,6 +2,7 @@ export type OnboardingState = {
   started: boolean;
   complete: boolean;
   color_set: boolean;
+  look_set: boolean;
 };
 
 export function parseOnboarding(raw: unknown): OnboardingState {
@@ -10,6 +11,7 @@ export function parseOnboarding(raw: unknown): OnboardingState {
     started: Boolean(data.started),
     complete: Boolean(data.complete),
     color_set: Boolean(data.color_set),
+    look_set: Boolean(data.look_set),
   };
 }
 

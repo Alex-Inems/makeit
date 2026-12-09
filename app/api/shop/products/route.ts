@@ -1,8 +1,10 @@
-import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
-import { createProduct } from "@/lib/shop/catalog";
+import { attachProductImages, createProduct, publishProduct } from "@/lib/shop/catalog";
 import { getShop, isMissingRelation } from "@/lib/shop/shop";
 import { nairaToKobo } from "@/lib/shop/money";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+
+export const maxDuration = 60;
 
 export async function GET(request: Request) {
   const denied = await requireAdmin();
@@ -28,26 +30,53 @@ export async function GET(request: Request) {
   }
 }
 
+async function readCreateInput(request: Request): Promise<{ fields: Record<string, unknown>; files: File[] }> {
+  const type = request.headers.get("content-type") || "";
+  if (type.includes("multipart/form-data")) {
+    const form = await request.formData();
+    const files = [...form.getAll("images"), ...form.getAll("file")].filter((item): item is File => item instanceof File && item.size > 0);
+    const fields: Record<string, unknown> = {};
+    for (const [key, value] of form.entries()) {
+      if (typeof value === "string") fields[key] = value;
+    }
+    return { fields, files };
+  }
+  return { fields: (await request.json()) as Record<string, unknown>, files: [] };
+}
+
 export async function POST(request: Request) {
   const denied = await requireAdmin();
   if (denied) return denied;
   try {
-    const body = await request.json();
+    const { fields, files } = await readCreateInput(request);
+    const wanted = String(fields.status || "active");
+    const tags = Array.isArray(fields.tags)
+      ? fields.tags.map(String)
+      : String(fields.tags || "")
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter(Boolean);
     const product = await createProduct({
-      title: String(body.title || "").trim() || "Untitled product",
-      body_html: body.body_html,
-      vendor: body.vendor,
-      product_type: body.product_type,
-      status: body.status === "archived" ? "archived" : "draft",
-      tags: Array.isArray(body.tags) ? body.tags : String(body.tags || "").split(",").map((t: string) => t.trim()).filter(Boolean),
-      price: typeof body.price === "number" ? nairaToKobo(body.price) : nairaToKobo(Number(body.price || 0)),
-      compare_at_price: body.compare_at_price ? nairaToKobo(Number(body.compare_at_price)) : null,
-      sku: body.sku,
-      inventory: Number(body.inventory || 0),
-      seo_title: body.seo_title,
-      seo_description: body.seo_description,
+      title: String(fields.title || "").trim() || "Untitled product",
+      body_html: fields.body_html ? String(fields.body_html) : undefined,
+      vendor: fields.vendor ? String(fields.vendor) : undefined,
+      product_type: fields.product_type ? String(fields.product_type) : undefined,
+      status: wanted === "archived" ? "archived" : "draft",
+      tags,
+      price: nairaToKobo(Number(fields.price || 0)),
+      compare_at_price: fields.compare_at_price ? nairaToKobo(Number(fields.compare_at_price)) : null,
+      sku: fields.sku ? String(fields.sku) : undefined,
+      inventory: Number(fields.inventory || 0),
+      seo_title: fields.seo_title ? String(fields.seo_title) : undefined,
+      seo_description: fields.seo_description ? String(fields.seo_description) : undefined,
     });
-    return Response.json({ product }, { status: 201 });
+    if (files.length) await attachProductImages(product.id, files);
+    let status = product.status as string;
+    if (wanted !== "draft" && wanted !== "archived") {
+      await publishProduct(product.id);
+      status = "active";
+    }
+    return Response.json({ product: { ...product, status } }, { status: 201 });
   } catch (error) {
     return shopError(error as { message?: string });
   }

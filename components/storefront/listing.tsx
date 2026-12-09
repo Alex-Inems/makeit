@@ -19,14 +19,6 @@ function variantPrice(product: StoreProduct) {
   return product.product_variants?.[0]?.price ?? 0;
 }
 
-function firstCatalogImage(products: StoreProduct[]) {
-  for (const product of products) {
-    const src = sortedMedia(product)[0]?.src?.trim();
-    if (src) return src;
-  }
-  return "";
-}
-
 export function ProductListing({
   heading,
   products,
@@ -93,7 +85,7 @@ export function ProductListing({
 
   return (
     <main className="sf-page">
-      {hero ? <StoreHero brand={brand} image={firstCatalogImage(products)} /> : <h1 className="sf-title">{heading}</h1>}
+      {hero ? <StoreHero brand={brand} /> : <h1 className="sf-title">{heading}</h1>}
       <form className="sf-search" role="search" onSubmit={(event) => event.preventDefault()}>
         <span className="sf-search-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">

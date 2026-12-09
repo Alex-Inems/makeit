@@ -105,7 +105,7 @@ export function MediaPicker({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">Images</h2>
+        <h2 className="text-[15px] font-semibold">Photos</h2>
         {busy ? <span className="text-[12px] text-muted">Saving…</span> : null}
       </div>
       {error ? <p className="text-[13px] text-danger">{error}</p> : null}
@@ -136,10 +136,10 @@ export function MediaPicker({
             </button>
           </figure>
         ))}
-        <label className="col-span-2 grid min-h-[132px] cursor-pointer place-items-center rounded-lg border border-dashed border-[#8a8a8a] bg-[#fafafa] px-3 py-6 text-center text-[13px] sm:col-span-1">
+        <label className="col-span-2 grid min-h-[132px] w-full cursor-pointer place-items-center rounded-lg border border-dashed border-[#8a8a8a] bg-[#fafafa] px-3 py-6 text-center text-[15px] sm:col-span-1 md:text-[13px]">
           <span>
-            <span className="block font-medium">{productId ? "Add images" : "Choose images"}</span>
-            <span className="mt-1 block text-muted">From your phone or computer</span>
+            <span className="block font-medium">{productId ? "Add a photo" : "Add a photo"}</span>
+            <span className="mt-1 block text-muted">Tap to pick from your phone</span>
           </span>
           <input
             type="file"
@@ -153,18 +153,21 @@ export function MediaPicker({
           />
         </label>
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <input
-          value={url}
-          onChange={(event) => setUrl(event.target.value)}
-          className="p-input"
-          placeholder="Or paste an image URL"
-          inputMode="url"
-        />
-        <button type="button" className="p-btn p-btn-secondary w-full sm:w-auto" disabled={busy || !url.trim()} onClick={() => void addUrl()}>
-          Add URL
-        </button>
-      </div>
+      <details className="text-[13px]">
+        <summary className="cursor-pointer text-muted">Paste a photo link instead</summary>
+        <div className="mt-2 flex flex-col gap-2">
+          <input
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+            className="p-input"
+            placeholder="https://…"
+            inputMode="url"
+          />
+          <button type="button" className="p-btn p-btn-secondary w-full" disabled={busy || !url.trim()} onClick={() => void addUrl()}>
+            Add photo
+          </button>
+        </div>
+      </details>
     </div>
   );
 }

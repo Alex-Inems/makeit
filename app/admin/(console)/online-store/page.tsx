@@ -1,4 +1,5 @@
-import { redirect } from "next/navigation";
+import { WebsiteEditor } from "@/components/admin/website-editor";
+
 export default function OnlineStoreIndex() {
-  redirect("/admin/online-store/themes");
+  return <WebsiteEditor />;
 }

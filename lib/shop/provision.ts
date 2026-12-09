@@ -85,7 +85,7 @@ export async function provisionShop(input: {
       policies_consented_at: input.policiesConsent ? new Date().toISOString() : null,
     },
     notifications: { inbox: [] },
-    onboarding: { started: true, complete: false, color_set: Boolean(input.brand_color) },
+    onboarding: { started: true, complete: false, color_set: Boolean(input.brand_color), look_set: false },
     brand: {
       industry: input.industry || "",
       tagline: input.tagline || "",

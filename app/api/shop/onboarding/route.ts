@@ -33,13 +33,14 @@ export async function POST(request: Request) {
   if (denied) return denied;
   try {
     const shop = await getShop();
-    const body = (await request.json()) as { brand_color?: string; complete?: boolean; color_set?: boolean };
+    const body = (await request.json()) as { brand_color?: string; complete?: boolean; color_set?: boolean; look_set?: boolean };
     const db = supabaseAdmin();
     const { data: existing } = await db.from("shop_settings").select("*").eq("shop_id", shop.id).maybeSingle();
     const current = parseOnboarding(existing?.onboarding);
     const next = {
       started: true,
       color_set: current.color_set || Boolean(body.brand_color) || Boolean(body.color_set),
+      look_set: current.look_set || Boolean(body.look_set),
       complete: current.complete || Boolean(body.complete),
     };
     if (body.brand_color) {

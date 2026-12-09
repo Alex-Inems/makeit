@@ -13,8 +13,8 @@ import {
 export default function Page() {
   return (
     <SettingsForm
-      title="Payments"
-      subtitle="Bank transfer (OPay and others), Paystack, or a Paystack payment link"
+      title="Get paid"
+      subtitle="How customers pay you. Transfer is enough to start."
       build={(form, current) => {
         const pay = parsePayments(current.settings.payments);
         const supported = form.getAll("supported").map(String);
@@ -44,9 +44,9 @@ export default function Page() {
         return (
           <>
             <fieldset className="space-y-2">
-              <legend className="mb-1 block text-[13px] font-medium">Accepted methods</legend>
+              <legend className="mb-1 block text-[15px] font-medium md:text-[13px]">Accepted methods</legend>
               {PAYMENT_METHOD_IDS.map((id) => (
-                <label key={id} className="flex items-start gap-2 text-sm">
+                <label key={id} className="flex min-h-11 items-start gap-3 py-1 text-[15px] md:text-sm">
                   <input type="checkbox" name="supported" value={id} defaultChecked={pay.supported.includes(id)} className="mt-1" />
                   <span>
                     <span className="font-medium">{paymentLabel(id)}</span>

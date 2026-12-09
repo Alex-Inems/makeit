@@ -26,6 +26,21 @@ const nextConfig = {
       },
     },
   },
+  async headers() {
+    return [
+      {
+        source: "/admin/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache" },
+          { key: "Service-Worker-Allowed", value: "/admin/" },
+        ],
+      },
+      {
+        source: "/admin/manifest.webmanifest",
+        headers: [{ key: "Content-Type", value: "application/manifest+json" }],
+      },
+    ];
+  },
 };
 
 export default nextConfig as NextConfig;

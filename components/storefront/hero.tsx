@@ -10,11 +10,11 @@ import {
   scrollToHash,
 } from "@/lib/storefront/defaults";
 
-export function StoreHero({ brand, image = "" }: { brand: StoreBrand; image?: string }) {
+export function StoreHero({ brand }: { brand: StoreBrand }) {
   const [expanded, setExpanded] = useState(false);
   const copy = brandCopy(brand);
   const long = copy.description.length > 180;
-  const photo = brand.banner_url.trim() || image.trim();
+  const photo = brand.banner_url.trim();
   const whatsapp = whatsappHref(brand.phone, `Hello, I want to order from ${brand.name}`);
 
   return (

@@ -37,6 +37,7 @@ export const icons: Record<string, ReactNode> = {
     <path d="M5 4h10v9H5V4Zm2 2v5h6V6H7Zm-2 10h10v2H5v-2Z" />,
   ),
   Apps: wrap(<path d="M3 3h6v6H3V3Zm8 0h6v6h-6V3ZM3 11h6v6H3v-6Zm8 2h2v2h-2v-2Zm4 0h2v2h-2v-2Zm-4 4h2v2h-2v-2Zm4 0h2v2h-2v-2Z" />),
+  "Get paid": wrap(<path d="M3 6h14v10H3V6Zm2 2v6h10V8H5Zm2 2h6v2H7v-2Z" />),
   Settings: wrap(
     <path d="M10 7.2A2.8 2.8 0 1 0 10 12.8 2.8 2.8 0 0 0 10 7.2ZM8.2 2h3.6l.5 2.2 2-.9 1.8 1.8-.9 2 2.2.5v3.6l-2.2.5.9 2-1.8 1.8-2-.9-.5 2.2H8.2l-.5-2.2-2 .9-1.8-1.8.9-2L2.6 11.8V8.2l2.2-.5-.9-2L5.7 3.9l2 .9L8.2 2Z" />,
   ),

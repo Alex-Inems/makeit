@@ -1,72 +1,51 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Suspense, useState } from "react";
-import { MediaPicker, uploadPendingMedia, type PendingMedia } from "@/components/admin/media-picker";
-import { Button, Card, Field, PageHeader, areaClass, inputClass } from "@/components/admin/ui";
+import { useRef, useState } from "react";
+import { Button, Card, Field, MobileSave, PageHeader, areaClass, inputClass } from "@/components/admin/ui";
 
 export default function NewProductPage() {
-  return (
-    <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
-      <NewProductForm />
-    </Suspense>
-  );
-}
-
-function NewProductForm() {
   const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [pending, setPending] = useState<PendingMedia[]>([]);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+
+  function pick(next: File | null) {
+    if (preview) URL.revokeObjectURL(preview);
+    setFile(next);
+    setPreview(next ? URL.createObjectURL(next) : "");
+  }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSaving(true);
-    setError("");
-    const form = new FormData(event.currentTarget);
-    if (!pending.length) {
-      setSaving(false);
+    if (!file) {
       setError("Add a photo. Products need a picture to go in the shop.");
       return;
     }
-    const payload = Object.fromEntries(form.entries());
-    const res = await fetch("/api/shop/products", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...payload, status: "draft" }),
-    });
+    setSaving(true);
+    setError("");
+    const form = event.currentTarget;
+    const body = new FormData(form);
+    body.set("status", "active");
+    body.set("images", file);
+    const res = await fetch("/api/shop/products", { method: "POST", body });
     const json = await res.json();
     if (!res.ok) {
       setSaving(false);
       setError(json.error || "Could not save");
       return;
     }
-    try {
-      await uploadPendingMedia(json.product.id, pending);
-    } catch {
-      setSaving(false);
-      setError("The photo did not upload. Try another picture.");
-      return;
-    }
-    if (String(payload.status || "active") === "active") {
-      const live = await fetch(`/api/shop/products/${json.product.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "active" }),
-      });
-      if (!live.ok) {
-        setSaving(false);
-        setError("Add a photo before this product can go live.");
-        return;
-      }
-    }
-    router.push(`/admin/products/${json.product.id}`);
+    router.push("/admin/products?added=1");
   }
 
   return (
-    <form onSubmit={onSubmit} className="mx-auto max-w-3xl">
+    <form onSubmit={onSubmit} className="mx-auto max-w-xl">
       <PageHeader
         title="Add product"
+        subtitle="Name, photo, and price. One save puts it in your shop."
+        hideActionsOnMobile
         primary={
           <Button type="submit" disabled={saving}>
             {saving ? "Saving…" : "Save"}
@@ -74,51 +53,32 @@ function NewProductForm() {
         }
       />
       {error ? <p className="mb-3 text-sm text-danger">{error}</p> : null}
-      <div className="space-y-4">
-        <Card className="space-y-3 p-4">
-          <Field label="Title">
-            <input name="title" required className={inputClass} placeholder="Short sleeve t-shirt" />
-          </Field>
-          <Field label="Description">
-            <textarea name="body_html" className={areaClass} placeholder="Product description" />
-          </Field>
-        </Card>
-        <Card className="p-4">
-          <MediaPicker media={[]} pending={pending} onPending={setPending} />
-        </Card>
-        <Card className="grid gap-3 p-4 sm:grid-cols-2">
-          <Field label="Price (NGN)">
-            <input name="price" type="number" step="0.01" inputMode="decimal" defaultValue="0" className={inputClass} />
-          </Field>
-          <Field label="Compare-at price">
-            <input name="compare_at_price" type="number" step="0.01" inputMode="decimal" className={inputClass} />
-          </Field>
-          <Field label="SKU">
-            <input name="sku" className={inputClass} />
-          </Field>
-          <Field label="Quantity">
-            <input name="inventory" type="number" inputMode="numeric" defaultValue="0" className={inputClass} />
-          </Field>
-        </Card>
-        <Card className="grid gap-3 p-4 sm:grid-cols-2">
-          <Field label="Status">
-            <select name="status" className={inputClass} defaultValue="active">
-              <option value="active">Active</option>
-              <option value="draft">Draft</option>
-              <option value="archived">Archived</option>
-            </select>
-          </Field>
-          <Field label="Product type">
-            <input name="product_type" className={inputClass} />
-          </Field>
-          <Field label="Vendor">
-            <input name="vendor" className={inputClass} defaultValue="MAKEIT" />
-          </Field>
-          <Field label="Tags">
-            <input name="tags" className={inputClass} placeholder="comma,separated" />
-          </Field>
-        </Card>
-      </div>
+      <Card className="space-y-3 p-4">
+        <Field label="Name">
+          <input name="title" required className={inputClass} placeholder="Red sneakers" autoFocus />
+        </Field>
+        <div>
+          <p className="mb-2 text-[15px] font-medium md:text-[13px]">Photo</p>
+          <button type="button" className="onboard-photo" onClick={() => input.current?.click()}>
+            {preview ? <img src={preview} alt="" /> : <span>Tap to add a photo</span>}
+          </button>
+          <input ref={input} type="file" accept="image/*" className="onboard-sr-file" onChange={(event) => pick(event.target.files?.[0] || null)} />
+        </div>
+        <Field label="Price (naira)">
+          <input name="price" type="number" step="0.01" inputMode="decimal" required className={inputClass} placeholder="5000" />
+        </Field>
+        <Field label="How many in stock">
+          <input name="inventory" type="number" inputMode="numeric" defaultValue="10" className={inputClass} />
+        </Field>
+        <Field label="Short description (optional)">
+          <textarea name="body_html" className={areaClass} placeholder="What is it?" />
+        </Field>
+      </Card>
+      <MobileSave>
+        <Button type="submit" disabled={saving}>
+          {saving ? "Saving…" : "Save"}
+        </Button>
+      </MobileSave>
     </form>
   );
 }
