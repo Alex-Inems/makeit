@@ -177,7 +177,7 @@ export function ProductView({
             Related products
           </h2>
           <div className="sf-related">
-            {related.slice(0, 4).map((item) => (
+            {related.filter((item) => sortedMedia(item).length).slice(0, 4).map((item) => (
               <ProductCard key={item.handle} product={item} currency={brand.currency} />
             ))}
           </div>

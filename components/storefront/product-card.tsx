@@ -26,6 +26,7 @@ export function ProductCard({
   const price = variant?.price ?? 0;
   const compare = variant?.compare_at_price ?? null;
   const media = sortedMedia(product)[0];
+  if (!media?.src) return null;
   const onSale = Boolean(compare && compare > price);
   const off = onSale ? discountPercent(price, compare) : 0;
   const inStock = productPurchasable(product);

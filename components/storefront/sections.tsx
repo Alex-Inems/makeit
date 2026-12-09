@@ -3,6 +3,7 @@ import { ProductCard } from "@/components/storefront/chrome";
 import { NewsletterForm } from "@/components/storefront/newsletter-form";
 import type { ThemeSection, ThemeTestimonial } from "@/lib/themes/presets";
 import { getThemePreset, type ThemePresetId } from "@/lib/themes/presets";
+import { listableProducts } from "@/lib/storefront/model";
 
 export type HomeProduct = {
   handle: string;
@@ -184,7 +185,8 @@ function HomepageSection({
       </section>
     );
   }
-  const list = section.type === "featured_collection" ? products.slice(0, 4) : products;
+  const visible = listableProducts(products);
+  const list = section.type === "featured_collection" ? visible.slice(0, 4) : visible;
   return (
     <section className="mx-auto max-w-[1200px] px-5 py-16">
       <h2 className="mb-8 text-2xl tracking-tight">{section.heading || (section.type === "featured_collection" ? "Featured" : "Products")}</h2>

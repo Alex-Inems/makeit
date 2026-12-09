@@ -1,7 +1,7 @@
 import { isAdmin, unauthorized } from "@/lib/auth/admin";
 import { setJobStatus } from "@/lib/jobs/create";
 
-export async function PATCH(request: Request, context: RouteContext<"/api/jobs/[id]">) {
+export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   if (!(await isAdmin())) return unauthorized();
   const { id } = await context.params;
   const body = (await request.json()) as { status?: "paused" | "running" | "cancelled" };

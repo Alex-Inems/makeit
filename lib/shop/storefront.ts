@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { PRODUCT_SELECT } from "@/lib/storefront/model";
+import { listableProducts, productHasImage, PRODUCT_SELECT } from "@/lib/storefront/model";
 import { ensureStorePolicies, policyByHandle, policyShopFrom } from "./policies";
 import { getStorefrontShop, isMissingRelation } from "./shop";
 
@@ -20,6 +20,11 @@ export async function storefrontReady() {
   }
 }
 
+function unwrapProduct(value: unknown) {
+  if (!value) return null;
+  return (Array.isArray(value) ? value[0] : value) as { product_media?: Array<{ src?: string | null }> } | null;
+}
+
 export async function getPublishedProduct(handle: string) {
   const shop = await storefrontReady();
   if (!shop) return null;
@@ -30,6 +35,7 @@ export async function getPublishedProduct(handle: string) {
     .eq("handle", handle)
     .eq("status", "active")
     .maybeSingle();
+  if (!data || !productHasImage(data)) return null;
   return data;
 }
 
@@ -43,10 +49,11 @@ export async function getCollection(handle: string) {
       .eq("shop_id", shop.id)
       .eq("status", "active")
       .order("title");
+    const visible = listableProducts(products);
     return {
       title: "Products",
       handle: "all",
-      collection_products: (products ?? []).map((product, position) => ({ position, products: product })),
+      collection_products: visible.map((product, position) => ({ position, products: product })),
     };
   }
   const { data } = await supabaseAdmin()
@@ -55,7 +62,9 @@ export async function getCollection(handle: string) {
     .eq("shop_id", shop.id)
     .eq("handle", handle)
     .maybeSingle();
-  return data;
+  if (!data) return data;
+  const rows = (data.collection_products ?? []).filter((row: { products?: unknown }) => productHasImage(unwrapProduct(row.products)));
+  return { ...data, collection_products: rows };
 }
 
 export async function getPage(handle: string) {
@@ -92,7 +101,7 @@ export async function getHomeCatalog(shopId: string) {
       .limit(4),
   ]);
   return {
-    products: products ?? [],
+    products: listableProducts(products),
     collections: collections ?? [],
     articles: articles ?? [],
   };
@@ -114,8 +123,8 @@ export async function getRelatedProducts(shopId: string, handle: string) {
     .eq("shop_id", shopId)
     .eq("status", "active")
     .neq("handle", handle)
-    .limit(4);
-  return data ?? [];
+    .limit(8);
+  return listableProducts(data).slice(0, 4);
 }
 
 export async function getArticle(blog: string, article: string) {

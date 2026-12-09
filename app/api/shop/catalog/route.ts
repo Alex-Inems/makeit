@@ -2,7 +2,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { shopError } from "@/lib/shop/guard";
 import { peekStorefrontShop, publicShop, isMissingRelation } from "@/lib/shop/shop";
 import { storeBrandFrom } from "@/lib/storefront/brand";
-import { PRODUCT_SELECT } from "@/lib/storefront/model";
+import { listableProducts, productHasImage, PRODUCT_SELECT } from "@/lib/storefront/model";
 
 export async function GET(request: Request) {
   try {
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
         .eq("status", "active")
         .maybeSingle();
       if (error) return shopError(error);
-      return Response.json({ product: data, shop: shopPayload });
+      return Response.json({ product: data && productHasImage(data) ? data : null, shop: shopPayload });
     }
     if (collection) {
       const { data: col } = await db
@@ -35,6 +35,12 @@ export async function GET(request: Request) {
         .eq("shop_id", shop.id)
         .eq("handle", collection)
         .maybeSingle();
+      if (col?.collection_products) {
+        col.collection_products = col.collection_products.filter((row: { products?: unknown }) => {
+          const product = Array.isArray(row.products) ? row.products[0] : row.products;
+          return productHasImage(product as { product_media?: Array<{ src?: string | null }> } | null);
+        });
+      }
       return Response.json({ collection: col, shop: shopPayload });
     }
     let query = db.from("products").select(PRODUCT_SELECT).eq("shop_id", shop.id).eq("status", "active").order("created_at", { ascending: false });
@@ -49,7 +55,7 @@ export async function GET(request: Request) {
     const { data: policies } = await db.from("policies").select("handle, title").eq("shop_id", shop.id);
     return Response.json({
       shop: shopPayload,
-      products: products ?? [],
+      products: listableProducts(products),
       collections: collections ?? [],
       pages: pages ?? [],
       policies: policies ?? [],

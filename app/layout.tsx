@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Inter, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
   icons: { icon: [], shortcut: [], apple: [] },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${display.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full bg-background text-ink">{children}</body>

@@ -153,7 +153,7 @@ export function StoreWizard() {
   }
 
   return (
-    <OnboardShell step={3} total={3} title="Add one thing to sell" hint="A name, a price, and a photo if you have one." actions={null}>
+    <OnboardShell step={3} total={3} title="Add one thing to sell" hint="A name, a price, and a photo. Every item in the shop needs a picture." actions={null}>
       <ProductStep busy={busy} error={error} onBusy={setBusy} onError={setError} onDone={() => setDone(true)} />
     </OnboardShell>
   );

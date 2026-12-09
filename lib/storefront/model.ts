@@ -120,11 +120,19 @@ export function primaryVariant(product: StoreProduct) {
   return (product.product_variants ?? []).slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0))[0] ?? null;
 }
 
-export function sortedMedia(product: StoreProduct) {
+export function sortedMedia(product: { product_media?: StoreMedia[] | null }) {
   return (product.product_media ?? [])
     .filter((item) => item.src)
     .slice()
     .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+}
+
+export function productHasImage(product: { product_media?: StoreMedia[] | null } | null | undefined) {
+  return Boolean(product && sortedMedia(product).length);
+}
+
+export function listableProducts<T extends { product_media?: StoreMedia[] | null }>(products: T[] | null | undefined) {
+  return (products ?? []).filter((product) => productHasImage(product));
 }
 
 export function variantImage(product: StoreProduct, variant?: StoreVariant | null): StoreMedia | null {

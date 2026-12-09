@@ -1,6 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
-import { defaultLocationId, productWithVariants } from "@/lib/shop/catalog";
+import { assertProductCanGoLive, defaultLocationId, productWithVariants } from "@/lib/shop/catalog";
 import { nairaToKobo } from "@/lib/shop/money";
 import { handleize } from "@/lib/shop/handle";
 import { getShop } from "@/lib/shop/shop";
@@ -33,7 +33,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (body.tags !== undefined) {
       patch.tags = Array.isArray(body.tags) ? body.tags : String(body.tags).split(",").map((t: string) => t.trim()).filter(Boolean);
     }
-    if (body.status === "active") patch.published_at = new Date().toISOString();
+    if (body.status === "active") {
+      await assertProductCanGoLive(id);
+      patch.published_at = new Date().toISOString();
+    }
     const { error } = await db.from("products").update(patch).eq("id", id);
     if (error) return shopError(error);
     if (body.price !== undefined || body.sku !== undefined || body.compare_at_price !== undefined) {

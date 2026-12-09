@@ -30,6 +30,7 @@ This app uses `cacheComponents`. That is not the Next.js 14 mental model.
 
 ## Product rules
 
+- **Product photos:** a live product must have at least one image. The storefront never lists a product without a photo.
 - **Money:** integer kobo in the database and APIs. Format for display with `formatMoney`.
 - **Stores:** `{handle}.{NEXT_PUBLIC_APP_DOMAIN}` in production, `{handle}.lvh.me:3000` locally. Isolating shops by host is mandatory.
 - **Signup:** one form creates the account and the first store. Emails must be unique.

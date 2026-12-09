@@ -20,6 +20,21 @@ export async function defaultLocationId(shopId: string) {
   return data?.id as string | undefined;
 }
 
+export async function productImageCount(productId: string) {
+  const { count } = await supabaseAdmin()
+    .from("product_media")
+    .select("id", { count: "exact", head: true })
+    .eq("product_id", productId)
+    .not("src", "is", null);
+  return count ?? 0;
+}
+
+export async function assertProductCanGoLive(productId: string) {
+  if (!(await productImageCount(productId))) {
+    throw new Error("Add a photo before this product can go live.");
+  }
+}
+
 export async function createProduct(input: {
   title: string;
   body_html?: string;
@@ -37,7 +52,7 @@ export async function createProduct(input: {
   const shop = await getShop();
   const db = supabaseAdmin();
   const handle = handleize(input.title);
-  const status = input.status ?? "active";
+  const status = input.status === "archived" ? "archived" : "draft";
   const { data: product, error } = await db
     .from("products")
     .insert({
@@ -49,7 +64,7 @@ export async function createProduct(input: {
       product_type: input.product_type ?? "",
       status,
       tags: input.tags ?? [],
-      published_at: status === "active" ? new Date().toISOString() : null,
+      published_at: null,
       seo_title: input.seo_title ?? null,
       seo_description: input.seo_description ?? null,
     })

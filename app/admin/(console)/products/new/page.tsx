@@ -24,10 +24,16 @@ function NewProductForm() {
     setSaving(true);
     setError("");
     const form = new FormData(event.currentTarget);
+    if (!pending.length) {
+      setSaving(false);
+      setError("Add a photo. Products need a picture to go in the shop.");
+      return;
+    }
+    const payload = Object.fromEntries(form.entries());
     const res = await fetch("/api/shop/products", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(Object.fromEntries(form.entries())),
+      body: JSON.stringify({ ...payload, status: "draft" }),
     });
     const json = await res.json();
     if (!res.ok) {
@@ -36,9 +42,23 @@ function NewProductForm() {
       return;
     }
     try {
-      if (pending.length) await uploadPendingMedia(json.product.id, pending);
+      await uploadPendingMedia(json.product.id, pending);
     } catch {
-      /* images can be retried on the product page */
+      setSaving(false);
+      setError("The photo did not upload. Try another picture.");
+      return;
+    }
+    if (String(payload.status || "active") === "active") {
+      const live = await fetch(`/api/shop/products/${json.product.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "active" }),
+      });
+      if (!live.ok) {
+        setSaving(false);
+        setError("Add a photo before this product can go live.");
+        return;
+      }
     }
     router.push(`/admin/products/${json.product.id}`);
   }

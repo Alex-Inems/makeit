@@ -3,7 +3,7 @@ import { discardTemplatePreview, promoteTemplatePreview } from "@/lib/screenshot
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import type { TemplateStatus } from "@/lib/types/database";
 
-export async function GET(_request: Request, context: RouteContext<"/api/templates/[id]">) {
+export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   if (!(await isAdmin())) return unauthorized();
   const { id } = await context.params;
   const db = supabaseAdmin();
@@ -18,7 +18,7 @@ export async function GET(_request: Request, context: RouteContext<"/api/templat
   return Response.json({ template: data });
 }
 
-export async function PATCH(request: Request, context: RouteContext<"/api/templates/[id]">) {
+export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   if (!(await isAdmin())) return unauthorized();
   const { id } = await context.params;
   const body = (await request.json()) as { status?: TemplateStatus; review_notes?: string };

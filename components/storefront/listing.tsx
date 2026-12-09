@@ -65,6 +65,7 @@ export function ProductListing({
     const selected = collections.find((item) => item.handle === collection);
     const members = collection !== "all" && selected ? new Set(collectionHandles(selected)) : null;
     const filtered = products.filter((product) => {
+      if (!sortedMedia(product).length) return false;
       if (members && !members.has(product.handle)) return false;
       if (needle && !product.title.toLowerCase().includes(needle) && !(product.body_html || "").toLowerCase().includes(needle)) {
         return false;

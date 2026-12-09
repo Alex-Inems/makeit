@@ -40,12 +40,16 @@ export function ProductStep({
       onError("Type a price, like 5000.");
       return;
     }
+    if (!file) {
+      onError("Add a photo of the item.");
+      return;
+    }
     onBusy(true);
     onError("");
     const res = await fetch("/api/shop/products", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: name, price: amount, inventory: 10, status: "active" }),
+      body: JSON.stringify({ title: name, price: amount, inventory: 10, status: "draft" }),
     });
     const json = await readJson<{ error?: string; product?: { id: string } }>(res, { error: "Could not save item" });
     if (!res.ok || !json.product?.id) {
@@ -54,9 +58,21 @@ export function ProductStep({
       return;
     }
     try {
-      if (file) await uploadPendingMedia(json.product.id, [{ key: "first", file, preview }]);
+      await uploadPendingMedia(json.product.id, [{ key: "first", file, preview }]);
     } catch {
-      /* photo can be added later */
+      onBusy(false);
+      onError("The photo did not upload. Try another picture.");
+      return;
+    }
+    const live = await fetch(`/api/shop/products/${json.product.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "active" }),
+    });
+    if (!live.ok) {
+      onBusy(false);
+      onError("Add a photo before this item can go in your shop.");
+      return;
     }
     await fetch("/api/shop/onboarding", {
       method: "POST",
@@ -109,7 +125,7 @@ export function ProductStep({
         />
       </label>
       <button type="button" className="onboard-photo" onClick={() => input.current?.click()}>
-        {preview ? <img src={preview} alt="" /> : <span>Add a photo (optional)</span>}
+        {preview ? <img src={preview} alt="" /> : <span>Add a photo</span>}
       </button>
       <input
         ref={input}

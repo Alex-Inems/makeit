@@ -70,6 +70,14 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     if (!mediaId) return Response.json({ error: "Missing image" }, { status: 400 });
     const { error } = await owned.db.from("product_media").delete().eq("id", mediaId).eq("product_id", id);
     if (error) return shopError(error);
+    const { count } = await owned.db
+      .from("product_media")
+      .select("id", { count: "exact", head: true })
+      .eq("product_id", id)
+      .not("src", "is", null);
+    if (!(count ?? 0)) {
+      await owned.db.from("products").update({ status: "draft", published_at: null, updated_at: new Date().toISOString() }).eq("id", id);
+    }
     return Response.json({ ok: true });
   } catch (error) {
     return shopError(error as { message?: string });

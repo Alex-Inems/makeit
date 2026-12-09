@@ -59,11 +59,17 @@ export async function addToCart(variantId: string, quantity: number, shop?: Shop
   const checkout = await getOrCreateCheckout(current);
   const { data: variant, error: variantError } = await db
     .from("product_variants")
-    .select("id, price, title, product_id, products(title)")
+    .select("id, price, title, product_id, products(title, status, product_media(src))")
     .eq("id", variantId)
     .maybeSingle();
   if (variantError || !variant) throw new Error(variantError?.message || "Variant not found");
-  const title = (variant.products as { title?: string } | null)?.title || variant.title;
+  const product = (Array.isArray(variant.products) ? variant.products[0] : variant.products) as
+    | { title?: string; status?: string; product_media?: Array<{ src?: string | null }> }
+    | null;
+  if (product?.status !== "active" || !product.product_media?.some((item) => item.src)) {
+    throw new Error("This item is not for sale yet.");
+  }
+  const title = product?.title || variant.title;
   const existing = (checkout.checkout_line_items as Array<{ id: string; variant_id: string; quantity: number }>).find(
     (line) => line.variant_id === variantId,
   );

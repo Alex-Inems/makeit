@@ -38,7 +38,7 @@ export async function POST(request: Request) {
       body_html: body.body_html,
       vendor: body.vendor,
       product_type: body.product_type,
-      status: body.status,
+      status: body.status === "archived" ? "archived" : "draft",
       tags: Array.isArray(body.tags) ? body.tags : String(body.tags || "").split(",").map((t: string) => t.trim()).filter(Boolean),
       price: typeof body.price === "number" ? nairaToKobo(body.price) : nairaToKobo(Number(body.price || 0)),
       compare_at_price: body.compare_at_price ? nairaToKobo(Number(body.compare_at_price)) : null,

@@ -61,8 +61,9 @@ function ProductEditor() {
   }, [id]);
 
   if (!product) return <p className="text-sm text-muted">Loading product…</p>;
-  const variant = product.product_variants?.[0];
-  const media = (product.product_media ?? []).slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+  const current = product;
+  const variant = current.product_variants?.[0];
+  const media = (current.product_media ?? []).slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -70,6 +71,12 @@ function ProductEditor() {
     setError("");
     setSaved("");
     const form = new FormData(event.currentTarget);
+    const nextStatus = String(form.get("status") || current.status);
+    if (nextStatus === "active" && !(current.product_media ?? []).some((item) => item.src)) {
+      setSaving(false);
+      setError("Add a photo before this product can go live.");
+      return;
+    }
     const res = await fetch(`/api/shop/products/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
