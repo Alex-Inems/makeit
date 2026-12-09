@@ -110,7 +110,7 @@ ${name} operates this store from ${city} and is the merchant of record for every
 When you check out, you offer to buy from ${name}. ${name} may accept, refuse, or cancel an order if stock is unavailable, details look fraudulent, or payment cannot be confirmed. A cancelled order is a matter between you and ${name}.
 
 3. Prices and payment
-Prices are in the currency shown. You must pay ${name} using a method ${name} offers. ${platform} is not your payment counterparty and is not responsible if a transfer, cash-on-delivery arrangement, or card charge with ${name} fails, is delayed, or is disputed.
+Prices are in the currency shown. You must pay ${name} using a method ${name} offers, which may include bank transfer (OPay, Palmpay, Moniepoint, and other banks or wallets), Paystack, a payment link, or pay on delivery. ${platform} is not your payment counterparty and is not responsible if a transfer, Paystack charge, payment link, cash-on-delivery arrangement, or card charge with ${name} fails, is delayed, or is disputed.
 
 4. Accuracy
 You confirm that your name, phone, and address are complete and that you are allowed to place the order. Failed delivery caused by wrong details may incur extra fees charged by ${name}.
@@ -206,7 +206,7 @@ ${name} is an independent business. Nothing on this site makes ${platform} a par
 To the fullest extent permitted by law, ${platform} is not responsible for:
 • the quality, safety, legality, or fitness of anything ${name} sells
 • delivery, delay, loss, or damage in transit
-• payments, transfers, cash on delivery, or chargebacks between you and ${name}
+• payments, transfers (including OPay and other wallets), Paystack charges, payment links, cash on delivery, or chargebacks between you and ${name}
 • refunds, warranties, or after-sales service
 • statements ${name} makes on this site, WhatsApp, Instagram, or elsewhere
 • tax, licensing, or regulatory compliance of ${name}

@@ -47,7 +47,8 @@ export default function Page() {
             </Field>
             <HomeVideoField current={brand.video_url || ""} poster={brand.video_poster_url || ""} />
             <Field label="WhatsApp / phone">
-              <input name="phone" defaultValue={shopValue(current.shop, "phone") || brand.whatsapp || ""} className={inputClass} />
+              <input name="phone" defaultValue={shopValue(current.shop, "phone") || brand.whatsapp || ""} className={inputClass} placeholder="0803 000 0000" />
+              <p className="mt-1 text-[12px] text-muted">This number is the small WhatsApp button on the bottom right of your store.</p>
             </Field>
             <Field label="Tagline">
               <input name="tagline" defaultValue={brand.tagline || brand.slogan || ""} className={inputClass} />
@@ -107,7 +108,7 @@ function HomeVideoField({ current, poster }: { current: string; poster: string }
         }}
       />
       <p className="mt-1 text-[12px] text-muted">
-        Upload up to 50MB. Shoppers only see a still preview; the video downloads after they press play.
+        Upload up to 50MB. Shoppers see a still until they press play. The clip is streamed for playback only — it is not offered as a download.
       </p>
       {busy ? <p className="mt-1 text-[12px] text-muted">Uploading…</p> : null}
       {error ? <p className="mt-1 text-[12px] text-danger">{error}</p> : null}

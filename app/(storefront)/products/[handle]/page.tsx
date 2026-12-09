@@ -50,7 +50,15 @@ async function Body({ params }: { params: Promise<{ handle: string }> }) {
         cta_url: "#products",
         city: null,
         email: null,
-        payments: ["transfer", "cash", "card"],
+        payments: ["transfer", "cash"],
+        pay: {
+          bank_name: "",
+          account_name: "",
+          account_number: "",
+          bank_note: "",
+          paystack_public_key: "",
+          payment_link: "",
+        },
       };
   const related = shop ? ((await getRelatedProducts(shop.id, handle)) as StoreProduct[]) : [];
   return <ProductView product={product} related={related} brand={brand} />;

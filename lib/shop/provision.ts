@@ -66,7 +66,18 @@ export async function provisionShop(input: {
   await db.from("shop_settings").insert({
     shop_id: shop.id,
     checkout: { guest: true, tipping: false, marketing_consent: true },
-    payments: { provider: "manual", test_mode: true, supported: ["card", "transfer"] },
+    payments: {
+      provider: "paystack",
+      test_mode: true,
+      supported: ["transfer", "cash", "paystack", "link"],
+      bank_name: "",
+      account_name: "",
+      account_number: "",
+      bank_note:
+        "Send from any bank, OPay, Palmpay, Moniepoint, or Kuda. Use your order number as the transfer reference.",
+      paystack_public_key: "",
+      payment_link: "",
+    },
     privacy: {
       policies_consent: Boolean(input.policiesConsent),
       policies_consented_at: input.policiesConsent ? new Date().toISOString() : null,

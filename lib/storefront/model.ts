@@ -74,6 +74,7 @@ export type StoreBrand = {
   city: string | null;
   email: string | null;
   payments: string[];
+  pay: import("@/lib/shop/payments").PublicPay;
 };
 
 export type CartLine = {
@@ -148,6 +149,14 @@ export function validPhone(value: string) {
   return digits.length >= 10 && digits.length <= 15;
 }
 
+export function phoneFromText(value?: string | null) {
+  const matches = String(value || "").match(/(?:\+?234|0)[\s-]?[\d\s-]{8,13}/g) || [];
+  for (const raw of matches) {
+    if (validPhone(raw)) return raw.trim();
+  }
+  return "";
+}
+
 export function whatsappHref(phone?: string | null, text?: string) {
   const digits = digitsOnly(phone);
   if (!digits) return "";
@@ -157,14 +166,7 @@ export function whatsappHref(phone?: string | null, text?: string) {
   return url.toString();
 }
 
-export function paymentLabel(value: string) {
-  const key = value.toLowerCase();
-  if (key === "transfer" || key === "bank") return "Bank transfer";
-  if (key === "cash" || key === "cod" || key === "pod") return "Pay on delivery";
-  if (key === "card") return "Card";
-  if (key === "whatsapp") return "Pay on WhatsApp";
-  return value;
-}
+export { paymentLabel } from "@/lib/shop/payments";
 
 export const PRODUCT_SELECT =
   "id, handle, title, body_html, created_at, vendor, product_type, tags, product_variants(id, title, price, compare_at_price, option1, option2, option3, image_id, position, inventory_items(inventory_levels(available))), product_media(id, src, alt, position), product_options(name, position, product_option_values(value, position))";

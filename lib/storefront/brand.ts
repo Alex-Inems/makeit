@@ -1,5 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import type { Shop } from "@/lib/shop/shop";
+import { parsePayments, publicPay } from "@/lib/shop/payments";
+import { phoneFromText, validPhone } from "./model";
 import type { StoreBrand } from "./model";
 
 type BrandJson = {
@@ -15,11 +17,9 @@ type BrandJson = {
   cta_url?: string;
 };
 
-type PaymentsJson = { supported?: string[] };
-
-export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null; payments?: PaymentsJson | null } | null): StoreBrand {
+export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null; payments?: unknown } | null): StoreBrand {
   const brand = settings?.brand ?? {};
-  const supported = settings?.payments?.supported;
+  const pay = parsePayments(settings?.payments);
   const phone = shop.phone || brand.whatsapp || brand.phone || "";
   return {
     name: shop.name,
@@ -36,11 +36,18 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     cta_url: String(brand.cta_url || "#products").trim() || "#products",
     city: shop.city,
     email: shop.customer_email || shop.email,
-    payments: supported?.length ? supported.map(String) : ["transfer", "cash", "card"],
+    payments: pay.supported,
+    pay: publicPay(pay),
   };
 }
 
 export async function getStorefrontBrand(shop: Shop): Promise<StoreBrand> {
-  const { data } = await supabaseAdmin().from("shop_settings").select("brand, payments").eq("shop_id", shop.id).maybeSingle();
-  return storeBrandFrom(shop, data as { brand?: BrandJson; payments?: PaymentsJson } | null);
+  const db = supabaseAdmin();
+  const { data } = await db.from("shop_settings").select("brand, payments").eq("shop_id", shop.id).maybeSingle();
+  const brand = storeBrandFrom(shop, data as { brand?: BrandJson; payments?: unknown } | null);
+  if (validPhone(brand.phone || "")) return brand;
+  const { data: policy } = await db.from("policies").select("body").eq("shop_id", shop.id).eq("handle", "contact-information").maybeSingle();
+  const { data: page } = await db.from("pages").select("body_html").eq("shop_id", shop.id).eq("handle", "contact").maybeSingle();
+  const found = phoneFromText(String(policy?.body || "")) || phoneFromText(String(page?.body_html || ""));
+  return found ? { ...brand, phone: found } : brand;
 }

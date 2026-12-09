@@ -3,10 +3,40 @@
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useId, useState } from "react";
 import { formatMoney } from "@/lib/shop/money";
-import { paymentLabel, validPhone } from "@/lib/storefront/model";
+import { checkoutMethods, emptyPay, type PaymentMethodId, type PublicPay, normalizeMethod, paymentHint, paymentLabel } from "@/lib/shop/payments";
+import { digitsOnly, validPhone } from "@/lib/storefront/model";
 import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { PayDetails } from "@/components/storefront/pay-details";
 
-const METHODS = ["transfer", "cash", "card"];
+type PaystackPop = {
+  setup: (opts: {
+    key: string;
+    email: string;
+    amount: number;
+    currency?: string;
+    ref: string;
+    metadata?: Record<string, string>;
+    callback: (response: { reference: string }) => void;
+    onClose: () => void;
+  }) => { openIframe: () => void };
+};
+
+function loadPaystack() {
+  return new Promise<PaystackPop>((resolve, reject) => {
+    const existing = (window as Window & { PaystackPop?: PaystackPop }).PaystackPop;
+    if (existing) return resolve(existing);
+    const script = document.createElement("script");
+    script.src = "https://js.paystack.co/v1/inline.js";
+    script.async = true;
+    script.onload = () => {
+      const pop = (window as Window & { PaystackPop?: PaystackPop }).PaystackPop;
+      if (pop) resolve(pop);
+      else reject(new Error("Could not load Paystack"));
+    };
+    script.onerror = () => reject(new Error("Could not load Paystack"));
+    document.head.appendChild(script);
+  });
+}
 
 export default function CheckoutPage() {
   return (
@@ -31,6 +61,9 @@ function CheckoutBody() {
     address: useId(),
   };
   const [cart, setCart] = useState<{ total: number; subtotal: number; lines: unknown[] } | null>(null);
+  const [methods, setMethods] = useState<PaymentMethodId[]>(["transfer", "cash"]);
+  const [pay, setPay] = useState<PublicPay>(emptyPay);
+  const [domain, setDomain] = useState("store.local");
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ full_name: "", phone: "", address: "", payment_method: "transfer" });
   const [errors, setErrors] = useState<{ full_name?: string; phone?: string; address?: string }>({});
@@ -40,6 +73,23 @@ function CheckoutBody() {
     void storeFetch("/api/shop/cart", undefined, pathname)
       .then((res) => res.json())
       .then(setCart);
+    void storeFetch("/api/shop/catalog", undefined, pathname)
+      .then((res) => res.json())
+      .then((json) => {
+        const details = (json.shop?.pay as PublicPay) || emptyPay;
+        if (json.shop?.pay) setPay(details);
+        const next = Array.isArray(json.shop?.payments)
+          ? (json.shop.payments as string[]).map(normalizeMethod).filter(Boolean)
+          : [];
+        const unique = checkoutMethods([...new Set(next)] as PaymentMethodId[], details);
+        setMethods(unique);
+        setForm((current) =>
+          unique.includes(current.payment_method as PaymentMethodId)
+            ? current
+            : { ...current, payment_method: unique[0] },
+        );
+        if (json.shop?.myshopify_domain) setDomain(String(json.shop.myshopify_domain));
+      });
   }, [pathname]);
 
   function validate(next = form) {
@@ -60,6 +110,15 @@ function CheckoutBody() {
     event.preventDefault();
     const result = validate();
     if (result.full_name || result.phone || result.address) return;
+    const method = normalizeMethod(form.payment_method) || "transfer";
+    if (method === "paystack" && !pay.paystack_public_key && !pay.payment_link) {
+      setSubmitError("This store has not finished setting up Paystack.");
+      return;
+    }
+    if (method === "link" && !pay.payment_link) {
+      setSubmitError("This store has not added a payment link yet.");
+      return;
+    }
     setSaving(true);
     setSubmitError("");
     const res = await storeFetch(
@@ -72,13 +131,61 @@ function CheckoutBody() {
       pathname,
     );
     const json = await res.json();
-    setSaving(false);
     if (!res.ok) {
+      setSaving(false);
       setSubmitError(json.error || "Could not place order");
       return;
     }
-    router.push(storeHref(`/checkout/confirmation?order=${json.order.id}`, pathname));
+    const confirmation = storeHref(`/checkout/confirmation?order=${json.order.id}`, pathname);
+
+    if (method === "paystack" && pay.paystack_public_key) {
+      try {
+        const pop = await loadPaystack();
+        const email = `${digitsOnly(form.phone)}@orders.${domain}`.toLowerCase();
+        pop
+          .setup({
+            key: pay.paystack_public_key,
+            email,
+            amount: Number(json.order.total_price || cart?.total || 0),
+            currency: "NGN",
+            ref: `makeit-${json.order.id}`.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 100),
+            metadata: { order_id: String(json.order.id), order_name: String(json.order.name || "") },
+            callback: (response) => {
+              void storeFetch(
+                "/api/shop/checkout/paid",
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ order_id: json.order.id, reference: response.reference }),
+                },
+                pathname,
+              ).finally(() => router.push(confirmation));
+            },
+            onClose: () => router.push(confirmation),
+          })
+          .openIframe();
+        setSaving(false);
+        return;
+      } catch {
+        setSaving(false);
+        setSubmitError("Could not open Paystack. You can pay from the order page.");
+        router.push(confirmation);
+        return;
+      }
+    }
+
+    if (method === "link" && pay.payment_link) {
+      window.location.href = pay.payment_link;
+      return;
+    }
+
+    setSaving(false);
+    router.push(confirmation);
   }
+
+  const method = normalizeMethod(form.payment_method) || "transfer";
+  const submitLabel =
+    method === "paystack" || method === "link" ? (saving ? "Opening payment…" : "Place order and pay") : saving ? "Placing order…" : "Place Order";
 
   return (
     <main className="sf-page">
@@ -141,24 +248,31 @@ function CheckoutBody() {
         </div>
         <fieldset className="sf-field" style={{ border: 0, padding: 0, marginTop: 20 }}>
           <legend style={{ fontSize: 14, fontWeight: 600 }}>Payment method</legend>
-          {METHODS.map((method) => (
-            <label key={method} className="sf-radio">
+          {methods.map((item) => (
+            <label key={item} className="sf-radio">
               <input
                 type="radio"
                 name="payment_method"
-                value={method}
-                checked={form.payment_method === method}
-                onChange={() => setForm((current) => ({ ...current, payment_method: method }))}
+                value={item}
+                checked={form.payment_method === item}
+                onChange={() => setForm((current) => ({ ...current, payment_method: item }))}
               />
-              {paymentLabel(method)}
+              <span>
+                <span>{paymentLabel(item)}</span>
+                <span className="sf-radio-hint">{paymentHint(item)}</span>
+              </span>
             </label>
           ))}
         </fieldset>
+        <PayDetails method={method} pay={pay} amount={cart?.total} />
         {submitError ? <p className="sf-field-error">{submitError}</p> : null}
         <button type="submit" className="sf-cta" style={{ marginTop: 24 }} disabled={saving || cart?.lines?.length === 0}>
-          {saving ? "Placing order…" : "Place Order"}
+          {submitLabel}
         </button>
-        <p className="sf-trust">Secure checkout. We only use your details to fulfill this order.{cart ? ` Subtotal ${formatMoney(cart.subtotal || cart.total)}.` : ""}</p>
+        <p className="sf-trust">
+          Secure checkout. We only use your details to fulfill this order.
+          {cart ? ` Subtotal ${formatMoney(cart.subtotal || cart.total)}.` : ""}
+        </p>
       </form>
     </main>
   );

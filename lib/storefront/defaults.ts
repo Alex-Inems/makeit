@@ -9,7 +9,7 @@ export const DEFAULT_CLOSER_TITLE = "Ready to order?";
 export const DEFAULT_CLOSER_BODY =
   "Add items to your cart, then check out with your name, phone, and delivery address. Delivery is confirmed after you place the order.";
 export const DEFAULT_DELIVERY = "Delivery times depend on your location.";
-export const DEFAULT_PAYMENTS = "Pay on delivery, bank transfer, and card";
+export const DEFAULT_PAYMENTS = "Pay on delivery, bank transfer (OPay and others), and Paystack";
 
 export function defaultTagline(name: string) {
   const store = name.trim() || "this store";

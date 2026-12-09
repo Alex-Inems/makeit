@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { parseHomeVideo } from "@/lib/storefront/video";
+import { storeApiUrl } from "@/lib/storefront/client";
+import { parseHomeVideo, videoPlaybackSrc } from "@/lib/storefront/video";
 
 export function HomeVideo({ url, poster }: { url?: string | null; poster?: string | null }) {
   const video = parseHomeVideo(url);
@@ -25,18 +26,28 @@ export function HomeVideo({ url, poster }: { url?: string | null; poster?: strin
     );
   }
 
+  const src = videoPlaybackSrc(video, storeApiUrl("/api/shop/home-video"));
+
   return (
     <section className="sf-video is-playing" aria-label="Store video">
       {video.kind === "file" ? (
-        <video controls autoPlay playsInline preload="metadata">
-          <source src={video.src} />
-        </video>
+        <video
+          src={src}
+          controls
+          autoPlay
+          playsInline
+          preload="metadata"
+          controlsList="nodownload noremoteplayback noplaybackrate"
+          disablePictureInPicture
+          onContextMenu={(event) => event.preventDefault()}
+        />
       ) : (
         <iframe
-          src={`${video.src}${video.src.includes("?") ? "&" : "?"}autoplay=1`}
+          src={src}
           title="Store video"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
         />
       )}
     </section>

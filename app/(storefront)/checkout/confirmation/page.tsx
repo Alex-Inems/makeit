@@ -4,15 +4,20 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { formatMoney } from "@/lib/shop/money";
+import { emptyPay, methodFromOrder, type PublicPay } from "@/lib/shop/payments";
 import { whatsappHref } from "@/lib/storefront/model";
 import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { PayDetails } from "@/components/storefront/pay-details";
 
 type Order = {
   id: string;
   name: string;
   total_price: number;
+  financial_status?: string | null;
+  note?: string | null;
   phone?: string | null;
   order_line_items?: Array<{ title: string; quantity: number; price: number }>;
+  transactions?: Array<{ gateway?: string | null }>;
 };
 
 export default function ConfirmationPage() {
@@ -33,6 +38,7 @@ function ConfirmationBody() {
   const pathname = usePathname();
   const [order, setOrder] = useState<Order | null>(null);
   const [phone, setPhone] = useState("");
+  const [pay, setPay] = useState<PublicPay>(emptyPay);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -53,7 +59,10 @@ function ConfirmationBody() {
       .catch(() => setError("Could not load this order. Check your connection and try again."));
     void storeFetch("/api/shop/catalog", undefined, pathname)
       .then((res) => res.json())
-      .then((json) => setPhone(json.shop?.phone || ""));
+      .then((json) => {
+        setPhone(json.shop?.phone || json.shop?.whatsapp || "");
+        if (json.shop?.pay) setPay(json.shop.pay as PublicPay);
+      });
   }, [pathname]);
 
   if (error) {
@@ -77,6 +86,8 @@ function ConfirmationBody() {
   }
 
   const wa = whatsappHref(phone, `Hello, I just placed order ${order.name}`);
+  const method = methodFromOrder(order);
+  const paid = String(order.financial_status || "").toLowerCase() === "paid";
 
   return (
     <main className="sf-page" style={{ textAlign: "center" }}>
@@ -104,6 +115,9 @@ function ConfirmationBody() {
       <div className="sf-subtotal">
         <span>Total</span>
         <span>{formatMoney(order.total_price)}</span>
+      </div>
+      <div style={{ textAlign: "left", marginTop: 20 }}>
+        {paid ? <p className="sf-meta">Payment received.</p> : <PayDetails method={method} pay={pay} orderName={order.name} amount={order.total_price} payHref={method === "link" ? pay.payment_link : undefined} />}
       </div>
       <Link href={storeHref("/", pathname)} className="sf-cta" style={{ marginTop: 24 }}>
         Back to store

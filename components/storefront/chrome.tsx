@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import type { StoreBrand } from "@/lib/storefront/model";
 import { paymentLabel, whatsappHref } from "@/lib/storefront/model";
+import { emptyPay } from "@/lib/shop/payments";
 import { brandCopy, DEFAULT_DELIVERY, DEFAULT_PAYMENTS } from "@/lib/storefront/defaults";
 import { storeFetch, storeHref } from "@/lib/storefront/client";
 import { storeInitial, themeVars } from "@/lib/storefront/theme";
@@ -28,7 +29,8 @@ const emptyBrand: StoreBrand = {
   cta_url: "#products",
   city: null,
   email: null,
-  payments: ["transfer", "cash", "card"],
+  payments: ["transfer", "cash"],
+  pay: emptyPay,
 };
 
 export function StoreChrome({ children, brand }: { children: React.ReactNode; brand?: StoreBrand | null }) {
@@ -60,7 +62,7 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
             currency: json.shop.currency || "NGN",
             brand_color: json.shop.brand_color,
             logo_url: json.shop.logo_url,
-            phone: json.shop.phone || null,
+            phone: json.shop.phone || json.shop.whatsapp || shop.phone,
             tagline: json.shop.tagline || "",
             description: json.shop.description || "",
             banner_url: json.shop.banner_url || "",
@@ -71,6 +73,7 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
             city: json.shop.city || null,
             email: json.shop.email || null,
             payments: json.shop.payments || shop.payments,
+            pay: json.shop.pay || shop.pay,
           });
         }
         setError(json.error || "");
@@ -143,8 +146,8 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
           <Link href={href("/policies/legal-notice")}>Legal</Link>
         </nav>
       </footer>
-      <WhatsAppWidget phone={shop.phone} storeName={shop.name} />
       </div>
+      <WhatsAppWidget phone={shop.phone} storeName={shop.name} />
     </div>
   );
 }

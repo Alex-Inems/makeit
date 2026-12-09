@@ -196,7 +196,7 @@ export function fallbackStoreContent(shop: SeedShopInput): SeedStoreContent {
     newsletter_body: `New drops, restocks, and notes from ${name} in ${city}.`,
     about_html: `<p>${name} is a ${industry.toLowerCase()} house based in ${city}.</p><p>${owner} built this shop for customers who want considered pieces, clear prices, and delivery they can trust.</p><p>Write to ${shop.email} for wholesale, sizing, or custom requests.</p>`,
     contact_html: `<p>Email <strong>${shop.email}</strong></p><p>${city}</p><p>We reply on business days. Include your order number if you have one.</p>`,
-    faq_html: `<h3>How long is delivery?</h3><p>Most ${city} orders leave within 2–4 working days.</p><h3>What can I pay with?</h3><p>Card and transfer at checkout. Prices are in ${shop.currency}.</p><h3>Can I return an item?</h3><p>Unused items can be returned within 14 days.</p><h3>Do you wholesale?</h3><p>Yes — email ${shop.email}.</p>`,
+    faq_html: `<h3>How long is delivery?</h3><p>Most ${city} orders leave within 2–4 working days.</p><h3>What can I pay with?</h3><p>Bank transfer (OPay and other wallets), Paystack, a payment link, or pay on delivery. Prices are in ${shop.currency}.</p><h3>Can I return an item?</h3><p>Unused items can be returned within 14 days.</p><h3>Do you wholesale?</h3><p>Yes — email ${shop.email}.</p>`,
     policies: {
       privacy: `${name} collects account and order data only to fulfill purchases and support customers at ${shop.email}.`,
       refund: `Request a refund within 14 days of delivery for unused items. Contact ${shop.email}.`,

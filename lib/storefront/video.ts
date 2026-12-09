@@ -34,3 +34,25 @@ export function parseHomeVideo(value?: string | null): HomeVideo | null {
     return null;
   }
 }
+
+export function videoPlaybackSrc(video: HomeVideo, filePlayUrl: string) {
+  if (video.kind === "file") return filePlayUrl;
+  const url = new URL(video.src);
+  url.searchParams.set("autoplay", "1");
+  if (video.kind === "youtube") {
+    url.searchParams.set("modestbranding", "1");
+    url.searchParams.set("rel", "0");
+    url.searchParams.set("playsinline", "1");
+    url.searchParams.set("controls", "1");
+    url.searchParams.set("disablekb", "1");
+    url.searchParams.set("iv_load_policy", "3");
+    return url.toString();
+  }
+  url.searchParams.set("title", "0");
+  url.searchParams.set("byline", "0");
+  url.searchParams.set("portrait", "0");
+  url.searchParams.set("dnt", "1");
+  url.searchParams.set("download", "0");
+  url.searchParams.set("pip", "0");
+  return url.toString();
+}
