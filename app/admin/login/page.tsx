@@ -34,7 +34,7 @@ function LoginForm() {
       setError(json.error || "Could not log in");
       return;
     }
-    router.push(params.get("from") || "/admin");
+    router.push(params.get("from") || "/admin/setup");
     router.refresh();
   }
 

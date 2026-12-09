@@ -1,0 +1,60 @@
+import { requireAdmin, shopError } from "@/lib/shop/guard";
+import { parseOnboarding } from "@/lib/shop/onboarding";
+import { getShop } from "@/lib/shop/shop";
+import { sanitizeHex } from "@/lib/storefront/theme";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { storefrontPath } from "@/lib/shop/url";
+
+export async function GET() {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  try {
+    const shop = await getShop();
+    const db = supabaseAdmin();
+    const { data: settings } = await db.from("shop_settings").select("onboarding").eq("shop_id", shop.id).maybeSingle();
+    const { count } = await db.from("products").select("id", { count: "exact", head: true }).eq("shop_id", shop.id);
+    const onboarding = parseOnboarding(settings?.onboarding);
+    return Response.json({
+      shop: {
+        name: shop.name,
+        brand_color: shop.brand_color,
+        website: storefrontPath(shop),
+      },
+      productCount: count ?? 0,
+      onboarding,
+    });
+  } catch (error) {
+    return shopError(error as { message?: string });
+  }
+}
+
+export async function POST(request: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  try {
+    const shop = await getShop();
+    const body = (await request.json()) as { brand_color?: string; complete?: boolean; color_set?: boolean };
+    const db = supabaseAdmin();
+    const { data: existing } = await db.from("shop_settings").select("*").eq("shop_id", shop.id).maybeSingle();
+    const current = parseOnboarding(existing?.onboarding);
+    const next = {
+      started: true,
+      color_set: current.color_set || Boolean(body.brand_color) || Boolean(body.color_set),
+      complete: current.complete || Boolean(body.complete),
+    };
+    if (body.brand_color) {
+      const color = sanitizeHex(body.brand_color);
+      await db.from("shops").update({ brand_color: color, updated_at: new Date().toISOString() }).eq("id", shop.id);
+      next.color_set = true;
+    }
+    await db.from("shop_settings").upsert({
+      ...(existing ?? {}),
+      shop_id: shop.id,
+      onboarding: next,
+      updated_at: new Date().toISOString(),
+    });
+    return Response.json({ ok: true, onboarding: next });
+  } catch (error) {
+    return shopError(error as { message?: string });
+  }
+}

@@ -44,6 +44,11 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
     void fetch("/api/shop/bootstrap")
       .then((res) => readJson(res, {} as Record<string, unknown>))
       .then((json) => {
+        const onboarding = json.onboarding as { needed?: boolean } | undefined;
+        if (onboarding?.needed) {
+          location.assign("/admin/setup");
+          return;
+        }
         const shop = json.shop as { name?: string; myshopify_domain?: string; primary_domain?: string } | undefined;
         if (shop?.name) setShopName(shop.name);
         if (shop?.myshopify_domain || shop?.primary_domain) {

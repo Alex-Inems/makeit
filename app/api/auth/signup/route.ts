@@ -23,6 +23,7 @@ export async function POST(request: Request) {
     industry?: string;
     phone?: string;
     policies_consent?: boolean | string;
+    brand_color?: string;
   };
   const email = normalizeEmail(body.email || "");
   const password = String(body.password || "");
@@ -61,6 +62,7 @@ export async function POST(request: Request) {
       host: incomingHost(request.headers),
       phone,
       policiesConsent: true,
+      brand_color: body.brand_color,
     });
     const response = NextResponse.json(
       {

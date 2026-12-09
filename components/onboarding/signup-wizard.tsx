@@ -1,0 +1,257 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { ColorStep } from "@/components/onboarding/color-step";
+import { DoneStep } from "@/components/onboarding/done-step";
+import { OnboardBack, OnboardNext, OnboardShell } from "@/components/onboarding/shell";
+import { ProductStep } from "@/components/onboarding/product-step";
+import { readJson } from "@/lib/http/json";
+import { SELL_KINDS } from "@/lib/onboarding/palette";
+import { validPhone } from "@/lib/storefront/model";
+import { storefrontHost, storefrontPath } from "@/lib/shop/url";
+
+const TOTAL = 4;
+
+function handlePreview(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "store";
+}
+
+export function SignupWizard() {
+  const [step, setStep] = useState(1);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [you, setYou] = useState({ first_name: "", email: "", password: "" });
+  const [shop, setShop] = useState({ name: "", phone: "", industry: "Other", consent: false });
+  const [color, setColor] = useState("#0F766E");
+  const [website, setWebsite] = useState("");
+  const [done, setDone] = useState(false);
+  const handle = useMemo(() => handlePreview(shop.name), [shop.name]);
+
+  function nextFromYou() {
+    setError("");
+    if (!you.first_name.trim()) {
+      setError("Type your name.");
+      return;
+    }
+    if (!you.email.includes("@")) {
+      setError("Type an email, like you@email.com.");
+      return;
+    }
+    if (you.password.length < 8) {
+      setError("Password needs 8 or more characters.");
+      return;
+    }
+    setStep(2);
+  }
+
+  function nextFromShop() {
+    setError("");
+    if (!shop.name.trim()) {
+      setError("Give your shop a name.");
+      return;
+    }
+    if (!validPhone(shop.phone)) {
+      setError("Type a WhatsApp number, like 0803 000 0000.");
+      return;
+    }
+    if (!shop.consent) {
+      setError("Tick the box so we can make your shop.");
+      return;
+    }
+    setStep(3);
+  }
+
+  async function createStore() {
+    setBusy(true);
+    setError("");
+    const res = await fetch("/api/auth/signup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        first_name: you.first_name.trim(),
+        email: you.email.trim(),
+        password: you.password,
+        name: shop.name.trim(),
+        phone: shop.phone.trim(),
+        industry: shop.industry,
+        currency: "NGN",
+        country_code: "NG",
+        policies_consent: true,
+        brand_color: color,
+      }),
+    });
+    const json = await readJson<{ error?: string; shop?: { domain?: string; handle?: string } }>(res, { error: "Could not create shop" });
+    setBusy(false);
+    if (!res.ok) {
+      setError(json.error || "Could not create shop");
+      if (json.error?.toLowerCase().includes("email")) setStep(1);
+      return;
+    }
+    setWebsite(storefrontPath(json.shop?.handle || handle));
+    setStep(4);
+  }
+
+  if (done) {
+    return <DoneStep storeName={shop.name} website={website || "/store"} />;
+  }
+
+  if (step === 1) {
+    return (
+      <OnboardShell
+        step={1}
+        total={TOTAL}
+        title="Hi. Let’s make your shop."
+        hint="Just your name, email, and a password."
+        error={error}
+        onSubmit={nextFromYou}
+        actions={
+          <>
+            <OnboardNext>Continue</OnboardNext>
+            <p className="onboard-login">
+              Already have a shop?{" "}
+              <Link href="/admin/login">Log in</Link>
+            </p>
+          </>
+        }
+      >
+        <div className="onboard-fields">
+          <label className="onboard-label">
+            Your name
+            <input
+              className="onboard-input"
+              value={you.first_name}
+              onChange={(event) => setYou((current) => ({ ...current, first_name: event.target.value }))}
+              autoComplete="given-name"
+              placeholder="Ada"
+              autoFocus
+            />
+          </label>
+          <label className="onboard-label">
+            Email
+            <input
+              className="onboard-input"
+              type="email"
+              value={you.email}
+              onChange={(event) => setYou((current) => ({ ...current, email: event.target.value }))}
+              autoComplete="email"
+              placeholder="you@email.com"
+            />
+          </label>
+          <label className="onboard-label">
+            Password
+            <input
+              className="onboard-input"
+              type="password"
+              value={you.password}
+              onChange={(event) => setYou((current) => ({ ...current, password: event.target.value }))}
+              autoComplete="new-password"
+              placeholder="8 or more characters"
+            />
+          </label>
+        </div>
+      </OnboardShell>
+    );
+  }
+
+  if (step === 2) {
+    return (
+      <OnboardShell
+        step={2}
+        total={TOTAL}
+        title="What’s your shop called?"
+        hint="Pick a name people can say out loud."
+        error={error}
+        onSubmit={nextFromShop}
+        actions={
+          <>
+            <OnboardNext>Continue</OnboardNext>
+            <OnboardBack onClick={() => setStep(1)} />
+          </>
+        }
+      >
+        <div className="onboard-fields">
+          <label className="onboard-label">
+            Shop name
+            <input
+              className="onboard-input"
+              value={shop.name}
+              onChange={(event) => setShop((current) => ({ ...current, name: event.target.value }))}
+              placeholder="Ada’s Kitchen"
+              autoFocus
+            />
+          </label>
+          {shop.name.trim() ? <p className="onboard-url">Your link: {storefrontHost(handle)}</p> : null}
+          <p className="onboard-label">What do you sell?</p>
+          <div className="onboard-chips">
+            {SELL_KINDS.map((kind) => (
+              <button
+                key={kind.id}
+                type="button"
+                className={`onboard-chip${shop.industry === kind.id ? " is-on" : ""}`}
+                onClick={() => setShop((current) => ({ ...current, industry: kind.id }))}
+              >
+                <span aria-hidden="true">{kind.emoji} </span>
+                {kind.label}
+              </button>
+            ))}
+          </div>
+          <label className="onboard-label">
+            WhatsApp number
+            <input
+              className="onboard-input"
+              type="tel"
+              inputMode="tel"
+              value={shop.phone}
+              onChange={(event) => setShop((current) => ({ ...current, phone: event.target.value }))}
+              placeholder="0803 000 0000"
+              autoComplete="tel"
+            />
+          </label>
+          <p className="onboard-note">A green chat button on your shop will open this number.</p>
+          <label className="onboard-check">
+            <input
+              type="checkbox"
+              checked={shop.consent}
+              onChange={(event) => setShop((current) => ({ ...current, consent: event.target.checked }))}
+            />
+            <span>I understand MAKEIT only hosts my shop. I am the seller.</span>
+          </label>
+        </div>
+      </OnboardShell>
+    );
+  }
+
+  if (step === 3) {
+    return (
+      <OnboardShell
+        step={3}
+        total={TOTAL}
+        title="Pick your shop color"
+        hint="Tap a color. The little phone shows how your shop will look."
+        error={error}
+        onSubmit={() => void createStore()}
+        actions={
+          <>
+            <OnboardNext busy={busy}>Looks good</OnboardNext>
+            <OnboardBack onClick={() => setStep(2)} />
+          </>
+        }
+      >
+        <ColorStep color={color} storeName={shop.name} onChange={setColor} />
+      </OnboardShell>
+    );
+  }
+
+  return (
+    <OnboardShell
+      step={4}
+      total={TOTAL}
+      title="Add one thing to sell"
+      hint="A name, a price, and a photo if you have one."
+      actions={null}
+    >
+      <ProductStep busy={busy} error={error} onBusy={setBusy} onError={setError} onDone={() => setDone(true)} />
+    </OnboardShell>
+  );
+}

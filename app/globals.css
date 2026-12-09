@@ -279,6 +279,348 @@ select {
   -webkit-overflow-scrolling: touch;
 }
 
+.onboard {
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px 40px;
+  background:
+    radial-gradient(1200px 480px at 10% -10%, rgba(176, 137, 86, 0.18), transparent 60%),
+    radial-gradient(900px 420px at 110% 10%, rgba(15, 118, 110, 0.12), transparent 55%),
+    var(--cream);
+  color: var(--ink);
+}
+
+.admin-app .onboard {
+  min-height: calc(100svh - 3.5rem);
+  background: transparent;
+  padding: 20px 16px 32px;
+}
+
+.onboard-card {
+  width: min(100%, 440px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  padding: 28px 22px 24px;
+  box-shadow: 0 24px 60px rgba(22, 20, 18, 0.08);
+}
+
+.onboard-mark {
+  display: flex;
+  justify-content: center;
+}
+
+.onboard-step {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.onboard-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+.onboard-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #ddd6cb;
+}
+
+.onboard-dots span.is-on {
+  width: 22px;
+  background: var(--ink);
+}
+
+.onboard-title {
+  margin: 18px 0 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(28px, 6vw, 36px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-align: center;
+}
+
+.onboard-hint {
+  margin: 10px auto 0;
+  max-width: 34ch;
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.onboard-fields {
+  display: grid;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.onboard-label {
+  display: grid;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.onboard-input {
+  width: 100%;
+  height: 52px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  padding: 0 16px;
+  font-size: 17px;
+}
+
+.onboard-input:focus {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.onboard-url,
+.onboard-note,
+.onboard-color-name {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.onboard-chips {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.onboard-chip {
+  min-height: 52px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.onboard-chip.is-on {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.onboard-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.onboard-check input {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  flex: none;
+  accent-color: var(--ink);
+}
+
+.onboard-error {
+  margin: 14px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--danger);
+  text-align: center;
+}
+
+.onboard-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.onboard-next,
+a.onboard-next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  width: 100%;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fffdf8;
+  font-size: 17px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.onboard-next:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.onboard-back,
+a.onboard-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.onboard-login {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.onboard-login a {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.onboard-phone {
+  width: min(100%, 220px);
+  margin: 20px auto 16px;
+  overflow: hidden;
+  border: 3px solid #161412;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 18px 40px rgba(22, 20, 18, 0.12);
+}
+
+.onboard-phone-bar {
+  height: 22px;
+  background: #161412;
+}
+
+.onboard-phone-hero {
+  padding: 18px 16px 16px;
+  background: var(--primary, #0f766e);
+  color: var(--on-primary, #fff);
+}
+
+.onboard-phone-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.onboard-phone-tag {
+  margin: 4px 0 0;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.onboard-phone-cta {
+  display: inline-flex;
+  margin-top: 12px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--cta-bg, #fff);
+  color: var(--cta-fg, #0f766e);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.onboard-phone-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.onboard-phone-swatch {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--primary, #0f766e) 22%, #fff);
+}
+
+.onboard-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.onboard-swatch {
+  aspect-ratio: 1;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(22, 20, 18, 0.12);
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.onboard-swatch.is-on {
+  border-color: var(--ink);
+  transform: scale(1.06);
+}
+
+.onboard-color-name {
+  margin-top: 10px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.onboard-photo {
+  display: grid;
+  place-items: center;
+  min-height: 140px;
+  overflow: hidden;
+  border: 2px dashed var(--line);
+  border-radius: 20px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.onboard-photo img {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+}
+
+.onboard-sr,
+.onboard-sr-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.onboard-done .onboard-title {
+  margin-top: 10px;
+}
+
 @media (min-width: 768px) {
   .p-btn {
     height: 32px;

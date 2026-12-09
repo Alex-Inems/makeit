@@ -3,6 +3,7 @@ import { getAccount } from "@/lib/auth/account";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
 import { getShop, isMissingRelation } from "@/lib/shop/shop";
 import { formatMoney } from "@/lib/shop/money";
+import { needsOnboarding } from "@/lib/shop/onboarding";
 
 export async function GET() {
   const denied = await requireAdmin();
@@ -11,12 +12,13 @@ export async function GET() {
   try {
     const shop = await getShop();
     const db = supabaseAdmin();
-    const [orders, products, customers, checkouts, unfulfilled] = await Promise.all([
+    const [orders, products, customers, checkouts, unfulfilled, settings] = await Promise.all([
       db.from("orders").select("id, name, email, total_price, financial_status, fulfillment_status, created_at").eq("shop_id", shop.id).order("created_at", { ascending: false }).limit(8),
       db.from("products").select("id", { count: "exact", head: true }).eq("shop_id", shop.id),
       db.from("customers").select("id", { count: "exact", head: true }).eq("shop_id", shop.id),
       db.from("checkouts").select("id", { count: "exact", head: true }).eq("shop_id", shop.id).eq("status", "open"),
       db.from("orders").select("id, total_price").eq("shop_id", shop.id).eq("status", "open").eq("fulfillment_status", "unfulfilled"),
+      db.from("shop_settings").select("onboarding").eq("shop_id", shop.id).maybeSingle(),
     ]);
     const err = orders.error || products.error || customers.error;
     if (err && isMissingRelation(err)) {
@@ -36,6 +38,7 @@ export async function GET() {
         fulfillLabel: formatMoney(fulfillTotal, shop.currency),
       },
       recentOrders: orders.data ?? [],
+      onboarding: { needed: needsOnboarding(settings.data?.onboarding) },
     });
   } catch (error) {
     return shopError(error as { message?: string });

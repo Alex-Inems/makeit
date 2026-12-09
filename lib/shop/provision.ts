@@ -4,6 +4,7 @@ import { provisionShopThemes } from "@/lib/themes/install";
 import { defaultStorePolicies } from "./policies";
 import { storeHostname } from "./url";
 import { handleize } from "./handle";
+import { sanitizeHex } from "@/lib/storefront/theme";
 
 export async function provisionShop(input: {
   name: string;
@@ -19,6 +20,7 @@ export async function provisionShop(input: {
   tagline?: string | null;
   description?: string | null;
   policiesConsent?: boolean;
+  brand_color?: string | null;
 }) {
   const db = supabaseAdmin();
   const handle = handleize(input.name);
@@ -45,7 +47,7 @@ export async function provisionShop(input: {
       timezone: "Africa/Lagos",
       iana_timezone: "Africa/Lagos",
       plan: "trial",
-      brand_color: "#0F766E",
+      brand_color: sanitizeHex(input.brand_color),
       phone,
     })
     .select("*")
@@ -83,6 +85,7 @@ export async function provisionShop(input: {
       policies_consented_at: input.policiesConsent ? new Date().toISOString() : null,
     },
     notifications: { inbox: [] },
+    onboarding: { started: true, complete: false, color_set: Boolean(input.brand_color) },
     brand: {
       industry: input.industry || "",
       tagline: input.tagline || "",

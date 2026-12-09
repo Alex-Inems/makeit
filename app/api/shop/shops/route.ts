@@ -60,6 +60,7 @@ export async function POST(request: Request) {
       host: incomingHost(request.headers),
       phone,
       policiesConsent: true,
+      brand_color: body.brand_color,
     });
     const res = NextResponse.json({ shop }, { status: 201 });
     res.cookies.set(SHOP_COOKIE, shop.id, shopCookie());
