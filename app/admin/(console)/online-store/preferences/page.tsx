@@ -11,7 +11,7 @@ export default function PreferencesPage() {
       build={(form) => ({
         shop: {
           password_enabled: form.get("password_enabled") === "on",
-          brand_color: String(form.get("brand_color") || "#b08956"),
+          brand_color: String(form.get("brand_color") || "#E87B45"),
         },
       })}
     >
@@ -28,7 +28,7 @@ function PrefsFields() {
         Enable password page
       </label>
       <Field label="Brand color">
-        <input name="brand_color" type="color" defaultValue="#b08956" className="h-9 w-16" />
+        <input name="brand_color" type="color" defaultValue="#E87B45" className="h-9 w-16" />
       </Field>
     </>
   );

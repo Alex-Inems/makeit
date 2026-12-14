@@ -64,7 +64,7 @@ export async function GET(request: Request) {
     const err = error as { message?: string };
     if (isMissingRelation(err) || err.message?.includes("schema cache") || err.message?.includes("No shop") || err.message?.includes("Store not found")) {
       return Response.json({
-        shop: { name: "MAKEIT", brand_color: "#0F766E" },
+        shop: { name: "MAKEIT", brand_color: "#E87B45" },
         products: [],
         collections: [],
         pages: [],

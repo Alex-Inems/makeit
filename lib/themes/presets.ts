@@ -73,7 +73,7 @@ export const THEME_PRESETS: ThemePreset[] = [
     rounded: false,
     dense: false,
     defaults: {
-      colors: { background: "#fffdf8", text: "#161412", accent: "#b08956", muted: "#6a6a6a", surface: "#f3f3ee" },
+      colors: { background: "#f5f6f8", text: "#111827", accent: "#e87b45", muted: "#6b7280", surface: "#ffffff" },
       announcement: { enabled: true, text: "" },
       logo: { url: "" },
       footer: { tagline: "" },

@@ -4,7 +4,7 @@ import type { StoreBrand } from "./model";
 export const emptyStoreBrand: StoreBrand = {
   name: "Store",
   currency: "NGN",
-  brand_color: "#0F766E",
+  brand_color: "#E87B45",
   logo_url: null,
   phone: null,
   tagline: "",

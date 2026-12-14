@@ -13,7 +13,7 @@ export function SetupWizard() {
   const [ready, setReady] = useState(false);
   const [name, setName] = useState("My shop");
   const [website, setWebsite] = useState("/store");
-  const [color, setColor] = useState("#0F766E");
+  const [color, setColor] = useState("#E87B45");
   const [look, setLook] = useState({ tagline: "", logo: null as File | null, hero: null as File | null, logoPreview: "", heroPreview: "" });
   const [needLook, setNeedLook] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -32,7 +32,7 @@ export function SetupWizard() {
         }
         setName(shop?.name || "My shop");
         setWebsite(shop?.website || "/store");
-        setColor(shop?.brand_color || "#0F766E");
+        setColor(shop?.brand_color || "#E87B45");
         setNeedLook(!state.look_set);
         setReady(true);
       })

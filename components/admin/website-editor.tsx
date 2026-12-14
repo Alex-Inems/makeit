@@ -15,7 +15,7 @@ export function WebsiteEditor() {
   const [tagline, setTagline] = useState("");
   const [description, setDescription] = useState("");
   const [cta, setCta] = useState("Shop products");
-  const [color, setColor] = useState("#0F766E");
+  const [color, setColor] = useState("#E87B45");
   const [video, setVideo] = useState("");
   const [poster, setPoster] = useState("");
   const [name, setName] = useState("");
@@ -32,7 +32,7 @@ export function WebsiteEditor() {
         setShop(nextShop);
         setName(String(nextShop.name || ""));
         setLogo(String(nextShop.logo_url || ""));
-        setColor(String(nextShop.brand_color || "#0F766E"));
+        setColor(String(nextShop.brand_color || "#E87B45"));
         setTagline(brand.tagline || brand.slogan || "");
         setDescription(brand.description || "");
         setBanner(brand.banner_url || "");

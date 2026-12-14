@@ -13,7 +13,7 @@ export default function Page() {
       subtitle="These details appear on your customer storefront."
       build={(form, current) => ({
         shop: {
-          brand_color: String(form.get("brand_color") || "#0F766E"),
+          brand_color: String(form.get("brand_color") || "#E87B45"),
           logo_url: String(form.get("logo_url") || ""),
           phone: String(form.get("phone") || ""),
         },
@@ -56,7 +56,7 @@ function BrandFields({
   return (
     <>
       <Field label="Primary color">
-        <input name="brand_color" defaultValue={shopValue(current.shop, "brand_color") || "#0F766E"} className={inputClass} />
+        <input name="brand_color" defaultValue={shopValue(current.shop, "brand_color") || "#E87B45"} className={inputClass} />
       </Field>
       <ImageUpload label="Logo" hint="Tap to add logo" value={logo} kind="logo" name="logo_url" onUrl={setLogo} />
       <ImageUpload

@@ -78,17 +78,17 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-svh bg-background">
-      <header className="sticky top-0 z-40 flex min-h-14 items-center gap-2 bg-topbar px-2 pt-[env(safe-area-inset-top,0px)] text-white sm:gap-3 sm:px-3">
+      <header className="sticky top-0 z-40 flex min-h-14 items-center gap-2 border-b border-line bg-topbar px-2 pt-[env(safe-area-inset-top,0px)] text-ink sm:gap-3 sm:px-3">
         <Link href="/admin" className="flex shrink-0 items-center gap-2 pr-1" aria-label="Home">
           <MakeitMark />
         </Link>
         <div className="relative min-w-0 flex-1 md:mx-auto md:max-w-[560px]">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-white/45" />
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search"
-            className="h-11 w-full rounded-lg bg-[#303030] pr-3 pl-9 text-[16px] text-white outline-none placeholder:text-white/45 focus:bg-[#3d3d3d] md:h-8 md:text-[13px]"
+            className="h-11 w-full rounded-full border border-line bg-[#f5f6f8] pr-3 pl-9 text-[16px] text-ink outline-none placeholder:text-muted focus:border-accent focus:bg-white md:h-9 md:text-[13px]"
           />
           {results ? (
             <div className="absolute mt-1.5 max-h-[70vh] w-full overflow-y-auto rounded-xl bg-white p-2 text-ink shadow-[0_8px_16px_-4px_rgba(26,26,26,.22)]">
@@ -105,21 +105,21 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           ) : null}
         </div>
         <InboxBell />
-        <Link href={websiteHref} className="hidden min-h-11 items-center rounded-lg px-2 py-1 text-[12px] text-white/70 hover:bg-white/8 hover:text-white md:inline-flex">
+        <Link href={websiteHref} className="hidden min-h-11 items-center rounded-lg px-2 py-1 text-[12px] text-muted hover:bg-[#f5f6f8] hover:text-ink md:inline-flex">
           See shop
         </Link>
         <div className="relative">
           <button
             type="button"
-            className="flex min-h-11 items-center gap-2 rounded-lg px-1 py-1 text-left hover:bg-white/8 sm:px-2"
+            className="flex min-h-11 items-center gap-2 rounded-lg px-1 py-1 text-left hover:bg-[#f5f6f8] sm:px-2"
             aria-label="Account"
             onClick={() => setSwitcher((value) => !value)}
           >
             <span className="hidden sm:block">
               <span className="block max-w-[140px] truncate text-[13px] font-medium">{shopName}</span>
-              <span className="block max-w-[140px] truncate text-[11px] text-white/50">{shopDomain}</span>
+              <span className="block max-w-[140px] truncate text-[11px] text-muted">{shopDomain}</span>
             </span>
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold text-[11px] font-semibold text-[#fffdf8]">{initials}</span>
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-semibold text-white">{initials}</span>
           </button>
           {switcher ? <StoreMenu shops={shops} websiteHref={websiteHref} onClose={() => setSwitcher(false)} /> : null}
         </div>
@@ -263,7 +263,7 @@ function InboxBell() {
     <div className="relative">
       <button
         type="button"
-        className="relative grid h-11 w-11 place-items-center rounded-lg hover:bg-white/8"
+        className="relative grid h-11 w-11 place-items-center rounded-lg text-ink hover:bg-[#f5f6f8]"
         aria-label={unread ? `${unread} unread notifications` : "Notifications"}
         aria-expanded={open}
         onClick={() => {
@@ -273,7 +273,7 @@ function InboxBell() {
       >
         <BellIcon />
         {unread > 0 ? (
-          <span className="absolute top-1.5 right-1.5 min-w-4 rounded-full bg-gold px-1 text-center text-[10px] font-bold text-[#fffdf8]">
+          <span className="absolute top-1.5 right-1.5 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] font-bold text-white">
             {unread > 9 ? "9+" : unread}
           </span>
         ) : null}

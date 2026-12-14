@@ -20,7 +20,7 @@ export function StoreWizard() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [shop, setShop] = useState({ name: "", phone: "", industry: "Other", consent: false });
-  const [color, setColor] = useState("#0F766E");
+  const [color, setColor] = useState("#E87B45");
   const [look, setLook] = useState({ tagline: "", logo: null as File | null, hero: null as File | null, logoPreview: "", heroPreview: "" });
   const [website, setWebsite] = useState("/store");
   const [done, setDone] = useState(false);

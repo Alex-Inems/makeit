@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-export const DEFAULT_PRIMARY = "#0F766E";
+export const DEFAULT_PRIMARY = "#E87B45";
 
 type Rgb = { r: number; g: number; b: number };
 
@@ -103,7 +103,7 @@ export function themeVars(primary?: string | null): CSSProperties {
     "--cta-bg": ctaBg,
     "--cta-fg": ctaFg === ctaBg ? (ctaBg === "#FFFFFF" ? "#111827" : "#FFFFFF") : ctaFg,
     "--link": link === "#FFFFFF" ? "#111827" : link,
-    "--bg": "#FFFFFF",
+    "--bg": "#F5F6F8",
     "--surface": "#FFFFFF",
     "--border": "#E5E7EB",
     "--border-strong": "#D1D5DB",

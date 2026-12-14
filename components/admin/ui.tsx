@@ -85,7 +85,7 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
     success: "bg-[#f3e6d2] text-[#6a4f2a]",
     warning: "bg-[#ffef9d] text-[#4f4700]",
     critical: "bg-[#fedad9] text-[#8e0b21]",
-    info: "bg-[#efe8de] text-[#6a4f2a]",
+    info: "bg-[#fff1e8] text-[#9a4b1f]",
   }[tone];
   return <span className={`p-badge ${cls}`}>{children}</span>;
 }

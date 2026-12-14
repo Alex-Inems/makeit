@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { discountPercent, formatMoney } from "@/lib/shop/money";
 import { primaryVariant, productPurchasable, sortedMedia, type StoreProduct } from "@/lib/storefront/model";
 import { storeFetch, storeHref } from "@/lib/storefront/client";
@@ -24,6 +24,8 @@ export function ProductCard({
   const pathname = usePathname();
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
+  const [liked, setLiked] = useState(false);
+  const [likeCount, setLikeCount] = useState(0);
   const variant = primaryVariant(product);
   const price = variant?.price ?? 0;
   const compare = variant?.compare_at_price ?? null;
@@ -33,6 +35,36 @@ export function ProductCard({
   const off = onSale ? discountPercent(price, compare) : 0;
   const inStock = productPurchasable(product);
   const alt = media?.alt || product.title;
+
+  useEffect(() => {
+    if (!product.id) return;
+    void storeFetch(`/api/shop/engagement?product_id=${product.id}`, undefined, pathname)
+      .then((res) => res.json())
+      .then((json) => {
+        setLiked(Boolean(json.liked));
+        setLikeCount(Number(json.like_count || 0));
+      })
+      .catch(() => undefined);
+  }, [pathname, product.id]);
+
+  async function like(event: MouseEvent<HTMLButtonElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!product.id || liked) return;
+    const res = await storeFetch(
+      "/api/shop/engagement",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "like", product_id: product.id }),
+      },
+      pathname,
+    );
+    const json = await res.json();
+    if (!res.ok) return;
+    setLiked(Boolean(json.liked));
+    setLikeCount(Number(json.like_count || 0));
+  }
 
   async function add(event: MouseEvent<HTMLButtonElement>) {
     event.preventDefault();
@@ -64,6 +96,16 @@ export function ProductCard({
         <div className="sf-card-media">
           {onSale ? <span className="sf-badge">{off ? `-${off}%` : "Sale"}</span> : null}
           {!inStock ? <span className="sf-badge sf-badge-muted">Out of stock</span> : null}
+          <button
+            type="button"
+            className={`sf-card-heart${liked ? " is-on" : ""}`}
+            aria-label={liked ? "Liked" : "Like"}
+            aria-pressed={liked}
+            disabled={liked}
+            onClick={(event) => void like(event)}
+          >
+            {liked ? "❤️" : "🤍"}
+          </button>
           <ProductImage src={media?.src} alt={alt} lazy={!eager} priority={eager} />
         </div>
         <p className="sf-card-name">{product.title}</p>
@@ -71,6 +113,7 @@ export function ProductCard({
           {formatMoney(price, currency)}
           {onSale ? <span className="sf-compare">{formatMoney(compare as number, currency)}</span> : null}
         </p>
+        {likeCount > 0 ? <p className="sf-card-likes">❤️ {likeCount}</p> : null}
       </Link>
       {inStock && variant?.id ? (
         <button type="button" className="sf-card-add" onClick={(event) => void add(event)} disabled={adding}>
