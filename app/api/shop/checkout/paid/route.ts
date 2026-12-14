@@ -55,6 +55,17 @@ export async function POST(request: Request) {
     const { markOrderPaid } = await import("@/lib/shop/digital");
     await markOrderPaid(shop.id, orderId, `Payment: paystack ${verified.reference}`);
     await db.from("transactions").update({ gateway: "paystack" }).eq("order_id", orderId);
+    try {
+      const { creditShopBalanceFromOrder } = await import("@/lib/shop/balance");
+      await creditShopBalanceFromOrder({
+        shopId: shop.id,
+        orderId,
+        grossKobo: Number(order.total_price || 0),
+        paystackReference: verified.reference,
+      });
+    } catch (error) {
+      console.error("[balance] credit after checkout paid", error);
+    }
     return Response.json({ ok: true });
   } catch (error) {
     return shopError(error as { message?: string });

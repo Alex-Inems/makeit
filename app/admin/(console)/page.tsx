@@ -37,9 +37,12 @@ type VisitStats = {
   visitsUnavailable?: boolean;
 };
 
+type BalanceSnap = { pending: number; available: number; unavailable?: boolean };
+
 export default function AdminHome() {
   const [data, setData] = useState<Bootstrap | null>(null);
   const [visits, setVisits] = useState<VisitStats | null>(null);
+  const [balance, setBalance] = useState<BalanceSnap | null>(null);
 
   useEffect(() => {
     void fetch("/api/shop/bootstrap")
@@ -48,6 +51,18 @@ export default function AdminHome() {
     void fetch("/api/shop/analytics")
       .then((res) => res.json())
       .then((json) => setVisits(json.stats || null))
+      .catch(() => undefined);
+    void fetch("/api/shop/balance")
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.balance) {
+          setBalance({
+            pending: Number(json.balance.pending || 0),
+            available: Number(json.balance.available || 0),
+            unavailable: Boolean(json.balance.unavailable),
+          });
+        }
+      })
       .catch(() => undefined);
   }, []);
 
@@ -95,6 +110,22 @@ export default function AdminHome() {
           <p className="dash-metric-label">Sold</p>
           <p className="dash-metric-value">{stats?.salesLabel ?? "₦0"}</p>
         </Card>
+        <Link href="/admin/balance" className="dash-metric-link">
+          <Card className="dash-metric">
+            <p className="dash-metric-label">Pending</p>
+            <p className="dash-metric-value">
+              {balance?.unavailable ? "—" : formatMoney(balance?.pending ?? 0)}
+            </p>
+          </Card>
+        </Link>
+        <Link href="/admin/balance" className="dash-metric-link">
+          <Card className="dash-metric">
+            <p className="dash-metric-label">Available</p>
+            <p className="dash-metric-value">
+              {balance?.unavailable ? "—" : formatMoney(balance?.available ?? 0)}
+            </p>
+          </Card>
+        </Link>
         <Link href="/admin/orders" className="dash-metric-link">
           <Card className="dash-metric">
             <p className="dash-metric-label">To pack</p>
@@ -128,6 +159,10 @@ export default function AdminHome() {
       </div>
 
       <div className="dash-actions">
+        <Link href="/admin/balance" className="dash-action">
+          <strong>Balance</strong>
+          <span>Pending 24h for payment issues, then available.</span>
+        </Link>
         <Link href="/admin/orders" className="dash-action">
           <strong>Orders</strong>
           <span>{toPack ? `${toPack} waiting to pack` : "Tap here when people buy."}</span>

@@ -22,6 +22,7 @@ export const bottomNav: NavItem[] = [
 export const settingsNav: NavChild[] = [
   { href: "/admin/settings/general", label: "Shop", hint: "Name, phone, and address" },
   { href: "/admin/settings/payments", label: "Get paid", hint: "Pay on delivery, transfer, or Paystack" },
+  { href: "/admin/balance", label: "Balance", hint: "Pending and available from online sales" },
   { href: "/admin/settings/customer-accounts", label: "Customer accounts", hint: "Let shoppers create accounts" },
   { href: "/admin/settings/shipping", label: "Delivery", hint: "How you send orders" },
   { href: "/admin/settings/domains", label: "Shop link", hint: "Your website address" },

@@ -55,6 +55,17 @@ export async function fulfillPaystackReference(
   if (!order) return { ok: false, error: "Order not found for this payment", status: 404 };
 
   if (String(order.financial_status || "").toLowerCase() === "paid") {
+    try {
+      const { creditShopBalanceFromOrder } = await import("@/lib/shop/balance");
+      await creditShopBalanceFromOrder({
+        shopId: order.shop_id,
+        orderId: order.id,
+        grossKobo: Number(order.total_price || 0),
+        paystackReference: verified.reference,
+      });
+    } catch (error) {
+      console.error("[balance] credit on already-paid", error);
+    }
     return {
       ok: true,
       already_paid: true,
@@ -79,6 +90,18 @@ export async function fulfillPaystackReference(
   const { markOrderPaid } = await import("@/lib/shop/digital");
   await markOrderPaid(order.shop_id, order.id, `Payment: paystack ${verified.reference}`);
   await db.from("transactions").update({ gateway: "paystack" }).eq("order_id", order.id);
+
+  try {
+    const { creditShopBalanceFromOrder } = await import("@/lib/shop/balance");
+    await creditShopBalanceFromOrder({
+      shopId: order.shop_id,
+      orderId: order.id,
+      grossKobo: Number(order.total_price || 0),
+      paystackReference: verified.reference,
+    });
+  } catch (error) {
+    console.error("[balance] credit after paystack fulfill", error);
+  }
 
   return {
     ok: true,
