@@ -16,8 +16,8 @@ export function storeHref(href: string, _pathname?: string) {
   return href.startsWith("/") ? href : `/${href}`;
 }
 
-export function storeApiUrl(input: string, pathname?: string) {
-  const slug = currentStoreSlug(pathname);
+export function storeApiUrl(input: string, pathname?: string, storeSlug?: string | null) {
+  const slug = (storeSlug || "").trim().toLowerCase() || currentStoreSlug(pathname);
   if (input.startsWith("http://") || input.startsWith("https://")) return input;
   const url = new URL(input, "http://makeit.local");
   if (slug) url.searchParams.set("store", slug);
@@ -28,9 +28,13 @@ export function storeApiUrl(input: string, pathname?: string) {
   return `${url.pathname}${url.search}`;
 }
 
-export function storeFetch(input: string, init?: RequestInit, pathname?: string) {
-  const slug = currentStoreSlug(pathname);
+export function storeFetch(input: string, init?: RequestInit, pathname?: string, storeSlug?: string | null) {
+  const slug = (storeSlug || "").trim().toLowerCase() || currentStoreSlug(pathname);
   const headers = new Headers(init?.headers);
   if (slug) headers.set("x-makeit-store", slug);
-  return fetch(storeApiUrl(input, pathname), { ...init, headers });
+  return fetch(storeApiUrl(input, pathname, slug), {
+    credentials: "same-origin",
+    ...init,
+    headers,
+  });
 }

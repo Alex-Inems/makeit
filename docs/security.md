@@ -25,3 +25,7 @@ Merchants add a host in **Settings → Shop link**. The API saves it and registe
 ## Health
 
 `GET /api/health` returns booleans only (`ok`, `commerce`, `pipeline`, `auth`, `domains`). It does not list missing secret names.
+
+## Storefront visit analytics
+
+`shop_visits` stores shop id, path, optional customer id, and an opaque guest cookie — not IPs or device fingerprints for ads. Admin analytics summarizes traffic (totals, trend, top pages) and paginates visitor lists so thousands of rows never dump into the UI. This is ordinary first-party shop analytics; merchants in GDPR-style regions should still mention cookies/analytics in their store privacy policy.

@@ -29,8 +29,10 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
   const href = (path: string) => storeHref(path, pathname);
   const shop = live ?? brand ?? emptyStoreBrand;
 
+  const storeHandle = shop.handle || null;
+
   useEffect(() => {
-    void storeFetch("/api/shop/catalog", undefined, pathname)
+    void storeFetch("/api/shop/catalog", undefined, pathname, storeHandle)
       .then(async (res) => {
         if (!res.ok) throw new Error("offline");
         return res.json();
@@ -41,6 +43,7 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
             const base = current ?? emptyStoreBrand;
             return {
               name: json.shop.name || base.name,
+              handle: json.shop.handle || base.handle || storeHandle,
               currency: json.shop.currency || "NGN",
               brand_color: json.shop.brand_color,
               logo_url: json.shop.logo_url,
@@ -63,7 +66,7 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
         setError(json.error || "");
       })
       .catch(() => setError("Could not load this store. Check your connection and try again."));
-    void storeFetch("/api/shop/cart", undefined, pathname)
+    void storeFetch("/api/shop/cart", undefined, pathname, storeHandle)
       .then((res) => res.json())
       .then((json) => setCount((json.lines ?? []).reduce((sum: number, line: { quantity: number }) => sum + line.quantity, 0)))
       .catch(() => undefined);
@@ -75,6 +78,7 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
         body: JSON.stringify({ path: pathname || "/" }),
       },
       pathname,
+      storeHandle,
     ).catch(() => undefined);
     function onCart(event: Event) {
       const next = (event as CustomEvent<{ count?: number }>).detail?.count;
@@ -82,7 +86,7 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
     }
     window.addEventListener("makeit:cart", onCart);
     return () => window.removeEventListener("makeit:cart", onCart);
-  }, [pathname]);
+  }, [pathname, storeHandle]);
 
   const whatsapp = whatsappHref(shop.phone);
   const copy = brandCopy(shop);

@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import type { Shop } from "@/lib/shop/shop";
 import { parsePayments, publicPay } from "@/lib/shop/payments";
+import { shopSlug } from "@/lib/shop/url";
 import { phoneFromText, validPhone } from "./model";
 import type { StoreBrand } from "./model";
 
@@ -28,6 +29,7 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
   const phone = shop.phone || brand.whatsapp || brand.phone || "";
   return {
     name: shop.name,
+    handle: shopSlug(shop) || null,
     currency: shop.currency || "NGN",
     brand_color: shop.brand_color,
     logo_url: shop.logo_url,

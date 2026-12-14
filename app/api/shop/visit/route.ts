@@ -3,17 +3,18 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { publicShopError, shopError } from "@/lib/shop/guard";
 import { peekStorefrontShop, isMissingRelation } from "@/lib/shop/shop";
 import { guestCookieOptions, resolveStoreVisitor } from "@/lib/shop/guest";
+import { normalizeVisitPath } from "@/lib/shop/visit-path";
 
 export async function POST(request: Request) {
   try {
     const shop = await peekStorefrontShop(request);
     if (!shop) return Response.json({ error: "Store not found" }, { status: 404 });
     const body = (await request.json().catch(() => ({}))) as { path?: string };
-    const path = String(body.path || "/").slice(0, 240) || "/";
+    const path = normalizeVisitPath(body.path);
     const visitor = await resolveStoreVisitor(shop.id);
     const db = supabaseAdmin();
     const since = new Date();
-    since.setHours(0, 0, 0, 0);
+    since.setUTCHours(0, 0, 0, 0);
 
     let query = db
       .from("shop_visits")
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
       if (error) return shopError(error);
     }
 
-    const res = NextResponse.json({ recorded: !existing, ok: true });
+    const res = NextResponse.json({ recorded: !existing, ok: true, path });
     if (visitor.setGuestCookie) {
       res.cookies.set("makeit_guest", visitor.guestToken, guestCookieOptions());
     }

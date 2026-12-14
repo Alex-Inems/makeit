@@ -62,6 +62,8 @@ export type HeroStyle = "classic" | "promo";
 
 export type StoreBrand = {
   name: string;
+  /** Store handle for API routing when the host is a custom domain. */
+  handle?: string | null;
   currency: string;
   brand_color: string | null;
   logo_url: string | null;
