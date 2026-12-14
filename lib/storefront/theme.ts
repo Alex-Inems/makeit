@@ -102,6 +102,8 @@ export function themeVars(primary?: string | null): CSSProperties {
     "--on-primary": onFill,
     "--cta-bg": ctaBg,
     "--cta-fg": ctaFg === ctaBg ? (ctaBg === "#FFFFFF" ? "#111827" : "#FFFFFF") : ctaFg,
+    "--promo-claim-bg": "#F5C842",
+    "--promo-claim-fg": "#111827",
     "--link": link === "#FFFFFF" ? "#111827" : link,
     "--bg": "#F5F6F8",
     "--surface": "#FFFFFF",

@@ -22,6 +22,8 @@ body:has(.store-app) {
   --on-whatsapp: #052e16;
   --cta-bg: #ffffff;
   --cta-fg: #111827;
+  --promo-claim-bg: #f5c842;
+  --promo-claim-fg: #111827;
   --link: #e87b45;
   --sf-shadow: 0 8px 24px rgba(17, 24, 39, 0.08);
   box-sizing: border-box;
@@ -299,165 +301,238 @@ body:has(.store-app) {
   color: var(--on-primary);
 }
 
-.sf-hero {
+.sf-promo {
   position: relative;
   isolation: isolate;
-  display: flex;
+  display: grid;
   min-width: 0;
-  min-height: clamp(420px, 68svh, 560px);
-  width: calc(100% + 32px);
-  margin: -16px -16px 0;
-  flex-direction: column;
-  justify-content: flex-end;
+  min-height: 196px;
+  margin: 16px 0 4px;
   overflow: hidden;
+  border-radius: 28px;
   color: #fff;
-  background: #111827;
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--primary) 72%, #1a0f0a) 0%,
+      var(--primary) 48%,
+      color-mix(in srgb, var(--primary) 78%, #3b1d0f) 100%
+    );
+  box-shadow: 0 14px 36px color-mix(in srgb, var(--primary) 28%, transparent);
+  animation: sf-promo-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.sf-hero-media,
-.sf-hero-scrim {
+.sf-promo-media {
   position: absolute;
-  inset: 0;
-}
-
-.sf-hero-media {
   z-index: 0;
+  inset: 0;
   overflow: hidden;
-  background: #111827;
+  background: color-mix(in srgb, var(--primary) 35%, #111827);
 }
 
-.store-app .sf-hero-media img {
+.store-app .sf-promo-media img {
   display: block;
   width: 100%;
   height: 100%;
   max-width: none;
   object-fit: cover;
-  object-position: center;
-}
-
-.sf-hero-art {
-  background:
-    radial-gradient(90% 70% at 88% 8%, color-mix(in srgb, var(--on-primary) 22%, transparent), transparent 58%),
-    radial-gradient(70% 55% at 12% 92%, color-mix(in srgb, #000 42%, transparent), transparent 62%),
-    linear-gradient(
-      165deg,
-      color-mix(in srgb, var(--primary) 78%, #0b1220) 0%,
-      var(--primary) 48%,
-      color-mix(in srgb, var(--primary) 48%, #070b12) 100%
-    );
-  color: var(--on-primary);
-}
-
-.sf-hero-scrim {
-  z-index: 1;
-  background:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0.2) 34%, rgba(0, 0, 0, 0.82) 100%),
-    linear-gradient(90deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.18) 52%, rgba(0, 0, 0, 0.12) 100%);
-  pointer-events: none;
-}
-
-.sf-hero.has-photo .sf-hero-media img {
+  object-position: 72% center;
   transform: scale(1.04);
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.sf-hero-body {
+.sf-promo:hover .sf-promo-media img {
+  transform: scale(1.08);
+}
+
+.sf-promo-art {
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(80% 70% at 70% 30%, color-mix(in srgb, var(--on-primary) 28%, transparent), transparent 60%),
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--primary) 55%, #111827),
+      color-mix(in srgb, var(--primary) 30%, #111827)
+    );
+}
+
+.sf-promo-panel {
   position: relative;
-  z-index: 2;
+  z-index: 1;
   display: flex;
   min-width: 0;
-  max-width: 40rem;
+  width: min(74%, 400px);
+  min-height: 196px;
+  align-items: stretch;
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--primary) 72%, #1a0f0a) 0%,
+      var(--primary) 52%,
+      color-mix(in srgb, var(--primary) 82%, #3b1d0f) 100%
+    );
+  clip-path: polygon(
+    0% 0%,
+    86% 0%,
+    94% 10%,
+    84% 24%,
+    96% 42%,
+    83% 58%,
+    97% 74%,
+    85% 88%,
+    92% 100%,
+    0% 100%
+  );
+}
+
+.sf-promo-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  flex: 1;
   flex-direction: column;
-  gap: 12px;
-  padding: 48px 16px 28px;
-  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.45);
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 20px 48px 20px 20px;
 }
 
-.sf-hero-kicker {
+.sf-promo-badge {
   margin: 0;
-  color: rgba(255, 255, 255, 0.86);
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #fff;
+  color: #111827;
   font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-weight: 700;
+  line-height: 1.2;
   overflow-wrap: anywhere;
+  animation: sf-promo-badge 640ms 80ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.sf-hero h1 {
+.sf-promo h1,
+.sf-promo h2 {
   margin: 0;
   color: #fff;
-  font-size: clamp(28px, 8vw, 44px);
-  line-height: 1.12;
+  font-size: clamp(22px, 6.2vw, 30px);
+  font-weight: 750;
+  line-height: 1.15;
   text-wrap: balance;
-}
-
-.sf-hero-tagline,
-.sf-hero-desc {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.88);
   overflow-wrap: anywhere;
 }
 
-.sf-hero-tagline {
-  font-size: 16px;
+.sf-promo-tagline {
+  margin: 0;
+  max-width: 18rem;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 13px;
   line-height: 1.4;
-}
-
-.sf-hero-desc {
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.78);
-}
-
-.sf-hero-desc.is-collapsed {
+  overflow-wrap: anywhere;
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.sf-promo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.sf-promo-actions .sf-promo-claim {
+  margin-top: 0;
+}
+
+.sf-promo-claim,
+.sf-promo-wa {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  transition:
+    transform 160ms ease,
+    filter 160ms ease,
+    background 160ms ease;
+}
+
+.store-app .sf-promo-claim {
+  margin-top: auto;
+  background: var(--promo-claim-bg);
+  color: var(--promo-claim-fg);
+  box-shadow: 0 6px 16px rgba(17, 24, 39, 0.16);
+}
+
+.store-app .sf-promo-claim:hover {
+  filter: brightness(0.97);
+  transform: translateY(-1px);
+}
+
+.store-app .sf-promo-claim:active {
+  transform: translateY(0);
+  filter: brightness(0.94);
+}
+
+.sf-promo-wa {
+  margin-top: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  color: #fff;
+  background: transparent;
+}
+
+.sf-promo-wa:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.sf-promo :focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.sf-promo-claim:focus-visible {
+  outline-color: var(--promo-claim-fg);
+}
+
+.sf-promo-closer {
+  margin-top: 28px;
+}
+
+.sf-promo-closer .sf-promo-tagline {
   -webkit-line-clamp: 3;
 }
 
-.sf-hero .sf-link {
-  color: #fff;
-  text-underline-offset: 3px;
+@keyframes sf-promo-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
-.sf-hero :focus-visible {
-  outline-color: #fff;
-}
-
-.sf-hero-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 4px;
-  text-shadow: none;
-}
-
-.sf-hero-actions .sf-cta,
-.sf-hero-actions .sf-btn-secondary {
-  text-align: center;
-}
-
-.sf-hero-actions .sf-cta {
-  background: #fff;
-  color: #111827;
-}
-
-.sf-hero-actions .sf-cta:hover {
-  background: #f3f4f6;
-}
-
-.sf-hero-actions .sf-cta:active {
-  background: #e5e7eb;
-}
-
-.sf-hero-actions .sf-btn-whatsapp {
-  background: var(--whatsapp);
-  color: var(--on-whatsapp);
-  border-color: transparent;
-}
-
-.sf-hero .sf-skel {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.16) 25%, rgba(255, 255, 255, 0.28) 37%, rgba(255, 255, 255, 0.16) 63%);
-  background-size: 400% 100%;
+@keyframes sf-promo-badge {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .sf-section-title {
@@ -467,118 +542,41 @@ body:has(.store-app) {
   scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px));
 }
 
-.sf-closer {
-  min-width: 0;
-  margin-top: 32px;
-  padding: 24px 16px;
-  border-radius: 8px;
-  background: var(--primary);
-  color: var(--on-primary);
-  text-align: center;
-  box-shadow: var(--sf-shadow);
-}
-
-.sf-closer h2 {
-  margin: 0;
-  font-size: 20px;
-  overflow-wrap: anywhere;
-}
-
-.sf-closer p {
-  margin: 12px 0 0;
-  overflow-wrap: anywhere;
-}
-
-.sf-closer-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 20px;
-}
-
-.sf-closer-cta,
-.sf-closer-wa {
-  display: inline-flex;
-  min-height: 48px;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 20px;
-  border-radius: 999px;
-  font-weight: 650;
-}
-
-.store-app .sf-closer-cta {
-  background: var(--cta-bg);
-  color: var(--cta-fg);
-}
-
-.store-app .sf-closer-cta:hover {
-  filter: brightness(0.96);
-}
-
-.store-app .sf-closer-wa {
-  border: 1px solid color-mix(in srgb, var(--on-primary) 55%, transparent);
-  color: var(--on-primary);
-}
-
-.sf-closer-wa:hover {
-  background: color-mix(in srgb, var(--on-primary) 12%, transparent);
-}
-
-.sf-closer :focus-visible {
-  outline-color: var(--on-primary);
-}
-
-.sf-closer-cta:focus-visible {
-  outline-color: var(--surface);
-}
-
 @media (min-width: 768px) {
-  .sf-hero {
-    min-height: clamp(520px, 74svh, 720px);
+  .sf-promo {
+    min-height: 228px;
+    margin: 20px 0 8px;
+    border-radius: 32px;
   }
 
-  .sf-hero-body {
-    max-width: 44rem;
-    padding: 72px 32px 48px;
-    gap: 16px;
+  .sf-promo-panel {
+    width: min(62%, 480px);
+    min-height: 228px;
   }
 
-  .sf-hero h1 {
-    font-size: clamp(40px, 5vw, 64px);
+  .sf-promo-body {
+    gap: 12px;
+    padding: 28px 64px 28px 28px;
   }
 
-  .sf-hero-tagline {
-    font-size: 18px;
+  .sf-promo h1,
+  .sf-promo h2 {
+    font-size: clamp(28px, 3.2vw, 36px);
   }
 
-  .sf-hero-actions {
-    flex-direction: row;
-    flex-wrap: wrap;
+  .sf-promo-tagline {
+    font-size: 15px;
+    max-width: 22rem;
   }
 
-  .sf-hero-actions .sf-cta,
-  .sf-hero-actions .sf-btn-secondary {
-    width: auto;
-    min-width: 168px;
-    max-width: 100%;
-    flex: 0 1 auto;
+  .sf-promo-claim,
+  .sf-promo-wa {
+    min-height: 44px;
+    padding: 12px 22px;
   }
 
-  .sf-closer {
-    padding: 32px 24px;
-  }
-
-  .sf-closer-actions {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  .sf-closer-cta,
-  .sf-closer-wa {
-    min-width: 180px;
-    flex: 0 1 220px;
+  .sf-promo-closer {
+    margin-top: 36px;
   }
 }
 
@@ -1785,7 +1783,8 @@ body:has(.store-app) {
     background: #f3f4f6;
   }
 
-  .sf-hero.has-photo .sf-hero-media img {
+  .sf-promo-media img,
+  .sf-promo:hover .sf-promo-media img {
     transform: none;
   }
 }
