@@ -18,7 +18,10 @@ function clampRating(value: unknown) {
 }
 
 function missingEngagement(error: { message?: string } | null) {
-  return isMissingRelation(error) || /schema cache|product_reviews|shop_reviews|product_likes|product_saves|media_saves/i.test(error?.message || "");
+  return (
+    isMissingRelation(error) ||
+    /schema cache|product_reviews|shop_reviews|product_likes|product_dislikes|product_saves|media_saves/i.test(error?.message || "")
+  );
 }
 
 function engagementUnavailable() {
@@ -141,57 +144,97 @@ export async function createShopReview(
 }
 
 export async function productEngagement(shopId: string, productId: string, visitor: StoreVisitor) {
-  const empty = { like_count: 0, liked: false, saved: false, saved_media_ids: [] as string[] };
+  const empty = {
+    like_count: 0,
+    dislike_count: 0,
+    liked: false,
+    disliked: false,
+    saved: false,
+    saved_media_ids: [] as string[],
+  };
   const db = supabaseAdmin();
   const filter = visitorFilter(visitor);
-  const [likeCountRes, likedRes, savedRes, mediaRes] = await Promise.all([
+  const [likeCountRes, dislikeCountRes, likedRes, dislikedRes, savedRes, mediaRes] = await Promise.all([
     db.from("product_likes").select("id", { count: "exact", head: true }).eq("product_id", productId),
+    db.from("product_dislikes").select("id", { count: "exact", head: true }).eq("product_id", productId),
     db.from("product_likes").select("id").eq("shop_id", shopId).eq("product_id", productId).eq(filter.column, filter.value).maybeSingle(),
+    db.from("product_dislikes").select("id").eq("shop_id", shopId).eq("product_id", productId).eq(filter.column, filter.value).maybeSingle(),
     db.from("product_saves").select("id").eq("shop_id", shopId).eq("product_id", productId).eq(filter.column, filter.value).maybeSingle(),
     db.from("media_saves").select("media_id").eq("shop_id", shopId).eq("product_id", productId).eq(filter.column, filter.value),
   ]);
   if (
     missingEngagement(likeCountRes.error) ||
+    missingEngagement(dislikeCountRes.error) ||
     missingEngagement(likedRes.error) ||
+    missingEngagement(dislikedRes.error) ||
     missingEngagement(savedRes.error) ||
     missingEngagement(mediaRes.error)
   ) {
+    // Likes may exist before dislikes table is migrated.
+    if (!missingEngagement(likeCountRes.error) && !missingEngagement(likedRes.error)) {
+      return {
+        ...empty,
+        like_count: likeCountRes.count ?? 0,
+        liked: Boolean(likedRes.data?.id),
+        saved: Boolean(savedRes.data?.id),
+        saved_media_ids: (mediaRes.data ?? []).map((row) => row.media_id as string),
+      };
+    }
     return empty;
   }
   return {
     like_count: likeCountRes.count ?? 0,
+    dislike_count: dislikeCountRes.count ?? 0,
     liked: Boolean(likedRes.data?.id),
+    disliked: Boolean(dislikedRes.data?.id),
     saved: Boolean(savedRes.data?.id),
     saved_media_ids: (mediaRes.data ?? []).map((row) => row.media_id as string),
   };
 }
 
-export async function toggleProductLike(shopId: string, productId: string, visitor: StoreVisitor) {
-  const db = supabaseAdmin();
-  const filter = visitorFilter(visitor);
-  const { data: existing } = await db
-    .from("product_likes")
-    .select("id")
-    .eq("shop_id", shopId)
-    .eq("product_id", productId)
-    .eq(filter.column, filter.value)
-    .maybeSingle();
+/** Add-only: likes cannot be removed once posted. */
+export async function addProductLike(shopId: string, productId: string, visitor: StoreVisitor) {
+  const current = await productEngagement(shopId, productId, visitor);
+  if (current.liked) return current;
+  if (current.disliked) throw new Error("You already left a thumbs down on this product.");
 
-  if (existing?.id) {
-    await db.from("product_likes").delete().eq("id", existing.id);
-  } else {
-    const { error } = await db.from("product_likes").insert({
-      shop_id: shopId,
-      product_id: productId,
-      customer_id: visitor.customerId,
-      guest_token: visitor.customerId ? null : visitor.guestToken,
-    });
-    if (error) {
-      if (missingEngagement(error)) throw engagementUnavailable();
-      throw error;
-    }
+  const { error } = await supabaseAdmin().from("product_likes").insert({
+    shop_id: shopId,
+    product_id: productId,
+    customer_id: visitor.customerId,
+    guest_token: visitor.customerId ? null : visitor.guestToken,
+  });
+  if (error) {
+    if (missingEngagement(error)) throw engagementUnavailable();
+    if (/duplicate|unique/i.test(error.message || "")) return productEngagement(shopId, productId, visitor);
+    throw error;
   }
   return productEngagement(shopId, productId, visitor);
+}
+
+/** Add-only: thumbs downs cannot be removed once posted. */
+export async function addProductDislike(shopId: string, productId: string, visitor: StoreVisitor) {
+  const current = await productEngagement(shopId, productId, visitor);
+  if (current.disliked) return current;
+  if (current.liked) throw new Error("You already liked this product.");
+
+  const { error } = await supabaseAdmin().from("product_dislikes").insert({
+    shop_id: shopId,
+    product_id: productId,
+    customer_id: visitor.customerId,
+    guest_token: visitor.customerId ? null : visitor.guestToken,
+  });
+  if (error) {
+    if (missingEngagement(error)) throw engagementUnavailable();
+    if (/duplicate|unique/i.test(error.message || "")) return productEngagement(shopId, productId, visitor);
+    throw error;
+  }
+  return productEngagement(shopId, productId, visitor);
+}
+
+/** @deprecated use addProductLike — kept name for older imports */
+export async function toggleProductLike(shopId: string, productId: string, visitor: StoreVisitor) {
+  return addProductLike(shopId, productId, visitor);
 }
 
 export async function toggleProductSave(shopId: string, productId: string, visitor: StoreVisitor) {

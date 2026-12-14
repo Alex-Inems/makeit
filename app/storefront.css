@@ -1541,6 +1541,10 @@ body:has(.store-app) {
   gap: 8px;
 }
 
+.sf-actions-row-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .sf-actions-row .sf-btn-secondary {
   width: 100%;
   min-height: 44px;

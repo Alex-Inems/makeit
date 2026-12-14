@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { shopError } from "@/lib/shop/guard";
 import {
+  addProductDislike,
+  addProductLike,
   listSavedMedia,
   listSavedProducts,
   productEngagement,
   toggleMediaSave,
-  toggleProductLike,
   toggleProductSave,
 } from "@/lib/shop/engagement";
 import { guestCookieOptions, resolveStoreVisitor } from "@/lib/shop/guest";
@@ -59,7 +60,11 @@ export async function POST(request: Request) {
     const action = String(body.action || "");
 
     if (action === "like" && body.product_id) {
-      const engagement = await toggleProductLike(shop.id, body.product_id, visitor);
+      const engagement = await addProductLike(shop.id, body.product_id, visitor);
+      return withGuestCookie(NextResponse.json(engagement), visitor);
+    }
+    if (action === "dislike" && body.product_id) {
+      const engagement = await addProductDislike(shop.id, body.product_id, visitor);
       return withGuestCookie(NextResponse.json(engagement), visitor);
     }
     if (action === "save_product" && body.product_id) {

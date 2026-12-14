@@ -42,9 +42,12 @@ export function ProductView({
   const [shareLabel, setShareLabel] = useState("Share");
   const [sticky, setSticky] = useState(false);
   const [liked, setLiked] = useState(false);
+  const [disliked, setDisliked] = useState(false);
   const [saved, setSaved] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
+  const [dislikeCount, setDislikeCount] = useState(0);
   const [savedMediaIds, setSavedMediaIds] = useState<string[]>([]);
+  const [reactError, setReactError] = useState("");
   const ctaRef = useRef<HTMLButtonElement>(null);
   const media = useMemo(() => {
     const all = sortedMedia(product);
@@ -78,15 +81,34 @@ export function ProductView({
       .then((res) => res.json())
       .then((json) => {
         setLiked(Boolean(json.liked));
+        setDisliked(Boolean(json.disliked));
         setSaved(Boolean(json.saved));
         setLikeCount(Number(json.like_count || 0));
+        setDislikeCount(Number(json.dislike_count || 0));
         setSavedMediaIds(json.saved_media_ids ?? []);
       })
       .catch(() => undefined);
   }, [pathname, product.id]);
 
-  async function engage(action: "like" | "save_product" | "save_media", extra?: { media_id?: string }) {
+  function applyEngagement(json: {
+    liked?: boolean;
+    disliked?: boolean;
+    saved?: boolean;
+    like_count?: number;
+    dislike_count?: number;
+    saved_media_ids?: string[];
+  }) {
+    setLiked(Boolean(json.liked));
+    setDisliked(Boolean(json.disliked));
+    setSaved(Boolean(json.saved));
+    setLikeCount(Number(json.like_count || 0));
+    setDislikeCount(Number(json.dislike_count || 0));
+    setSavedMediaIds(json.saved_media_ids ?? []);
+  }
+
+  async function engage(action: "like" | "dislike" | "save_product" | "save_media", extra?: { media_id?: string }) {
     if (!product.id) return;
+    setReactError("");
     const res = await storeFetch(
       "/api/shop/engagement",
       {
@@ -97,11 +119,11 @@ export function ProductView({
       pathname,
     );
     const json = await res.json();
-    if (!res.ok) return;
-    setLiked(Boolean(json.liked));
-    setSaved(Boolean(json.saved));
-    setLikeCount(Number(json.like_count || 0));
-    setSavedMediaIds(json.saved_media_ids ?? []);
+    if (!res.ok) {
+      setReactError(json.error || "Could not save reaction");
+      return;
+    }
+    applyEngagement(json);
   }
 
   async function addToCart() {
@@ -180,16 +202,28 @@ export function ProductView({
       </button>
       <p className="sf-meta">{out ? "Out of stock" : stock == null ? "In stock" : stock <= 5 ? `Only ${stock} left` : "In stock"}</p>
       <p className="sf-meta">Delivery arranged after you place your order.</p>
-      <div className="sf-actions-row">
+      <div className="sf-actions-row sf-actions-row-4">
         <button
           type="button"
           className={`sf-btn-secondary${liked ? " is-on" : ""}`}
           onClick={() => void engage("like")}
+          disabled={liked || disliked}
           aria-pressed={liked}
-          aria-label={liked ? "Unlike" : "Like"}
+          aria-label="Like"
+          title={liked ? "Liked" : disliked ? "You already left a thumbs down" : "Like"}
         >
-          {liked ? "❤️" : "🤍"}
-          {likeCount ? ` ${likeCount}` : ""}
+          {liked ? "❤️" : "🤍"} {likeCount}
+        </button>
+        <button
+          type="button"
+          className={`sf-btn-secondary${disliked ? " is-on" : ""}`}
+          onClick={() => void engage("dislike")}
+          disabled={liked || disliked}
+          aria-pressed={disliked}
+          aria-label="Thumbs down"
+          title={disliked ? "Thumbs down saved" : liked ? "You already liked this" : "Thumbs down"}
+        >
+          👎 {dislikeCount}
         </button>
         <button
           type="button"
@@ -203,6 +237,8 @@ export function ProductView({
           {shareLabel}
         </button>
       </div>
+      {reactError ? <p className="sf-meta sf-review-error">{reactError}</p> : null}
+      <p className="sf-meta">Likes, thumbs downs, and reviews are public and stay on the product.</p>
       {description ? (
         <div>
           <p className={`sf-desc${expanded || !longDescription ? "" : " is-collapsed"}`}>{description}</p>
