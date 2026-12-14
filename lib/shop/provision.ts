@@ -2,9 +2,11 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { linkAccountShop } from "@/lib/auth/store";
 import { provisionShopThemes } from "@/lib/themes/install";
 import { defaultStorePolicies } from "./policies";
+import { shopDomainColumn } from "./domain-column";
 import { storeHostname } from "./url";
 import { handleize } from "./handle";
 import { sanitizeHex } from "@/lib/storefront/theme";
+import { normalizeShopRow } from "./domain-column";
 
 export async function provisionShop(input: {
   name: string;
@@ -30,14 +32,15 @@ export async function provisionShop(input: {
   const country = (input.country_code || "NG").toUpperCase().slice(0, 2);
   const phone = input.phone?.trim() || null;
 
-  const { data: existing } = await db.from("shops").select("id").eq("shop_domain", domain).maybeSingle();
+  const domainCol = await shopDomainColumn();
+  const { data: existing } = await db.from("shops").select("id").eq(domainCol, domain).maybeSingle();
   const uniqueDomain = existing ? storeHostname(handle, Date.now().toString().slice(-4), input.host) : domain;
 
   const { data: shop, error } = await db
     .from("shops")
     .insert({
       name: input.name.trim(),
-      shop_domain: uniqueDomain,
+      [domainCol]: uniqueDomain,
       primary_domain: uniqueDomain,
       email,
       customer_email: email,
@@ -149,5 +152,5 @@ export async function provisionShop(input: {
     ].map(([name, title]) => ({ shop_id: shop.id, name, title, body_html: title, enabled: true })),
   );
 
-  return shop;
+  return normalizeShopRow(shop) as typeof shop & { shop_domain: string };
 }

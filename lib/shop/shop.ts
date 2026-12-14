@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getAccount } from "@/lib/auth/account";
 import { shopIdsForAccount } from "@/lib/auth/store";
 import { SHOP_COOKIE } from "@/lib/auth/constants";
+import { normalizeShopRow, normalizeShopRows, shopDomainColumn } from "./domain-column";
 import { hostsForSlug, shopSlugFromHost } from "./url";
 
 export type Shop = {
@@ -56,13 +57,14 @@ export async function listShopsForAccount(accountId: string) {
   const db = supabaseAdmin();
   const ids = await shopIdsForAccount(accountId);
   if (!ids.length) return [] as ShopListRow[];
+  const domainCol = await shopDomainColumn();
   const { data, error } = await db
     .from("shops")
-    .select("id, name, shop_domain, plan, city, currency, email, created_at")
+    .select(`id, name, ${domainCol}, plan, city, currency, email, created_at`)
     .in("id", ids)
     .order("created_at");
   if (error) throw new Error(error.message);
-  return (data ?? []) as ShopListRow[];
+  return normalizeShopRows(data) as ShopListRow[];
 }
 
 export async function listShops() {
@@ -76,19 +78,20 @@ export async function findShopBySlug(slug: string, host?: string | null) {
   if (!handle || handle.includes("/") || handle.includes(".")) return null;
   const db = supabaseAdmin();
   const hosts = hostsForSlug(handle, host);
-  const { data, error } = await db.from("shops").select("*").in("shop_domain", hosts).maybeSingle();
+  const domainCol = await shopDomainColumn();
+  const { data, error } = await db.from("shops").select("*").in(domainCol, hosts).maybeSingle();
   if (error) {
     if (isMissingRelation(error)) return null;
     throw new Error(error.message);
   }
-  if (data) return data as Shop;
+  if (data) return normalizeShopRow(data) as Shop;
   const { data: byPrimary } = await db.from("shops").select("*").in("primary_domain", hosts).maybeSingle();
-  if (byPrimary) return byPrimary as Shop;
+  if (byPrimary) return normalizeShopRow(byPrimary) as Shop;
   const { data: domain, error: domainError } = await db.from("domains").select("shop_id").in("host", hosts).maybeSingle();
   if (domainError && !isMissingRelation(domainError)) throw new Error(domainError.message);
   if (!domain?.shop_id) return null;
   const { data: shop } = await db.from("shops").select("*").eq("id", domain.shop_id).maybeSingle();
-  return (shop as Shop | null) ?? null;
+  return (normalizeShopRow(shop) as Shop | null) ?? null;
 }
 
 export async function findShopByHost(host: string) {
@@ -99,10 +102,11 @@ export async function findShopByHost(host: string) {
   if (error && !isMissingRelation(error)) throw new Error(error.message);
   if (domain?.shop_id) {
     const { data } = await db.from("shops").select("*").eq("id", domain.shop_id).maybeSingle();
-    if (data) return data as Shop;
+    if (data) return normalizeShopRow(data) as Shop;
   }
-  const { data } = await db.from("shops").select("*").or(`shop_domain.eq.${hostname},primary_domain.eq.${hostname}`).maybeSingle();
-  if (data) return data as Shop;
+  const domainCol = await shopDomainColumn();
+  const { data } = await db.from("shops").select("*").or(`${domainCol}.eq.${hostname},primary_domain.eq.${hostname}`).maybeSingle();
+  if (data) return normalizeShopRow(data) as Shop;
   const slug = shopSlugFromHost(hostname);
   if (slug) return findShopBySlug(slug, hostname);
   return null;
@@ -157,12 +161,12 @@ export async function getShop(): Promise<Shop> {
     const { data, error } = await db.from("shops").select("*").eq("id", id).maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) throw new Error("No shop yet — create a store from /stores/new.");
-    return data as Shop;
+    return normalizeShopRow(data) as Shop;
   }
   if (selected) {
     const { data, error } = await db.from("shops").select("*").eq("id", selected).maybeSingle();
     if (error) throw new Error(error.message);
-    if (data) return data as Shop;
+    if (data) return normalizeShopRow(data) as Shop;
   }
   throw new Error("No shop yet — create a store from /stores/new.");
 }
