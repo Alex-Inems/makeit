@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { hostnameOf, shopSlugFromHost, slugFromStorePath } from "./url";
+import { hostnameOf, shopSlugFromHost, slugFromStorePath, storefrontPath } from "./url";
 
 describe("store URLs", () => {
   afterEach(() => {
@@ -23,4 +23,21 @@ describe("store URLs", () => {
     expect(shopSlugFromHost("lex-shoes.makeit.com")).toBe("lex-shoes");
     expect(shopSlugFromHost("www.makeit.com")).toBe("");
   });
+
+  it("prefers a custom primary domain for share links", () => {
+    process.env.NEXT_PUBLIC_APP_DOMAIN = "yangaa.store";
+    expect(
+      storefrontPath({
+        shop_domain: "lex.yangaa.store",
+        primary_domain: "shop.brand.com",
+      }),
+    ).toBe("https://shop.brand.com");
+    expect(
+      storefrontPath({
+        shop_domain: "lex.yangaa.store",
+        primary_domain: "lex.yangaa.store",
+      }),
+    ).toContain("lex");
+  });
 });
+

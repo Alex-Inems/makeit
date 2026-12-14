@@ -1,4 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import "server-only";
+
 import { adminSecret } from "@/lib/env";
 import { ACCOUNT_COOKIE, SHOP_COOKIE } from "./constants";
 

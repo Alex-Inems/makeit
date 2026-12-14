@@ -1,14 +1,15 @@
+import "server-only";
+
+import { vercelDefaultDns, type VercelDnsHint } from "@/lib/hosting/vercel-dns";
+
+export { vercelDefaultDns } from "@/lib/hosting/vercel-dns";
+
 type VercelVerification = { domain: string; reason?: string; type: string; value: string };
 
 type VercelDomainResult = {
   name: string;
   verified: boolean;
   verification?: VercelVerification[];
-};
-
-type VercelDnsHint = {
-  target: string;
-  records: { type: string; name: string; value: string }[];
 };
 
 function token() {
@@ -52,25 +53,6 @@ async function vercelFetch(path: string, init?: RequestInit) {
 
 function errorMessage(json: { error?: { message?: string }; message?: string }, fallback: string) {
   return json.error?.message || json.message || fallback;
-}
-
-/** Standard Vercel DNS when config API is unavailable. */
-export function vercelDefaultDns(host: string): VercelDnsHint {
-  const labels = host.split(".");
-  const isApex = labels.length <= 2;
-  if (isApex) {
-    return {
-      target: "76.76.21.21",
-      records: [
-        { type: "A", name: "@", value: "76.76.21.21" },
-        { type: "CNAME", name: "www", value: "cname.vercel-dns.com" },
-      ],
-    };
-  }
-  return {
-    target: "cname.vercel-dns.com",
-    records: [{ type: "CNAME", name: labels[0] || "www", value: "cname.vercel-dns.com" }],
-  };
 }
 
 export async function getVercelDnsHints(host: string): Promise<VercelDnsHint> {

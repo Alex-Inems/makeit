@@ -19,6 +19,7 @@ export default function Page() {
         const pay = parsePayments(current.settings.payments);
         const supported = form.getAll("supported").map(String);
         const publicKey = String(form.get("paystack_public_key") || "").trim();
+        const secretKey = String(form.get("paystack_secret_key") || "").trim();
         const paymentLink = String(form.get("payment_link") || "").trim();
         return {
           settings: {
@@ -33,6 +34,8 @@ export default function Page() {
               account_number: String(form.get("account_number") || "").trim(),
               bank_note: String(form.get("bank_note") || "").trim() || DEFAULT_BANK_NOTE,
               paystack_public_key: publicKey,
+              // Blank keeps the existing secret on the server.
+              paystack_secret_key: secretKey,
               payment_link: paymentLink,
             },
           },
@@ -81,6 +84,22 @@ export default function Page() {
                 className={inputClass}
                 placeholder="pk_live_… or pk_test_…"
                 autoComplete="off"
+              />
+            </Field>
+            <Field
+              label={
+                (current.settings.payments as { paystack_secret_configured?: boolean } | undefined)
+                  ?.paystack_secret_configured
+                  ? "Paystack secret key (saved — leave blank to keep)"
+                  : "Paystack secret key"
+              }
+            >
+              <input
+                name="paystack_secret_key"
+                type="password"
+                className={inputClass}
+                placeholder="sk_live_… or sk_test_…"
+                autoComplete="new-password"
               />
             </Field>
             <Field label="Paystack payment link">

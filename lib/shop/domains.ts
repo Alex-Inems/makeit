@@ -1,3 +1,5 @@
+import "server-only";
+
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import {
   addVercelProjectDomain,
@@ -7,24 +9,11 @@ import {
   vercelDomainsConfigured,
   verifyVercelProjectDomain,
 } from "@/lib/hosting/vercel-domains";
-import { configuredAppDomain, hostnameOf, shopSlug, storefrontOrigin } from "@/lib/shop/url";
+import { isCustomPrimary, isValidCustomHost, normalizeCustomHost } from "@/lib/shop/domain-host";
+import { hostnameOf, shopSlug, storefrontOrigin } from "@/lib/shop/url";
 import type { Shop } from "@/lib/shop/shop";
 
-export function normalizeCustomHost(raw: string) {
-  let host = hostnameOf(raw.trim().toLowerCase());
-  if (host.startsWith("www.")) host = host.slice(4);
-  return host;
-}
-
-export function isValidCustomHost(host: string) {
-  if (!host || host.length > 253) return false;
-  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(host)) return false;
-  if (host.includes("..")) return false;
-  const apex = configuredAppDomain();
-  if (apex && (host === apex || host.endsWith(`.${apex}`))) return false;
-  if (host === "localhost" || host.endsWith(".lvh.me") || host.endsWith(".localhost")) return false;
-  return true;
-}
+export { isValidCustomHost, normalizeCustomHost } from "@/lib/shop/domain-host";
 
 export function platformTargetHost() {
   return vercelDefaultDns("shop.example.com").target;
@@ -85,7 +74,6 @@ export async function addCustomDomain(shop: Shop, rawHost: string, makePrimary =
     ssl_enabled: true,
   });
   if (error) {
-    // Best-effort cleanup if DB insert fails after Vercel add.
     try {
       await removeVercelProjectDomain(host);
     } catch {
@@ -151,10 +139,8 @@ export async function refreshCustomDomain(hostRaw: string) {
 
 /** Prefer custom primary domain for shared shop links. */
 export function preferredStorefrontUrl(shop: Shop, hostHint?: string | null) {
-  const primary = hostnameOf(shop.primary_domain);
-  const platform = hostnameOf(shop.shop_domain);
-  if (primary && primary !== platform && isValidCustomHost(primary)) {
-    return `https://${primary}`;
+  if (isCustomPrimary(shop)) {
+    return `https://${hostnameOf(shop.primary_domain)}`;
   }
   const slug = shopSlug(shop);
   if (!slug) return "";

@@ -81,6 +81,7 @@ export async function provisionShop(input: {
       bank_note:
         "Send from any bank, OPay, Palmpay, Moniepoint, or Kuda. Use your order number as the transfer reference.",
       paystack_public_key: "",
+      paystack_secret_key: "",
       payment_link: "",
     },
     privacy: {

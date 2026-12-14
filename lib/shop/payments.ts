@@ -30,6 +30,8 @@ export type ShopPayments = {
   account_number: string;
   bank_note: string;
   paystack_public_key: string;
+  /** Server-only. Never send to the browser — use redactPaymentsForClient. */
+  paystack_secret_key: string;
   payment_link: string;
 };
 
@@ -92,6 +94,7 @@ export function parsePayments(raw: unknown): ShopPayments {
     account_number: String(data.account_number || "").trim(),
     bank_note: String(data.bank_note || "").trim() || DEFAULT_BANK_NOTE,
     paystack_public_key: String(data.paystack_public_key || "").trim(),
+    paystack_secret_key: String(data.paystack_secret_key || "").trim(),
     payment_link: String(data.payment_link || data.link || "").trim(),
   };
 }
@@ -104,6 +107,16 @@ export function publicPay(pay: ShopPayments): PublicPay {
     bank_note: pay.bank_note,
     paystack_public_key: pay.paystack_public_key,
     payment_link: pay.payment_link,
+  };
+}
+
+/** Strip secrets before settings JSON reaches the browser. */
+export function redactPaymentsForClient(raw: unknown) {
+  const pay = parsePayments(raw);
+  return {
+    ...pay,
+    paystack_secret_key: "",
+    paystack_secret_configured: Boolean(pay.paystack_secret_key),
   };
 }
 

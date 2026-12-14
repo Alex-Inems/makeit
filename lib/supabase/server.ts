@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { supabaseAnonKey, supabasePublicUrl } from "@/lib/env";
+import { supabaseAnonKey, supabasePublicUrl } from "@/lib/env/public";
 
 export async function createServerSupabase() {
   const url = supabasePublicUrl();

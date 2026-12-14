@@ -1,7 +1,7 @@
 "use client";
 
 import { createBrowserClient } from "@supabase/ssr";
-import { supabaseAnonKey, supabasePublicUrl } from "@/lib/env";
+import { supabaseAnonKey, supabasePublicUrl } from "@/lib/env/public";
 
 export function createBrowserSupabase() {
   const url = supabasePublicUrl();

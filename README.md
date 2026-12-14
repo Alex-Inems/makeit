@@ -13,10 +13,12 @@ The repo also contains an optional **design-gallery pipeline** (discover public 
 ## Local setup
 
 1. Node 20+ (`nvm use` if you have nvm).
-2. Create a Supabase project and run the SQL in `supabase/migrations/` **in order**: `0001` → `0005`.
+2. Create a Supabase project and run the SQL in `supabase/migrations/` **in order** (`0001` … latest, including auth/visits/email-verify migrations).
 3. Copy `.env.example` to `.env.local` and fill at least `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `ADMIN_SECRET`.
-4. `npm install`
-5. `npm run dev`
+4. For email/phone login: `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+5. Production apex: `NEXT_PUBLIC_APP_DOMAIN=yangaa.store` (or your domain).
+6. Custom-domain auto-connect (optional): `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, and `VERCEL_TEAM_ID` if the project is on a team.
+7. `npm install` then `npm run dev`
 
 | What | URL |
 | --- | --- |
@@ -31,11 +33,24 @@ npm run typecheck
 npm test
 ```
 
+## Layout (short)
+
+| Path | Purpose |
+| --- | --- |
+| `app/(storefront)/` | Shopper site |
+| `app/admin/` | Merchant admin |
+| `app/api/shop/` | Shop + admin JSON APIs |
+| `lib/shop/` | Tenancy, catalog, cart, domains, payments |
+| `lib/hosting/` | Vercel domain attach / DNS helpers |
+| `lib/env/public.ts` | Browser-safe env only |
+| `proxy.ts` | Host-based routing |
+
 ## What not to do
 
 - Do not commit `.env.local` or push secrets.
+- Do not put secrets in `NEXT_PUBLIC_*` or import `lib/env.ts` / `supabase/admin` from Client Components.
 - Do not hardcode a production domain; use `NEXT_PUBLIC_APP_DOMAIN`.
-- Do not serve stores as `/s/{handle}`. Public URLs are `{handle}.{apex}`.
+- Do not serve stores as `/s/{handle}`. Public URLs are `{handle}.{apex}` (or a connected custom domain).
 - Store prices as **integer kobo**, not naira floats.
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/architecture.md](docs/architecture.md) before changing routing, auth, or checkout.
+Read [CONTRIBUTING.md](CONTRIBUTING.md), [docs/architecture.md](docs/architecture.md), and [docs/security.md](docs/security.md) before changing routing, auth, domains, or checkout.

@@ -1,3 +1,5 @@
+import "server-only";
+
 import { cookies } from "next/headers";
 import { adminSecret } from "@/lib/env";
 import { ADMIN_COOKIE } from "./constants";

@@ -1,3 +1,11 @@
+import "server-only";
+
+export {
+  supabaseAnonKey,
+  supabaseAuthConfigured,
+  supabasePublicUrl,
+} from "@/lib/env/public";
+
 const COMMERCE_ENV = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "ADMIN_SECRET"] as const;
 const PIPELINE_ENV = [
   "R2_ACCOUNT_ID",
@@ -56,25 +64,6 @@ export function supabaseServiceKey() {
   return required("SUPABASE_SERVICE_ROLE_KEY");
 }
 
-/** Browser/server anon key for Supabase Auth (Settings → API → anon public). */
-export function supabaseAnonKey() {
-  return process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() || "";
-}
-
-export function supabasePublicUrl() {
-  const value = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || process.env.SUPABASE_URL?.trim() || "";
-  if (!value) return "";
-  try {
-    return new URL(value).origin;
-  } catch {
-    return "";
-  }
-}
-
-export function supabaseAuthConfigured() {
-  return Boolean(supabasePublicUrl() && supabaseAnonKey());
-}
-
 export function adminSecret() {
   return required("ADMIN_SECRET");
 }
@@ -95,4 +84,21 @@ export function missingEnv() {
 /** Env required for the design-gallery screenshot pipeline. */
 export function missingPipelineEnv() {
   return missing(PIPELINE_ENV);
+}
+
+/** Public health booleans — never return secret names to anonymous clients. */
+export function healthStatus() {
+  return {
+    ok: missingEnv().length === 0,
+    commerce: missingEnv().length === 0,
+    pipeline: missingPipelineEnv().length === 0,
+    auth: Boolean(
+      (process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || process.env.SUPABASE_URL?.trim()) &&
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim(),
+    ),
+    domains: Boolean(
+      (process.env.VERCEL_TOKEN?.trim() || process.env.VERCEL_API_TOKEN?.trim()) &&
+        (process.env.VERCEL_PROJECT_ID?.trim() || process.env.VERCEL_PROJECT_ID_OR_NAME?.trim()),
+    ),
+  };
 }

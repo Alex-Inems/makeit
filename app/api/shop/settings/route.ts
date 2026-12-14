@@ -1,6 +1,13 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
+import { parsePayments, redactPaymentsForClient } from "@/lib/shop/payments";
 import { getShop } from "@/lib/shop/shop";
+
+function settingsForClient(settings: Record<string, unknown> | null | undefined) {
+  if (!settings) return settings;
+  if (!("payments" in settings)) return settings;
+  return { ...settings, payments: redactPaymentsForClient(settings.payments) };
+}
 
 export async function GET() {
   const denied = await requireAdmin();
@@ -9,7 +16,7 @@ export async function GET() {
     const shop = await getShop();
     const db = supabaseAdmin();
     const { data: settings } = await db.from("shop_settings").select("*").eq("shop_id", shop.id).maybeSingle();
-    return Response.json({ shop, settings });
+    return Response.json({ shop, settings: settingsForClient(settings as Record<string, unknown> | null) });
   } catch (error) {
     return shopError(error as { message?: string });
   }
@@ -33,10 +40,21 @@ export async function PATCH(request: Request) {
         incoming.brand && typeof incoming.brand === "object"
           ? { ...(((existing?.brand as object) || {}) as Record<string, unknown>), ...(incoming.brand as Record<string, unknown>) }
           : incoming.brand;
+
+      let payments = incoming.payments;
+      if (payments && typeof payments === "object") {
+        const prev = parsePayments(existing?.payments);
+        const nextPay = parsePayments(payments);
+        // Empty secret in the form means "keep existing", never wipe or echo the key.
+        if (!nextPay.paystack_secret_key) nextPay.paystack_secret_key = prev.paystack_secret_key;
+        payments = nextPay;
+      }
+
       const next = {
         ...(existing ?? {}),
         ...incoming,
         ...(brand !== undefined ? { brand } : {}),
+        ...(payments !== undefined ? { payments } : {}),
         shop_id: shop.id,
         updated_at: new Date().toISOString(),
       };
@@ -45,7 +63,7 @@ export async function PATCH(request: Request) {
     }
     const fresh = await getShop();
     const { data: settings } = await db.from("shop_settings").select("*").eq("shop_id", shop.id).maybeSingle();
-    return Response.json({ shop: fresh, settings });
+    return Response.json({ shop: fresh, settings: settingsForClient(settings as Record<string, unknown> | null) });
   } catch (error) {
     return shopError(error as { message?: string });
   }

@@ -13,11 +13,14 @@
 | `app/(storefront)/` | Shopper site (home, product, cart, checkout, policies) |
 | `app/admin/` | Merchant admin |
 | `app/api/shop/` | Store and admin JSON APIs |
-| `lib/shop/` | Tenancy, catalog, cart, payments, policies |
+| `lib/shop/` | Tenancy, catalog, cart, domains, payments, policies |
+| `lib/hosting/` | Vercel domain registration + DNS helpers |
+| `lib/env/public.ts` | Browser-safe env (anon Supabase only) |
 | `lib/storefront/` | Theme, brand, video, client fetch |
 | `lib/auth/` | Accounts and cookies |
-| `proxy.ts` | Host-based routing (admin vs `{handle}.apex`) |
+| `proxy.ts` | Host-based routing (admin vs `{handle}.apex` / custom domain) |
 | `supabase/migrations/` | Schema. Add a new numbered file; do not edit applied ones unless you must |
+| `docs/security.md` | Secrets boundary, domains, Paystack |
 
 ## Next.js 16 notes
 
@@ -42,7 +45,7 @@ This app uses `cacheComponents`. That is not the Next.js 14 mental model.
 
 - TypeScript strict. No `any` in new code unless a third-party type forces it.
 - Shared shopper fallbacks live in `lib/storefront/defaults.ts` (`emptyStoreBrand`), not copy-pasted page objects.
-- Env access goes through `lib/env.ts`. Do not read `process.env.SUPABASE_*` ad hoc in feature code.
+- Server secrets go through `lib/env.ts` (`server-only`). Client code may only import `lib/env/public.ts`. Do not read `process.env.SUPABASE_SERVICE_*` or tokens in feature/UI code.
 - Keep storefront CSS in `app/storefront.css`. Contrast must stay readable (no white-on-white or black-on-black).
 - `npm run lint` should stay green. Do not rename helpers to `use*` unless they are React hooks.
 

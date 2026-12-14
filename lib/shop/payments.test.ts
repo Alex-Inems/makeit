@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { checkoutMethods, emptyPay, normalizeMethod, parsePayments, paymentLabel } from "./payments";
+import {
+  checkoutMethods,
+  emptyPay,
+  normalizeMethod,
+  parsePayments,
+  paymentLabel,
+  publicPay,
+  redactPaymentsForClient,
+} from "./payments";
 
 describe("payments", () => {
   it("maps Nigerian wallets onto bank transfer", () => {
@@ -24,4 +32,17 @@ describe("payments", () => {
       "link",
     ]);
   });
+
+  it("never exposes the Paystack secret to clients", () => {
+    const pay = parsePayments({
+      paystack_public_key: "pk_test_x",
+      paystack_secret_key: "sk_test_secret",
+    });
+    expect(publicPay(pay).paystack_public_key).toBe("pk_test_x");
+    expect("paystack_secret_key" in publicPay(pay)).toBe(false);
+    const redacted = redactPaymentsForClient(pay);
+    expect(redacted.paystack_secret_key).toBe("");
+    expect(redacted.paystack_secret_configured).toBe(true);
+  });
 });
+
