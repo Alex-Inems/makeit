@@ -26,7 +26,16 @@ export async function GET(request: Request) {
         .eq("status", "active")
         .maybeSingle();
       if (error) return shopError(error);
-      return Response.json({ product: data && productHasImage(data) ? data : null, shop: shopPayload });
+      let product = data && productHasImage(data) ? data : null;
+      if (product?.id) {
+        const { data: digital } = await db
+          .from("products")
+          .select("is_digital, digital_filename, digital_content_type, digital_size_bytes")
+          .eq("id", product.id)
+          .maybeSingle();
+        if (digital) product = { ...product, ...digital };
+      }
+      return Response.json({ product, shop: shopPayload });
     }
     if (collection) {
       const { data: col } = await db

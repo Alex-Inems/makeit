@@ -1,4 +1,3 @@
-import { requireEmailVerifiedForSelling } from "@/lib/auth/email-verification";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
 import { publishProduct, productImageCount } from "@/lib/shop/catalog";
 import { getShop } from "@/lib/shop/shop";
@@ -9,10 +8,6 @@ export async function POST() {
   const denied = await requireAdmin();
   if (denied) return denied;
   try {
-    const gate = await requireEmailVerifiedForSelling();
-    if (!gate.ok) {
-      return Response.json({ error: gate.error, email_verification_required: true }, { status: gate.status });
-    }
     const shop = await getShop();
     const db = supabaseAdmin();
     const { data: drafts } = await db

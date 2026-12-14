@@ -74,12 +74,26 @@ export async function POST(request: Request) {
     if (files.length) await attachProductImages(product.id, files);
     let status = product.status as string;
     if (wanted !== "draft" && wanted !== "archived") {
+      // Soft email reminder only — never leave a photo-ready product stuck as draft.
       const gate = await requireEmailVerifiedForSelling();
       if (!gate.ok) {
-        return Response.json(
-          { error: gate.error, email_verification_required: true, product: { ...product, status: "draft" } },
-          { status: gate.status },
-        );
+        try {
+          await publishProduct(product.id);
+          status = "active";
+          return Response.json(
+            {
+              product: { ...product, status },
+              email_verification_required: true,
+              warning: gate.error,
+            },
+            { status: 201 },
+          );
+        } catch (publishError) {
+          return Response.json(
+            { error: (publishError as Error).message || gate.error, email_verification_required: true, product: { ...product, status: "draft" } },
+            { status: gate.status },
+          );
+        }
       }
       await publishProduct(product.id);
       status = "active";

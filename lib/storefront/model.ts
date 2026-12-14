@@ -187,5 +187,15 @@ export function whatsappHref(phone?: string | null, text?: string) {
 
 export { paymentLabel } from "@/lib/shop/payments";
 
-export const PRODUCT_SELECT =
-  "id, handle, title, body_html, created_at, vendor, product_type, tags, is_digital, digital_filename, digital_content_type, digital_size_bytes, product_variants(id, title, price, compare_at_price, option1, option2, option3, image_id, position, requires_shipping, inventory_items(inventory_levels(available))), product_media(id, src, alt, position), product_options(name, position, product_option_values(value, position))";
+const PRODUCT_RELATIONS =
+  "product_variants(id, title, price, compare_at_price, option1, option2, option3, image_id, position, requires_shipping, inventory_items(inventory_levels(available))), product_media(id, src, alt, position), product_options(name, position, product_option_values(value, position))";
+
+/**
+ * Catalog select without digital columns.
+ * Migration 0013 (`is_digital`, …) is optional — selecting those fields before it is applied
+ * returns 400 and empties the whole storefront, so keep them off the default path.
+ */
+export const PRODUCT_SELECT = `id, handle, title, body_html, created_at, vendor, product_type, tags, ${PRODUCT_RELATIONS}`;
+
+/** Full select once migration 0013 is applied (digital goods). */
+export const PRODUCT_SELECT_WITH_DIGITAL = `id, handle, title, body_html, created_at, vendor, product_type, tags, is_digital, digital_filename, digital_content_type, digital_size_bytes, ${PRODUCT_RELATIONS}`;

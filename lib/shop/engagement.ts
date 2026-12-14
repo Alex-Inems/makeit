@@ -65,12 +65,127 @@ export function reviewSummary(rows: Array<{ rating: number }>) {
   return { count: rows.length, average: Math.round((total / rows.length) * 10) / 10 };
 }
 
+export const REVIEW_COOLDOWN_MS = 48 * 60 * 60 * 1000;
+
+export type ReviewEligibility = {
+  can_review: boolean;
+  login_required: boolean;
+  purchase_required: boolean;
+  cooldown_until: string | null;
+  reason: string;
+};
+
+async function customerHasPaidPurchase(shopId: string, customerId: string, productId?: string) {
+  const db = supabaseAdmin();
+  const { data: orders, error } = await db
+    .from("orders")
+    .select("id, order_line_items(product_id)")
+    .eq("shop_id", shopId)
+    .eq("customer_id", customerId)
+    .eq("financial_status", "paid");
+  if (error) throw error;
+  const rows = orders ?? [];
+  if (!rows.length) return false;
+  if (!productId) return true;
+  return rows.some((order) =>
+    (order.order_line_items ?? []).some((line: { product_id?: string | null }) => line.product_id === productId),
+  );
+}
+
+async function latestReviewAt(shopId: string, customerId: string) {
+  const db = supabaseAdmin();
+  const [shopRes, productRes] = await Promise.all([
+    db
+      .from("shop_reviews")
+      .select("created_at")
+      .eq("shop_id", shopId)
+      .eq("customer_id", customerId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    db
+      .from("product_reviews")
+      .select("created_at")
+      .eq("shop_id", shopId)
+      .eq("customer_id", customerId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  const times = [shopRes.data?.created_at, productRes.data?.created_at]
+    .filter(Boolean)
+    .map((value) => new Date(String(value)).getTime())
+    .filter((n) => Number.isFinite(n));
+  if (!times.length) return null;
+  return new Date(Math.max(...times)).toISOString();
+}
+
+/** Signed-in buyer only; one review per account every 48 hours (shop-wide). */
+export async function getReviewEligibility(
+  shopId: string,
+  customerId: string | null,
+  productId?: string,
+): Promise<ReviewEligibility> {
+  if (!customerId) {
+    return {
+      can_review: false,
+      login_required: true,
+      purchase_required: false,
+      cooldown_until: null,
+      reason: "Sign in to leave a review.",
+    };
+  }
+  const bought = await customerHasPaidPurchase(shopId, customerId, productId);
+  if (!bought) {
+    return {
+      can_review: false,
+      login_required: false,
+      purchase_required: true,
+      cooldown_until: null,
+      reason: productId
+        ? "Only customers who bought this product can review it."
+        : "Only customers who have bought from this store can leave a review.",
+    };
+  }
+  const lastAt = await latestReviewAt(shopId, customerId);
+  if (lastAt) {
+    const unlock = new Date(lastAt).getTime() + REVIEW_COOLDOWN_MS;
+    if (Date.now() < unlock) {
+      return {
+        can_review: false,
+        login_required: false,
+        purchase_required: false,
+        cooldown_until: new Date(unlock).toISOString(),
+        reason: "You can post another review after 48 hours.",
+      };
+    }
+  }
+  return {
+    can_review: true,
+    login_required: false,
+    purchase_required: false,
+    cooldown_until: null,
+    reason: "",
+  };
+}
+
+async function assertReviewAllowed(shopId: string, customerId: string | null, productId?: string) {
+  const eligibility = await getReviewEligibility(shopId, customerId, productId);
+  if (!eligibility.can_review) {
+    const err = new Error(eligibility.reason) as Error & { status?: number; eligibility?: ReviewEligibility };
+    err.status = eligibility.login_required ? 401 : 403;
+    err.eligibility = eligibility;
+    throw err;
+  }
+}
+
 export async function createProductReview(
   shopId: string,
   productId: string,
   visitor: StoreVisitor,
   input: { author_name?: string; author_email?: string; rating?: unknown; title?: string; body?: string },
 ) {
+  await assertReviewAllowed(shopId, visitor.customerId, productId);
   const rating = clampRating(input.rating);
   const author_name = String(input.author_name || "").trim().slice(0, 80);
   const body = String(input.body || "").trim().slice(0, 2000);
@@ -92,7 +207,7 @@ export async function createProductReview(
       shop_id: shopId,
       product_id: productId,
       customer_id: visitor.customerId,
-      guest_token: visitor.customerId ? null : visitor.guestToken,
+      guest_token: null,
       author_name,
       author_email: String(input.author_email || "").trim().toLowerCase().slice(0, 160) || null,
       rating,
@@ -114,6 +229,7 @@ export async function createShopReview(
   visitor: StoreVisitor,
   input: { author_name?: string; author_email?: string; rating?: unknown; title?: string; body?: string },
 ) {
+  await assertReviewAllowed(shopId, visitor.customerId);
   const rating = clampRating(input.rating);
   const author_name = String(input.author_name || "").trim().slice(0, 80);
   const body = String(input.body || "").trim().slice(0, 2000);
@@ -126,7 +242,7 @@ export async function createShopReview(
     .insert({
       shop_id: shopId,
       customer_id: visitor.customerId,
-      guest_token: visitor.customerId ? null : visitor.guestToken,
+      guest_token: null,
       author_name,
       author_email: String(input.author_email || "").trim().toLowerCase().slice(0, 160) || null,
       rating,

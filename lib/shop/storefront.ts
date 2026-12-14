@@ -36,7 +36,13 @@ export async function getPublishedProduct(handle: string) {
     .eq("status", "active")
     .maybeSingle();
   if (!data || !productHasImage(data)) return null;
-  return data;
+  // Optional digital meta (migration 0013). Ignore if columns are missing.
+  const { data: digital } = await supabaseAdmin()
+    .from("products")
+    .select("is_digital, digital_filename, digital_content_type, digital_size_bytes")
+    .eq("id", data.id)
+    .maybeSingle();
+  return digital ? { ...data, ...digital } : data;
 }
 
 export async function getCollection(handle: string) {

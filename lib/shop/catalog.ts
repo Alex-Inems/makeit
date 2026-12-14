@@ -34,11 +34,19 @@ export async function assertProductCanGoLive(productId: string) {
   if (!(await productImageCount(productId))) {
     throw new Error("Add a photo before this product can go live.");
   }
-  const { data } = await supabaseAdmin()
+  const { data, error } = await supabaseAdmin()
     .from("products")
     .select("is_digital, digital_storage_path")
     .eq("id", productId)
     .maybeSingle();
+  // Migration 0013 not applied yet — skip digital-file gate.
+  if (error) {
+    const message = String(error.message || "").toLowerCase();
+    if (message.includes("is_digital") || message.includes("digital_storage_path") || message.includes("schema cache")) {
+      return;
+    }
+    throw new Error(error.message);
+  }
   if (data?.is_digital && !data.digital_storage_path) {
     throw new Error("Upload the digital file (PDF, ZIP, etc.) before this product can go live.");
   }

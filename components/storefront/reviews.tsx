@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { storeFetch } from "@/lib/storefront/client";
+import { storeFetch, storeHref } from "@/lib/storefront/client";
 import { friendlyStoreError } from "@/lib/storefront/errors";
 
 export type ReviewItem = {
@@ -16,6 +17,13 @@ export type ReviewItem = {
 
 type Summary = { count: number; average: number };
 type ReviewPayload = { author_name: string; rating: number; body: string };
+type Eligibility = {
+  can_review: boolean;
+  login_required: boolean;
+  purchase_required: boolean;
+  cooldown_until: string | null;
+  reason: string;
+};
 
 function Stars({ value, onChange, label }: { value: number; onChange?: (n: number) => void; label?: string }) {
   return (
@@ -119,30 +127,55 @@ function ReviewList({ reviews }: { reviews: ReviewItem[] }) {
   );
 }
 
-export function ProductReviews({ productId }: { productId: string }) {
+function ReviewGate({ eligibility, pathname }: { eligibility: Eligibility | null; pathname: string }) {
+  if (!eligibility || eligibility.can_review) return null;
+  if (eligibility.login_required) {
+    return (
+      <p className="sf-meta">
+        <Link href={storeHref(`/account/login?next=${encodeURIComponent(pathname || "/")}`, pathname)}>Sign in</Link>
+        {" "}to leave a review after you’ve bought something here.
+      </p>
+    );
+  }
+  if (eligibility.purchase_required) {
+    return <p className="sf-meta">{eligibility.reason || "Buy a product first to leave a review."}</p>;
+  }
+  if (eligibility.cooldown_until) {
+    const when = new Date(eligibility.cooldown_until);
+    const label = Number.isFinite(when.getTime())
+      ? when.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+      : "48 hours";
+    return <p className="sf-meta">You can post another review after {label}.</p>;
+  }
+  return <p className="sf-meta">{eligibility.reason || "Reviews aren’t available right now."}</p>;
+}
+
+function useReviews(endpoint: string) {
   const pathname = usePathname();
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [summary, setSummary] = useState<Summary>({ count: 0, average: 0 });
+  const [eligibility, setEligibility] = useState<Eligibility | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    void storeFetch(`/api/shop/products/${productId}/reviews`, undefined, pathname)
+    void storeFetch(endpoint, undefined, pathname)
       .then((res) => res.json())
       .then((json) => {
         setReviews(json.reviews ?? []);
         setSummary(json.summary ?? { count: 0, average: 0 });
+        setEligibility(json.eligibility ?? null);
       })
       .catch(() => undefined);
-  }, [pathname, productId]);
+  }, [pathname, endpoint]);
 
   async function submit(payload: ReviewPayload) {
     setBusy(true);
     setError("");
     try {
       const res = await storeFetch(
-        `/api/shop/products/${productId}/reviews`,
+        endpoint,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -151,6 +184,7 @@ export function ProductReviews({ productId }: { productId: string }) {
         pathname,
       );
       const json = await res.json();
+      if (json.eligibility) setEligibility(json.eligibility);
       if (!res.ok) {
         setError(friendlyStoreError(json.error, "Couldn’t post your review. Please try again."));
         return;
@@ -162,6 +196,15 @@ export function ProductReviews({ productId }: { productId: string }) {
       setBusy(false);
     }
   }
+
+  return { pathname, reviews, summary, eligibility, busy, error, open, setOpen, submit };
+}
+
+export function ProductReviews({ productId }: { productId: string }) {
+  const { pathname, reviews, summary, eligibility, busy, error, open, setOpen, submit } = useReviews(
+    `/api/shop/products/${productId}/reviews`,
+  );
+  const canWrite = Boolean(eligibility?.can_review);
 
   return (
     <section className="sf-reviews" aria-label="Product reviews">
@@ -176,60 +219,24 @@ export function ProductReviews({ productId }: { productId: string }) {
         ) : null}
       </div>
       <ReviewList reviews={reviews} />
-      {open ? (
-        <ReviewForm onSubmit={submit} busy={busy} error={error} />
+      {canWrite ? (
+        open ? (
+          <ReviewForm onSubmit={submit} busy={busy} error={error} />
+        ) : (
+          <button type="button" className="sf-btn-secondary" onClick={() => setOpen(true)}>
+            Write a review
+          </button>
+        )
       ) : (
-        <button type="button" className="sf-btn-secondary" onClick={() => setOpen(true)}>
-          Write a review
-        </button>
+        <ReviewGate eligibility={eligibility} pathname={pathname} />
       )}
     </section>
   );
 }
 
 export function ShopReviews() {
-  const pathname = usePathname();
-  const [reviews, setReviews] = useState<ReviewItem[]>([]);
-  const [summary, setSummary] = useState<Summary>({ count: 0, average: 0 });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    void storeFetch("/api/shop/reviews", undefined, pathname)
-      .then((res) => res.json())
-      .then((json) => {
-        setReviews(json.reviews ?? []);
-        setSummary(json.summary ?? { count: 0, average: 0 });
-      })
-      .catch(() => undefined);
-  }, [pathname]);
-
-  async function submit(payload: ReviewPayload) {
-    setBusy(true);
-    setError("");
-    try {
-      const res = await storeFetch(
-        "/api/shop/reviews",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        },
-        pathname,
-      );
-      const json = await res.json();
-      if (!res.ok) {
-        setError(friendlyStoreError(json.error, "Couldn’t post your review. Please try again."));
-        return;
-      }
-      setReviews(json.reviews ?? []);
-      setSummary(json.summary ?? { count: 0, average: 0 });
-      setOpen(false);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { pathname, reviews, summary, eligibility, busy, error, open, setOpen, submit } = useReviews("/api/shop/reviews");
+  const canWrite = Boolean(eligibility?.can_review);
 
   return (
     <section className="sf-reviews sf-shop-reviews" aria-label="Store reviews">
@@ -246,14 +253,15 @@ export function ShopReviews() {
             <p className="sf-meta">Honest notes from people who bought here</p>
           )}
         </div>
-        {!open ? (
+        {canWrite && !open ? (
           <button type="button" className="sf-reviews-write" onClick={() => setOpen(true)}>
             Write a review
           </button>
         ) : null}
       </div>
       <ReviewList reviews={reviews.slice(0, 6)} />
-      {open ? <ReviewForm onSubmit={submit} busy={busy} error={error} /> : null}
+      {canWrite && open ? <ReviewForm onSubmit={submit} busy={busy} error={error} /> : null}
+      {!canWrite ? <ReviewGate eligibility={eligibility} pathname={pathname} /> : null}
     </section>
   );
 }
