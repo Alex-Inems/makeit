@@ -11,11 +11,10 @@ import {
   type PaymentMethodId,
   type PublicPay,
   normalizeMethod,
-  paymentLabel,
 } from "@/lib/shop/payments";
 import { digitsOnly } from "@/lib/storefront/model";
 import { storeFetch, storeHref } from "@/lib/storefront/client";
-import { PayDetails } from "@/components/storefront/pay-details";
+import { StoreAccountCard } from "@/components/storefront/pay-details";
 
 type PaystackPop = {
   setup: (opts: {
@@ -61,7 +60,7 @@ export default function CheckoutPage() {
     <Suspense
       fallback={
         <main className="sf-page sf-checkout">
-          <h1 className="sf-title">Checkout</h1>
+          <p className="sf-meta">Loading…</p>
         </main>
       }
     >
@@ -73,21 +72,14 @@ export default function CheckoutPage() {
 function CheckoutBody() {
   const router = useRouter();
   const pathname = usePathname();
-  const [cart, setCart] = useState<{
-    total: number;
-    subtotal: number;
-    shipping?: number;
-    tax?: number;
-    lines: unknown[];
-    digitalOnly?: boolean;
-  } | null>(null);
-  const [methods, setMethods] = useState<PaymentMethodId[]>([]);
+  const [cart, setCart] = useState<{ total: number; lines: unknown[] } | null>(null);
   const [pay, setPay] = useState<PublicPay>(emptyPay);
   const [domain, setDomain] = useState("store.local");
   const [customer, setCustomer] = useState<AccountCustomer | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>("paystack");
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     void storeFetch("/api/shop/account", undefined, pathname)
@@ -114,22 +106,26 @@ function CheckoutBody() {
           .then((res) => res.json())
           .then((json) => {
             const details = (json.shop?.pay as PublicPay) || emptyPay;
-            if (json.shop?.pay) setPay(details);
+            setPay(details);
             const next = Array.isArray(json.shop?.payments)
               ? (json.shop.payments as string[]).map(normalizeMethod).filter(Boolean)
               : [];
             let unique = checkoutMethods([...new Set(next)] as PaymentMethodId[], details);
             if (cartJson?.digitalOnly) unique = unique.filter((id) => id !== "cash");
             if (!unique.length) unique = ["transfer"];
-            setMethods(unique);
-            setPaymentMethod((current) => (unique.includes(current) ? current : unique[0]));
+            // Prefer online when available; otherwise transfer.
+            const preferred =
+              unique.find((id) => isPaystackCheckoutMethod(id)) ||
+              unique.find((id) => id === "transfer") ||
+              unique[0];
+            setPaymentMethod(preferred);
             if (json.shop?.shop_domain) setDomain(String(json.shop.shop_domain));
+            setReady(true);
           }),
       );
   }, [pathname, router]);
 
-  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function onPay() {
     const method = normalizeMethod(paymentMethod) || "transfer";
     if (isPaystackCheckoutMethod(method)) {
       if (!pay.paystack_public_key && !pay.payment_link) {
@@ -157,10 +153,6 @@ function CheckoutBody() {
       setSaving(false);
       if (json.login_required) {
         router.replace(storeHref(`/account/login?next=${encodeURIComponent("/checkout")}`, pathname));
-        return;
-      }
-      if (json.account_required) {
-        setSubmitError(json.error || "Update your account to continue.");
         return;
       }
       setSubmitError(json.error || "Could not place order");
@@ -214,20 +206,14 @@ function CheckoutBody() {
       }
     }
 
-    if (method === "link" && pay.payment_link) {
-      window.location.href = pay.payment_link;
-      return;
-    }
-
     setSaving(false);
     router.push(confirmation);
   }
 
   const method = normalizeMethod(paymentMethod) || "transfer";
-  const showMethodPicker = methods.length > 1;
   const totalLabel = cart ? formatMoney(cart.total) : "";
-  const displayName = [customer?.first_name, customer?.last_name].filter(Boolean).join(" ") || customer?.email || "";
-  const submitLabel = isPaystackCheckoutMethod(method)
+  const online = isPaystackCheckoutMethod(method);
+  const submitLabel = online
     ? saving
       ? "Opening…"
       : totalLabel
@@ -235,84 +221,41 @@ function CheckoutBody() {
         : "Pay now"
     : saving
       ? "Placing order…"
-      : "Place order";
+      : "I’ve sent the money";
+
+  if (!ready) {
+    return (
+      <main className="sf-page sf-checkout">
+        <p className="sf-meta">Loading…</p>
+      </main>
+    );
+  }
 
   return (
-    <main className="sf-page sf-checkout">
-      <header className="sf-checkout-top">
-        <h1 className="sf-title">Checkout</h1>
-        {cart ? <p className="sf-checkout-total">{formatMoney(cart.total)}</p> : null}
-      </header>
+    <main className="sf-page sf-checkout sf-checkout-pay">
+      <StoreAccountCard
+        pay={pay}
+        amount={cart?.total}
+        headline={online ? "Paid to this store account" : "Transfer to this store account"}
+      />
 
-      {customer ? (
-        <p className="sf-checkout-account">
-          {displayName ? <span>{displayName}</span> : null}
-          {customer.phone ? <span>{customer.phone}</span> : null}
-          <Link href={storeHref("/account", pathname)}>Account</Link>
+      {submitError ? (
+        <p className="sf-field-error">
+          {submitError}{" "}
+          {submitError.toLowerCase().includes("phone") || submitError.toLowerCase().includes("account") ? (
+            <Link href={storeHref("/account", pathname)}>Update account</Link>
+          ) : null}
         </p>
       ) : null}
 
-      {cart && (Number(cart.shipping) > 0 || Number(cart.tax) > 0) ? (
-        <dl className="sf-checkout-breakdown">
-          <div>
-            <dt>Items</dt>
-            <dd>{formatMoney(cart.subtotal)}</dd>
-          </div>
-          {Number(cart.shipping) > 0 ? (
-            <div>
-              <dt>Delivery</dt>
-              <dd>{formatMoney(cart.shipping || 0)}</dd>
-            </div>
-          ) : null}
-          {Number(cart.tax) > 0 ? (
-            <div>
-              <dt>Tax</dt>
-              <dd>{formatMoney(cart.tax || 0)}</dd>
-            </div>
-          ) : null}
-          <div className="sf-checkout-breakdown-total">
-            <dt>Total</dt>
-            <dd>{formatMoney(cart.total)}</dd>
-          </div>
-        </dl>
-      ) : null}
-
-      <form onSubmit={onSubmit} noValidate className="sf-checkout-form">
-        {showMethodPicker ? (
-          <div className="sf-pay-choices" role="radiogroup" aria-label="Payment">
-            {methods.map((item) => (
-              <button
-                key={item}
-                type="button"
-                role="radio"
-                aria-checked={paymentMethod === item}
-                className={`sf-pay-choice${paymentMethod === item ? " is-on" : ""}`}
-                onClick={() => setPaymentMethod(item)}
-              >
-                {paymentLabel(item)}
-              </button>
-            ))}
-          </div>
-        ) : null}
-
-        {/* Always show store bank details with copy */}
-        {(pay.account_number || method === "transfer") && (
-          <PayDetails method="transfer" pay={pay} amount={cart?.total} />
-        )}
-
-        {submitError ? (
-          <p className="sf-field-error">
-            {submitError}{" "}
-            {submitError.toLowerCase().includes("phone") || submitError.toLowerCase().includes("account") ? (
-              <Link href={storeHref("/account", pathname)}>Update account</Link>
-            ) : null}
-          </p>
-        ) : null}
-
-        <button type="submit" className="sf-cta sf-checkout-submit" disabled={saving || !cart?.lines?.length}>
-          {submitLabel}
-        </button>
-      </form>
+      <button
+        type="button"
+        className="sf-cta sf-checkout-submit"
+        disabled={saving || !cart?.lines?.length || !pay.account_number}
+        onClick={() => void onPay()}
+      >
+        {submitLabel}
+      </button>
     </main>
   );
 }

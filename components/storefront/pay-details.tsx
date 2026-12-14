@@ -4,7 +4,79 @@ import { useState } from "react";
 import { formatMoney } from "@/lib/shop/money";
 import { type PublicPay, normalizeMethod } from "@/lib/shop/payments";
 
-/** Only bank-transfer account details — other methods need no copy on checkout. */
+/** Store payout account — copyable so shoppers know exactly where money goes. */
+export function StoreAccountCard({
+  pay,
+  amount,
+  orderName,
+  headline = "Send to this account",
+}: {
+  pay: PublicPay;
+  amount?: number;
+  orderName?: string;
+  headline?: string;
+}) {
+  const [copied, setCopied] = useState<"number" | "name" | null>(null);
+
+  async function copy(value: string, kind: "number" | "name") {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(kind);
+      window.setTimeout(() => setCopied(null), 1600);
+    } catch {
+      setCopied(null);
+    }
+  }
+
+  if (!pay.account_number) {
+    return (
+      <div className="sf-store-account">
+        <p className="sf-store-account-empty">This store has not added a payout account yet.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="sf-store-account">
+      <p className="sf-store-account-kicker">{headline}</p>
+      {amount ? (
+        <p className="sf-store-account-amount">
+          {formatMoney(amount)}
+          {orderName ? <span> · {orderName}</span> : null}
+        </p>
+      ) : null}
+
+      <div className="sf-store-account-rows">
+        <div className="sf-store-account-row">
+          <span className="sf-store-account-label">Bank</span>
+          <span className="sf-store-account-value">{pay.bank_name || "Bank"}</span>
+        </div>
+        {pay.account_name ? (
+          <div className="sf-store-account-row">
+            <span className="sf-store-account-label">Account name</span>
+            <span className="sf-store-account-value">
+              {pay.account_name}
+              <button type="button" className="sf-copy" onClick={() => void copy(pay.account_name, "name")}>
+                {copied === "name" ? "Copied" : "Copy"}
+              </button>
+            </span>
+          </div>
+        ) : null}
+        <div className="sf-store-account-row is-number">
+          <span className="sf-store-account-label">Account number</span>
+          <span className="sf-store-account-value">
+            <span className="sf-pay-number">{pay.account_number}</span>
+            <button type="button" className="sf-copy" onClick={() => void copy(pay.account_number, "number")}>
+              {copied === "number" ? "Copied" : "Copy"}
+            </button>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** @deprecated Prefer StoreAccountCard on checkout; kept for confirmation when method is transfer. */
 export function PayDetails({
   method,
   pay,
@@ -18,61 +90,6 @@ export function PayDetails({
   payHref?: string;
 }) {
   const id = normalizeMethod(method);
-  const [copied, setCopied] = useState(false);
-
   if (id !== "transfer") return null;
-
-  async function copy(value: string) {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      setCopied(false);
-    }
-  }
-
-  if (!pay.account_number) {
-    return (
-      <div className="sf-pay-box">
-        <p className="sf-pay-lead">Bank details will be shared after you place the order.</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="sf-pay-box">
-      <dl className="sf-pay-dl">
-        <div>
-          <dt>Bank</dt>
-          <dd>{pay.bank_name || "Bank transfer"}</dd>
-        </div>
-        {pay.account_name ? (
-          <div>
-            <dt>Name</dt>
-            <dd>{pay.account_name}</dd>
-          </div>
-        ) : null}
-        <div>
-          <dt>Number</dt>
-          <dd>
-            <span className="sf-pay-number">{pay.account_number}</span>
-            <button type="button" className="sf-copy" onClick={() => void copy(pay.account_number)}>
-              {copied ? "Copied" : "Copy"}
-            </button>
-          </dd>
-        </div>
-        {amount ? (
-          <div>
-            <dt>Amount</dt>
-            <dd>
-              {formatMoney(amount)}
-              {orderName ? <span className="sf-pay-ref"> · ref {orderName}</span> : null}
-            </dd>
-          </div>
-        ) : null}
-      </dl>
-      {pay.bank_note ? <p className="sf-pay-note">{pay.bank_note}</p> : null}
-    </div>
-  );
+  return <StoreAccountCard pay={pay} amount={amount} orderName={orderName} />;
 }

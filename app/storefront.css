@@ -1448,129 +1448,107 @@ body:has(.store-app) {
   font-weight: 400;
 }
 
-.sf-checkout-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.25rem;
-}
-
-.sf-checkout-top .sf-title {
-  margin: 0;
-}
-
-.sf-checkout-total {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--text);
-  white-space: nowrap;
-}
-
-.sf-checkout-account {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.55rem 0.85rem;
-  margin: 0.65rem 0 0;
-  font-size: 0.88rem;
-  color: var(--text-muted);
-}
-
-.sf-checkout-account a {
-  margin-left: auto;
-  color: color-mix(in srgb, var(--primary, var(--brand, #e87b45)) 80%, #1c1917);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.sf-checkout-account a:hover {
-  text-decoration: underline;
-}
-
-.sf-checkout-breakdown {
-  margin: 0.75rem 0 0;
-  padding: 0.75rem 0.9rem;
-  border-radius: 0.85rem;
-  background: color-mix(in srgb, var(--surface, #fff) 80%, #f5f5f4);
-  border: 1px solid var(--border-strong, #e7e5e4);
-  display: grid;
-  gap: 0.4rem;
-}
-
-.sf-checkout-breakdown div {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  margin: 0;
-  font-size: 0.9rem;
-}
-
-.sf-checkout-breakdown dt {
-  margin: 0;
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-.sf-checkout-breakdown dd {
-  margin: 0;
-  font-weight: 650;
-}
-
-.sf-checkout-breakdown-total {
-  padding-top: 0.4rem;
-  border-top: 1px solid var(--border-strong, #e7e5e4);
-  font-size: 0.95rem;
-}
-
-.sf-checkout-form {
+.sf-checkout-pay {
   display: grid;
   gap: 1.15rem;
-}
-
-.sf-checkout-fields {
-  display: grid;
-  gap: 0;
-}
-
-.sf-checkout-fields .sf-field {
-  margin-top: 0.85rem;
-}
-
-.sf-checkout-fields .sf-field:first-child {
-  margin-top: 0;
-}
-
-.sf-pay-choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
-.sf-pay-choice {
-  min-height: 2.5rem;
-  padding: 0.55rem 0.95rem;
-  border-radius: 999px;
-  border: 1px solid var(--border-strong, #e7e5e4);
-  background: var(--surface, #fff);
-  color: var(--text);
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
-}
-
-.sf-pay-choice.is-on {
-  border-color: color-mix(in srgb, var(--primary, var(--brand, #e87b45)) 65%, #e7e5e4);
-  background: color-mix(in srgb, var(--primary, var(--brand, #e87b45)) 12%, #fff);
-  color: color-mix(in srgb, var(--primary, var(--brand, #e87b45)) 55%, #1c1917);
+  padding-top: 1.5rem;
+  padding-bottom: 2.5rem;
 }
 
 .sf-checkout-submit {
   width: 100%;
-  margin-top: 0.25rem;
+  margin-top: 0;
+}
+
+.sf-store-account {
+  margin: 0;
+  padding: 1.35rem 1.2rem 1.25rem;
+  border-radius: 1.15rem;
+  border: 1px solid var(--border-strong, #e7e5e4);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--primary, var(--brand, #e87b45)) 6%, #fff), #fff);
+  box-shadow: 0 12px 36px rgba(28, 25, 23, 0.06);
+}
+
+.sf-store-account-kicker {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--primary, var(--brand, #e87b45)) 70%, #57534e);
+}
+
+.sf-store-account-amount {
+  margin: 0.45rem 0 1.1rem;
+  font-size: clamp(1.55rem, 5vw, 1.9rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.sf-store-account-amount span {
+  font-size: 0.9rem;
+  font-weight: 550;
+  color: var(--text-muted);
+}
+
+.sf-store-account-rows {
+  display: grid;
+  gap: 0.95rem;
+}
+
+.sf-store-account-row {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.sf-store-account-label {
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.sf-store-account-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.sf-store-account-row.is-number .sf-pay-number {
+  font-size: 1.35rem;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-store-account-empty {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+}
+
+.sf-pay-number {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.sf-copy {
+  min-height: 2rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.55rem;
+  background: var(--surface, #fff);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
 }
 
 .sf-pay-box {
@@ -1581,73 +1559,6 @@ body:has(.store-app) {
   background: color-mix(in srgb, var(--surface, #fff) 88%, #f5f5f4);
   color: var(--text);
   font-size: 0.95rem;
-}
-
-.sf-pay-lead {
-  margin: 0;
-  font-weight: 650;
-}
-
-.sf-pay-dl {
-  margin: 0;
-  display: grid;
-  gap: 0.7rem;
-}
-
-.sf-pay-dl div {
-  margin: 0;
-}
-
-.sf-pay-dl dt {
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.sf-pay-dl dd {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-  margin: 0.15rem 0 0;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.sf-pay-number {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-}
-
-.sf-pay-ref {
-  font-weight: 500;
-  color: var(--text-muted);
-  font-size: 0.85rem;
-}
-
-.sf-pay-note {
-  margin: 0.85rem 0 0;
-  font-size: 0.82rem;
-  line-height: 1.4;
-  color: var(--text-muted);
-}
-
-.sf-copy {
-  min-height: 2rem;
-  padding: 0 0.7rem;
-  border: 1px solid var(--border-strong);
-  border-radius: 0.55rem;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 0.78rem;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.sf-pay-box .sf-cta {
-  margin-top: 12px;
 }
 
 .sf-trust {
