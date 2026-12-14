@@ -30,13 +30,24 @@ type Bootstrap = {
   error?: string;
 };
 
+type VisitStats = {
+  visitsToday?: number;
+  uniqueVisitors?: number;
+  visitsUnavailable?: boolean;
+};
+
 export default function AdminHome() {
   const [data, setData] = useState<Bootstrap | null>(null);
+  const [visits, setVisits] = useState<VisitStats | null>(null);
 
   useEffect(() => {
     void fetch("/api/shop/bootstrap")
       .then((res) => res.json())
       .then(setData);
+    void fetch("/api/shop/analytics")
+      .then((res) => res.json())
+      .then((json) => setVisits(json.stats || null))
+      .catch(() => undefined);
   }, []);
 
   const stats = data?.stats;
@@ -44,23 +55,65 @@ export default function AdminHome() {
   const websiteHref = data?.shop ? storefrontPath(data.shop) : "";
   const toPack = stats?.ordersToFulfill ?? 0;
   const products = stats?.productCount ?? 0;
+  const customers = stats?.customerCount ?? 0;
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-tight break-words md:text-[24px]">Hi, {name}</h1>
+    <div className="dash-home">
+      <div className="dash-hero">
+        <div className="min-w-0">
+          <p className="dash-eyebrow">Dashboard</p>
+          <h1 className="dash-title">Hi, {name}</h1>
+          <p className="dash-subtitle">Run your shop from here — products, orders, and visits.</p>
         </div>
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+        <div className="dash-hero-actions">
           <InstallDashboard />
           {websiteHref ? (
             <Button href={websiteHref} variant="secondary">
               See shop
             </Button>
           ) : null}
+          <Button href="/admin/products/new">Add product</Button>
         </div>
       </div>
+
       {data?.error ? <Card className="mb-4 p-4 text-[13px] text-danger">{data.error}</Card> : null}
+
+      <div className="dash-metrics">
+        <Card className="dash-metric">
+          <p className="dash-metric-label">Sold</p>
+          <p className="dash-metric-value">{stats?.salesLabel ?? "₦0"}</p>
+        </Card>
+        <Link href="/admin/orders" className="dash-metric-link">
+          <Card className="dash-metric">
+            <p className="dash-metric-label">To pack</p>
+            <p className="dash-metric-value">{toPack}</p>
+          </Card>
+        </Link>
+        <Link href="/admin/products" className="dash-metric-link">
+          <Card className="dash-metric">
+            <p className="dash-metric-label">Products</p>
+            <p className="dash-metric-value">{products}</p>
+          </Card>
+        </Link>
+        <Link href="/admin/analytics" className="dash-metric-link">
+          <Card className="dash-metric">
+            <p className="dash-metric-label">Visits today</p>
+            <p className="dash-metric-value">{visits?.visitsUnavailable ? "—" : (visits?.visitsToday ?? "—")}</p>
+          </Card>
+        </Link>
+        <Link href="/admin/customers" className="dash-metric-link">
+          <Card className="dash-metric">
+            <p className="dash-metric-label">Customers</p>
+            <p className="dash-metric-value">{customers}</p>
+          </Card>
+        </Link>
+        <Link href="/admin/analytics" className="dash-metric-link">
+          <Card className="dash-metric">
+            <p className="dash-metric-label">Shoppers</p>
+            <p className="dash-metric-value">{visits?.visitsUnavailable ? "—" : (visits?.uniqueVisitors ?? "—")}</p>
+          </Card>
+        </Link>
+      </div>
 
       <div className="dash-actions">
         <Link href="/admin/products/new" className="dash-action">
@@ -89,50 +142,45 @@ export default function AdminHome() {
         </Link>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <Card className="p-4">
-          <p className="text-[13px] text-muted">Sold</p>
-          <p className="mt-1 text-[22px] font-semibold">{stats?.salesLabel ?? "₦0"}</p>
+      <div className="dash-panels">
+        <Card className="dash-panel">
+          <div className="flex items-center justify-between px-4 py-3">
+            <h2 className="text-[15px] font-semibold">Latest orders</h2>
+            <Link href="/admin/orders" className="text-[13px] text-accent">
+              See all
+            </Link>
+          </div>
+          <ul>
+            {(data?.recentOrders ?? []).length === 0 ? (
+              <li className="px-4 pb-6 text-[13px] text-muted">No orders yet. Share your shop so people can buy.</li>
+            ) : (
+              (data?.recentOrders ?? []).slice(0, 6).map((order) => (
+                <li key={order.id} className="border-t border-line">
+                  <div className="flex min-h-14 items-center justify-between gap-3 px-4 py-3">
+                    <Link href={`/admin/orders/${order.id}`} className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{order.name}</span>
+                      <span className="block truncate text-[12px] text-muted">{order.email || "Customer"}</span>
+                    </Link>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <span className="font-medium">{formatMoney(order.total_price)}</span>
+                      <Link href={`/admin/orders/${order.id}/receipt`} className="text-[12px] text-accent">
+                        Receipt
+                      </Link>
+                    </div>
+                  </div>
+                </li>
+              ))
+            )}
+          </ul>
         </Card>
-        <Link href="/admin/products">
-          <Card className="p-4">
-            <p className="text-[13px] text-muted">In your shop</p>
-            <p className="mt-1 text-[22px] font-semibold">{products} {products === 1 ? "item" : "items"}</p>
+
+        {data?.shop && websiteHref ? (
+          <Card className="dash-panel p-4">
+            <h2 className="mb-3 text-[15px] font-semibold">Share your shop</h2>
+            <ShareShop url={websiteHref} name={data.shop.name || "my shop"} />
           </Card>
-        </Link>
+        ) : null}
       </div>
-
-      <Card className="mt-4">
-        <div className="flex items-center justify-between px-4 py-3">
-          <h2 className="text-[15px] font-semibold">Latest orders</h2>
-          <Link href="/admin/orders" className="text-[13px] text-accent">
-            See all
-          </Link>
-        </div>
-        <ul>
-          {(data?.recentOrders ?? []).length === 0 ? (
-            <li className="px-4 pb-6 text-[13px] text-muted">No orders yet. Share your shop so people can buy.</li>
-          ) : (
-            (data?.recentOrders ?? []).slice(0, 5).map((order) => (
-              <li key={order.id} className="border-t border-line">
-                <Link href={`/admin/orders/${order.id}`} className="flex min-h-14 items-center justify-between gap-3 px-4 py-3">
-                  <span>
-                    <span className="block font-medium">{order.name}</span>
-                    <span className="text-[12px] text-muted">{order.email || "Customer"}</span>
-                  </span>
-                  <span className="font-medium">{formatMoney(order.total_price)}</span>
-                </Link>
-              </li>
-            ))
-          )}
-        </ul>
-      </Card>
-
-      {data?.shop && websiteHref ? (
-        <Card className="mt-4 p-4">
-          <ShareShop url={websiteHref} name={data.shop.name || "my shop"} />
-        </Card>
-      ) : null}
     </div>
   );
 }

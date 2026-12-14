@@ -68,16 +68,26 @@ function OrderDetail() {
         hideActionsOnMobile
         primary={toPack ? <Button onClick={() => void act("fulfill")}>Mark packed</Button> : null}
         secondary={
-          order.status === "open" ? (
-            <Button variant="secondary" onClick={() => void act("cancel")}>
-              Cancel order
+          <>
+            <Button href={`/admin/orders/${order.id}/receipt`} variant="secondary">
+              Receipt
             </Button>
-          ) : null
+            {order.status === "open" ? (
+              <Button variant="secondary" onClick={() => void act("cancel")}>
+                Cancel order
+              </Button>
+            ) : null}
+          </>
         }
       />
       <div className="mb-4 flex flex-wrap gap-2">
         <Badge tone={statusTone(order.financial_status)}>{prettyStatus(order.financial_status)}</Badge>
         <Badge tone={statusTone(order.fulfillment_status)}>{prettyStatus(order.fulfillment_status)}</Badge>
+      </div>
+      <div className="mb-4 md:hidden">
+        <Button href={`/admin/orders/${order.id}/receipt`} variant="secondary">
+          View receipt
+        </Button>
       </div>
       <div className="space-y-4">
         <Card>

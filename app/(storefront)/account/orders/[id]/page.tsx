@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useParams, usePathname } from "next/navigation";
-import { formatMoney } from "@/lib/shop/money";
-import { storeFetch } from "@/lib/storefront/client";
+import { OrderReceipt, type ReceiptOrder, type ReceiptShop } from "@/components/receipts/order-receipt";
+import { storeFetch, storeHref } from "@/lib/storefront/client";
 
 export default function AccountOrderPage() {
   return (
@@ -16,40 +17,38 @@ export default function AccountOrderPage() {
 function OrderInner() {
   const { id } = useParams<{ id: string }>();
   const pathname = usePathname();
-  const [order, setOrder] = useState<{
-    name: string;
-    financial_status: string;
-    fulfillment_status: string;
-    total_price: number;
-    order_line_items: Array<{ title: string; quantity: number; price: number }>;
-  } | null>(null);
+  const [order, setOrder] = useState<ReceiptOrder | null>(null);
+  const [shop, setShop] = useState<ReceiptShop>({ name: "Store" });
 
   useEffect(() => {
     void storeFetch(`/api/shop/orders/${id}`, undefined, pathname)
       .then((res) => res.json())
-      .then((json) => setOrder(json.order));
+      .then((json) => setOrder(json.order || null));
+    void storeFetch("/api/shop/catalog", undefined, pathname)
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.shop) {
+          setShop({
+            name: json.shop.name || "Store",
+            phone: json.shop.phone || json.shop.whatsapp || null,
+            email: json.shop.email || null,
+            city: json.shop.city || null,
+            currency: json.shop.currency || "NGN",
+          });
+        }
+      });
   }, [id, pathname]);
 
   if (!order) return <main className="mx-auto max-w-3xl px-4 py-20 text-sm text-muted">Loading order…</main>;
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-12">
-      <p className="text-sm text-muted">Thank you</p>
-      <h1 className="mt-1 text-3xl font-semibold">{order.name}</h1>
-      <p className="mt-2 text-sm">
-        {order.financial_status} · {order.fulfillment_status}
-      </p>
-      <ul className="mt-8 divide-y divide-line">
-        {order.order_line_items?.map((line, i) => (
-          <li key={i} className="flex justify-between py-3 text-sm">
-            <span>
-              {line.title} × {line.quantity}
-            </span>
-            <span>{formatMoney(line.price * line.quantity)}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-4 text-right font-medium">{formatMoney(order.total_price)}</p>
+      <div className="mb-4 no-print">
+        <Link href={storeHref("/account", pathname)} className="text-sm text-accent">
+          ← Back to account
+        </Link>
+      </div>
+      <OrderReceipt order={order} shop={shop} />
     </main>
   );
 }

@@ -119,14 +119,19 @@ function ConfirmationBody() {
       <div style={{ textAlign: "left", marginTop: 20 }}>
         {paid ? <p className="sf-meta">Payment received.</p> : <PayDetails method={method} pay={pay} orderName={order.name} amount={order.total_price} payHref={method === "link" ? pay.payment_link : undefined} />}
       </div>
-      <Link href={storeHref("/", pathname)} className="sf-cta" style={{ marginTop: 24 }}>
-        Back to store
-      </Link>
-      {wa ? (
-        <a href={wa} className="sf-btn-secondary sf-btn-whatsapp" style={{ marginTop: 12 }} rel="noopener noreferrer">
-          Contact on WhatsApp
-        </a>
-      ) : null}
+      <div style={{ display: "grid", gap: 12, marginTop: 24 }}>
+        <Link href={storeHref(`/account/orders/${order.id}`, pathname)} className="sf-cta">
+          View / print receipt
+        </Link>
+        <Link href={storeHref("/", pathname)} className="sf-btn-secondary">
+          Back to store
+        </Link>
+        {wa ? (
+          <a href={wa} className="sf-btn-secondary sf-btn-whatsapp" rel="noopener noreferrer">
+            Contact on WhatsApp
+          </a>
+        ) : null}
+      </div>
     </main>
   );
 }
