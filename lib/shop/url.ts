@@ -134,9 +134,21 @@ export function storefrontPath(
   rest = "",
   host?: string | null,
 ) {
+  const path = !rest || rest === "/" || rest === "/store" ? "" : rest.startsWith("/") ? rest : `/${rest}`;
+  if (typeof shop !== "string") {
+    const primary = hostnameOf(shop.primary_domain);
+    const platform = hostnameOf(shop.shop_domain);
+    const apex = configuredAppDomain();
+    const isCustom =
+      primary &&
+      primary !== platform &&
+      (!apex || (primary !== apex && !primary.endsWith(`.${apex}`))) &&
+      !primary.endsWith(".lvh.me") &&
+      primary !== "localhost";
+    if (isCustom) return `https://${primary}${path}`;
+  }
   const slug = typeof shop === "string" ? shop : shopSlug(shop);
   if (!slug) return rest || "/";
-  const path = !rest || rest === "/" || rest === "/store" ? "" : rest.startsWith("/") ? rest : `/${rest}`;
   return `${storefrontOrigin(slug, host)}${path}`;
 }
 

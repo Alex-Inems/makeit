@@ -1,7 +1,16 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { ACCOUNT_COOKIE } from "@/lib/auth/constants";
-import { incomingHost, isLocalHostname, platformBase, shopSlugFromHost } from "@/lib/shop/url";
+import { findShopByHost } from "@/lib/shop/shop";
+import {
+  configuredAppDomain,
+  hostnameOf,
+  incomingHost,
+  isLocalHostname,
+  platformBase,
+  shopSlug,
+  shopSlugFromHost,
+} from "@/lib/shop/url";
 
 function hostPort(request: NextRequest) {
   const host = incomingHost(request.headers);
@@ -52,10 +61,20 @@ function rewriteToStore(request: NextRequest, slug: string, pathname: string) {
   return NextResponse.rewrite(url, { request: { headers: withStoreHeaders(request, slug) } });
 }
 
-export function proxy(request: NextRequest) {
+function isPlatformApex(hostname: string) {
+  const apex = configuredAppDomain();
+  if (!hostname) return true;
+  if (hostname === "localhost" || hostname === "127.0.0.1") return true;
+  if (apex && (hostname === apex || hostname === `www.${apex}`)) return true;
+  if (hostname === "lvh.me" || hostname === "www.lvh.me") return true;
+  return false;
+}
+
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const host = incomingHost(request.headers);
-  const hostSlug = shopSlugFromHost(host);
+  const hostname = hostnameOf(host);
+  let hostSlug = shopSlugFromHost(host);
 
   if (pathname.startsWith("/s/")) {
     const parts = pathname.split("/").filter(Boolean);
@@ -69,6 +88,16 @@ export function proxy(request: NextRequest) {
       url.pathname = dest;
       url.searchParams.delete("store");
       return NextResponse.redirect(url);
+    }
+  }
+
+  // Custom domain: resolve shop from Host when this isn't a platform subdomain.
+  if (!hostSlug && hostname && !isPlatformApex(hostname)) {
+    try {
+      const shop = await findShopByHost(hostname);
+      if (shop) hostSlug = shopSlug(shop);
+    } catch {
+      // Fall through to platform routing.
     }
   }
 
