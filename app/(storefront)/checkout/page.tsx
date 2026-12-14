@@ -67,7 +67,14 @@ function CheckoutBody() {
   const router = useRouter();
   const pathname = usePathname();
   const ids = { name: useId(), phone: useId(), address: useId() };
-  const [cart, setCart] = useState<{ total: number; subtotal: number; lines: unknown[]; digitalOnly?: boolean } | null>(null);
+  const [cart, setCart] = useState<{
+    total: number;
+    subtotal: number;
+    shipping?: number;
+    tax?: number;
+    lines: unknown[];
+    digitalOnly?: boolean;
+  } | null>(null);
   const [methods, setMethods] = useState<PaymentMethodId[]>([]);
   const [pay, setPay] = useState<PublicPay>(emptyPay);
   const [domain, setDomain] = useState("store.local");
@@ -247,6 +254,31 @@ function CheckoutBody() {
         <h1 className="sf-title">Checkout</h1>
         {cart ? <p className="sf-checkout-total">{formatMoney(cart.total)}</p> : null}
       </header>
+
+      {cart && (Number(cart.shipping) > 0 || Number(cart.tax) > 0) ? (
+        <dl className="sf-checkout-breakdown">
+          <div>
+            <dt>Items</dt>
+            <dd>{formatMoney(cart.subtotal)}</dd>
+          </div>
+          {Number(cart.shipping) > 0 ? (
+            <div>
+              <dt>Delivery</dt>
+              <dd>{formatMoney(cart.shipping || 0)}</dd>
+            </div>
+          ) : null}
+          {Number(cart.tax) > 0 ? (
+            <div>
+              <dt>Tax</dt>
+              <dd>{formatMoney(cart.tax || 0)}</dd>
+            </div>
+          ) : null}
+          <div className="sf-checkout-breakdown-total">
+            <dt>Total</dt>
+            <dd>{formatMoney(cart.total)}</dd>
+          </div>
+        </dl>
+      ) : null}
 
       <form onSubmit={onSubmit} noValidate className="sf-checkout-form">
         <div className="sf-checkout-fields">

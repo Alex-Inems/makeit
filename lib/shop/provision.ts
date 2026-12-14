@@ -114,7 +114,8 @@ export async function provisionShop(input: {
   if (market) await db.from("market_regions").insert({ market_id: market.id, country_code: country });
   const { data: zone } = await db.from("shipping_zones").insert({ shop_id: shop.id, name: "Domestic", countries: [{ code: country }] }).select("id").single();
   if (zone) await db.from("shipping_rates").insert({ zone_id: zone.id, name: "Standard", price: 0 });
-  await db.from("tax_rates").insert({ shop_id: shop.id, country_code: country, name: "VAT", rate: country === "NG" ? 0.075 : 0 });
+  // Default VAT off — merchants opt in under Taxes. Auto 7.5% made small orders look inflated.
+  await db.from("tax_rates").insert({ shop_id: shop.id, country_code: country, name: "VAT", rate: 0 });
   try {
     await provisionShopThemes(shop.id, input.industry);
   } catch {

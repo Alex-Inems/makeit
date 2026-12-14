@@ -1469,6 +1469,41 @@ body:has(.store-app) {
   white-space: nowrap;
 }
 
+.sf-checkout-breakdown {
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--surface, #fff) 80%, #f5f5f4);
+  border: 1px solid var(--border-strong, #e7e5e4);
+  display: grid;
+  gap: 0.4rem;
+}
+
+.sf-checkout-breakdown div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.sf-checkout-breakdown dt {
+  margin: 0;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.sf-checkout-breakdown dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+.sf-checkout-breakdown-total {
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--border-strong, #e7e5e4);
+  font-size: 0.95rem;
+}
+
 .sf-checkout-form {
   display: grid;
   gap: 1.15rem;
