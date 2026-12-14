@@ -26,8 +26,14 @@ function AccountBody() {
   useEffect(() => {
     void storeFetch("/api/shop/account", undefined, pathname)
       .then((res) => res.json())
-      .then(setData);
-  }, [pathname]);
+      .then((json) => {
+        if (!json.customer) {
+          router.replace(storeHref("/account/login", pathname));
+          return;
+        }
+        setData(json);
+      });
+  }, [pathname, router]);
 
   async function signOut() {
     await storeFetch("/api/shop/account", { method: "DELETE" }, pathname);
@@ -37,14 +43,8 @@ function AccountBody() {
 
   if (!data?.customer) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-12">
-        <h1 className="text-3xl font-semibold">Account</h1>
-        <p className="mt-4 text-sm text-muted">
-          <Link href={storeHref("/account/login", pathname)} className="text-accent">
-            Sign in
-          </Link>{" "}
-          or create an account to track orders.
-        </p>
+      <main className="mx-auto max-w-3xl px-4 py-12 text-sm text-muted">
+        Taking you to sign in…
       </main>
     );
   }

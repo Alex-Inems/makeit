@@ -1,7 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { currentStoreSlug } from "@/lib/storefront/client";
 import { collectionHandles, sortedMedia, type StoreBrand, type StoreCollection, type StoreProduct } from "@/lib/storefront/model";
+import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
 import { StoreCloser, StoreHero } from "./hero";
 import { HomeVideo } from "./home-video";
 import { ProductCard, ProductCardSkeleton } from "./product-card";
@@ -49,15 +51,30 @@ export function ProductListing({
   const [sort, setSort] = useState<SortId>("newest");
   const [sortOpen, setSortOpen] = useState(false);
   const [collection, setCollection] = useState(activeCollection);
+  const [cachedProducts, setCachedProducts] = useState<StoreProduct[]>([]);
+  const [cachedCollections, setCachedCollections] = useState<StoreCollection[]>([]);
 
-  const chips = collections.filter((item) => item.handle !== "all");
+  useEffect(() => {
+    const key = brand.handle || currentStoreSlug() || "store";
+    if (products.length) {
+      writeOfflineCatalog(key, { savedAt: Date.now(), shop: brand, products, collections });
+      return;
+    }
+    const cached = readOfflineCatalog(key);
+    if (cached?.products?.length) setCachedProducts(cached.products);
+    if (cached?.collections?.length) setCachedCollections(cached.collections);
+  }, [brand, products, collections]);
+
+  const sourceProducts = products.length ? products : cachedProducts;
+  const sourceCollections = collections.length ? collections : cachedCollections.length ? cachedCollections : collections;
+  const chips = sourceCollections.filter((item) => item.handle !== "all");
   const hasFilters = Boolean(query.trim()) || (collection !== "all" && collection !== "");
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const selected = collections.find((item) => item.handle === collection);
+    const selected = sourceCollections.find((item) => item.handle === collection);
     const members = collection !== "all" && selected ? new Set(collectionHandles(selected)) : null;
-    const filtered = products.filter((product) => {
+    const filtered = sourceProducts.filter((product) => {
       if (!sortedMedia(product).length) return false;
       if (members && !members.has(product.handle)) return false;
       if (needle && !product.title.toLowerCase().includes(needle) && !(product.body_html || "").toLowerCase().includes(needle)) {
@@ -72,7 +89,7 @@ export function ProductListing({
       return String(b.created_at || "").localeCompare(String(a.created_at || ""));
     });
     return sorted;
-  }, [products, query, sort, collection, collections]);
+  }, [sourceProducts, query, sort, collection, sourceCollections]);
 
   function chooseCollection(handle: string) {
     setCollection(handle);
@@ -107,6 +124,7 @@ export function ProductListing({
         />
       </form>
       {promoHero ? <StoreHero brand={brand} /> : null}
+      {hero ? <ShopReviews /> : null}
       <div className="sf-toolbar">
         <div className="sf-sort">
           <button type="button" className="sf-sort-btn" aria-haspopup="listbox" aria-expanded={sortOpen} onClick={() => setSortOpen((open) => !open)}>
@@ -188,7 +206,6 @@ export function ProductListing({
         </div>
       )}
       {hero ? <HomeVideo url={brand.video_url} poster={brand.video_poster_url || brand.banner_url} /> : null}
-      {hero ? <ShopReviews /> : null}
       {hero ? <StoreCloser brand={brand} /> : null}
     </main>
   );

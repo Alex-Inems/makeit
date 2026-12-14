@@ -118,22 +118,89 @@ export default function AnalyticsPage() {
         </Card>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card className="p-4">
-          <p className="text-[13px] text-muted">Visits today</p>
-          <p className="mt-1 text-[22px] font-semibold tabular-nums">{loading && !stats ? "…" : (stats?.visitsToday ?? "—")}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-[13px] text-muted">This week</p>
-          <p className="mt-1 text-[22px] font-semibold tabular-nums">{stats?.visitsWeek ?? "—"}</p>
-          <p className="mt-1 text-[12px] text-muted">
-            {stats?.uniqueVisitors ?? 0} unique · {stats?.uniqueCustomers ?? 0} signed in
-          </p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-[13px] text-muted">All time</p>
-          <p className="mt-1 text-[22px] font-semibold tabular-nums">{stats?.visitsTotal ?? "—"}</p>
-        </Card>
+      <section className="analytics-visits">
+        <div className="analytics-visits-hero">
+          <div>
+            <p className="analytics-eyebrow">Store visits</p>
+            <p className="analytics-big">{loading && !stats ? "…" : (stats?.visitsToday ?? 0)}</p>
+            <p className="analytics-big-label">today</p>
+          </div>
+          <dl className="analytics-visits-side">
+            <div>
+              <dt>This week</dt>
+              <dd>{stats?.visitsWeek ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>Unique</dt>
+              <dd>{stats?.uniqueVisitors ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>Signed in</dt>
+              <dd>{stats?.uniqueCustomers ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>All time</dt>
+              <dd>{stats?.visitsTotal ?? "—"}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div className="analytics-trend">
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <h2 className="text-[15px] font-semibold">Last 14 days</h2>
+            <p className="text-[12px] text-muted tabular-nums">{stats?.visitsWeek ?? 0} this week</p>
+          </div>
+          {trend.length === 0 ? (
+            <p className="py-10 text-center text-[13px] text-muted">No visits yet — share your shop link.</p>
+          ) : (
+            <div className="analytics-bars" role="img" aria-label="Visits over the last 14 days">
+              {trend.map((day) => {
+                const height = Math.max(8, Math.round((day.count / maxTrend) * 100));
+                return (
+                  <div key={day.day} className="analytics-bar" title={`${day.label}: ${day.count}`}>
+                    <span className="analytics-bar-count">{day.count || ""}</span>
+                    <div className="analytics-bar-fill" style={{ height: `${height}%` }} />
+                    <span className="analytics-bar-day">{day.label.split(",")[0]}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="analytics-pages">
+          <h2 className="text-[15px] font-semibold">Pages visited</h2>
+          <p className="mt-1 text-[12px] text-muted">Most opened paths this week</p>
+          {pages.length === 0 ? (
+            <p className="mt-8 pb-2 text-center text-[13px] text-muted">No page views yet.</p>
+          ) : (
+            <ol className="analytics-page-list">
+              {pages.map((page, index) => (
+                <li key={page.path} className="analytics-page-row">
+                  <span className="analytics-page-rank" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <div className="analytics-page-main">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="truncate font-medium">{pathLabel(page.path)}</span>
+                      <span className="shrink-0 text-[13px] tabular-nums text-muted">{page.count}</span>
+                    </div>
+                    <div className="analytics-page-track">
+                      <div
+                        className="analytics-page-fill"
+                        style={{ width: `${Math.max(8, Math.round((page.count / maxPage) * 100))}%` }}
+                      />
+                    </div>
+                    <p className="text-[11px] tabular-nums text-muted">{page.share}% of visits</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      </section>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <Card className="p-4">
           <p className="text-[13px] text-muted">Customers</p>
           <p className="mt-1 text-[22px] font-semibold tabular-nums">{stats?.customerCount ?? "—"}</p>
@@ -147,63 +214,6 @@ export default function AnalyticsPage() {
           <p className="mt-1 text-[22px] font-semibold">{stats?.salesLabel ?? "—"}</p>
         </Card>
       </div>
-
-      <Card className="mt-4 p-4">
-        <div className="mb-3 flex items-end justify-between gap-3">
-          <div>
-            <h2 className="text-[15px] font-semibold">Last 14 days</h2>
-            <p className="text-[12px] text-muted">Page views recorded on your storefront</p>
-          </div>
-          <p className="text-[12px] text-muted tabular-nums">{stats?.visitsWeek ?? 0} this week</p>
-        </div>
-        {trend.length === 0 ? (
-          <p className="py-8 text-center text-[13px] text-muted">No traffic in this window yet.</p>
-        ) : (
-          <div className="flex h-36 items-end gap-1.5 sm:gap-2">
-            {trend.map((day) => {
-              const height = Math.max(4, Math.round((day.count / maxTrend) * 100));
-              return (
-                <div key={day.day} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1">
-                  <span className="text-[10px] tabular-nums text-muted">{day.count || ""}</span>
-                  <div
-                    className="w-full rounded-t-md bg-accent/85 transition-[height]"
-                    style={{ height: `${height}%` }}
-                    title={`${day.label}: ${day.count}`}
-                  />
-                  <span className="truncate text-[10px] text-muted">{day.label.split(",")[0]}</span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Card>
-
-      <Card className="mt-4 p-4">
-        <h2 className="text-[15px] font-semibold">Popular pages</h2>
-        <p className="mt-1 text-[12px] text-muted">Where people spent time this week</p>
-        {pages.length === 0 ? (
-          <p className="mt-6 pb-2 text-center text-[13px] text-muted">No page hits yet.</p>
-        ) : (
-          <ul className="mt-4 space-y-3">
-            {pages.map((page) => (
-              <li key={page.path}>
-                <div className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
-                  <span className="truncate font-medium">{pathLabel(page.path)}</span>
-                  <span className="shrink-0 tabular-nums text-muted">
-                    {page.count} · {page.share}%
-                  </span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-[#f0ece8]">
-                  <div
-                    className="h-full rounded-full bg-accent"
-                    style={{ width: `${Math.max(6, Math.round((page.count / maxPage) * 100))}%` }}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
 
       <Card className="mt-4">
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">

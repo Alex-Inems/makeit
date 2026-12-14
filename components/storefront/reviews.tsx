@@ -101,9 +101,16 @@ function ReviewList({ reviews }: { reviews: ReviewItem[] }) {
       {reviews.map((review) => (
         <li key={review.id} className="sf-review-item">
           <div className="sf-review-head">
-            <Stars value={review.rating} />
-            <strong>{review.author_name}</strong>
-            <time dateTime={review.created_at}>{new Date(review.created_at).toLocaleDateString()}</time>
+            <span className="sf-review-avatar" aria-hidden="true">
+              {(review.author_name || "?").trim().charAt(0).toUpperCase()}
+            </span>
+            <div className="sf-review-meta">
+              <strong>{review.author_name}</strong>
+              <Stars value={review.rating} />
+            </div>
+            <time dateTime={review.created_at}>
+              {new Date(review.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+            </time>
           </div>
           <p className="sf-review-body">{review.body}</p>
         </li>
@@ -227,23 +234,26 @@ export function ShopReviews() {
   return (
     <section className="sf-reviews sf-shop-reviews" aria-label="Store reviews">
       <div className="sf-reviews-header">
-        <h2 className="sf-title" style={{ fontSize: 16 }}>
-          Store reviews
-        </h2>
-        {summary.count ? (
-          <p className="sf-meta">
-            {summary.average} ★ · {summary.count}
-          </p>
+        <div>
+          <h2 className="sf-reviews-title">What shoppers say</h2>
+          {summary.count ? (
+            <p className="sf-reviews-summary">
+              <span className="sf-reviews-avg">{summary.average.toFixed(1)}</span>
+              <Stars value={Math.round(summary.average)} />
+              <span className="sf-meta">{summary.count} review{summary.count === 1 ? "" : "s"}</span>
+            </p>
+          ) : (
+            <p className="sf-meta">Honest notes from people who bought here</p>
+          )}
+        </div>
+        {!open ? (
+          <button type="button" className="sf-reviews-write" onClick={() => setOpen(true)}>
+            Write a review
+          </button>
         ) : null}
       </div>
       <ReviewList reviews={reviews.slice(0, 6)} />
-      {open ? (
-        <ReviewForm onSubmit={submit} busy={busy} error={error} />
-      ) : (
-        <button type="button" className="sf-btn-secondary" onClick={() => setOpen(true)}>
-          Rate this store
-        </button>
-      )}
+      {open ? <ReviewForm onSubmit={submit} busy={busy} error={error} /> : null}
     </section>
   );
 }

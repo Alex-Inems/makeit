@@ -6,7 +6,8 @@ import { Suspense, useEffect, useState } from "react";
 import type { StoreBrand } from "@/lib/storefront/model";
 import { paymentLabel, whatsappHref } from "@/lib/storefront/model";
 import { brandCopy, DEFAULT_DELIVERY, DEFAULT_PAYMENTS, emptyStoreBrand } from "@/lib/storefront/defaults";
-import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { storeFetch, storeHref, currentStoreSlug } from "@/lib/storefront/client";
+import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
 import { storeInitial, themeVars } from "@/lib/storefront/theme";
 import { ProductCard } from "./product-card";
 import { WhatsAppWidget } from "./whatsapp-widget";
@@ -33,6 +34,35 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
   const storeHandle = shop.handle || null;
 
   useEffect(() => {
+    const cacheKey = storeHandle || currentStoreSlug(pathname) || "store";
+    const cached = readOfflineCatalog(cacheKey);
+    if (cached?.shop) {
+      setLive((current) => {
+        const base = current ?? emptyStoreBrand;
+        return {
+          ...base,
+          name: cached.shop?.name || base.name,
+          handle: cached.shop?.handle || base.handle || storeHandle,
+          currency: cached.shop?.currency || base.currency || "NGN",
+          brand_color: cached.shop?.brand_color ?? base.brand_color,
+          logo_url: cached.shop?.logo_url || base.logo_url,
+          phone: cached.shop?.phone || base.phone,
+          tagline: cached.shop?.tagline || base.tagline,
+          description: cached.shop?.description || base.description,
+          banner_url: cached.shop?.banner_url || base.banner_url,
+          video_url: cached.shop?.video_url || base.video_url,
+          video_poster_url: cached.shop?.video_poster_url || base.video_poster_url,
+          cta_label: cached.shop?.cta_label || base.cta_label,
+          cta_url: cached.shop?.cta_url || base.cta_url,
+          hero_style: cached.shop?.hero_style === "promo" ? "promo" : base.hero_style,
+          city: cached.shop?.city ?? base.city,
+          email: cached.shop?.email ?? base.email,
+          payments: cached.shop?.payments || base.payments,
+          pay: cached.shop?.pay || base.pay,
+        };
+      });
+    }
+
     void storeFetch("/api/shop/owner-access", undefined, pathname, storeHandle)
       .then((res) => res.json())
       .then((json) => {
@@ -70,10 +100,24 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
               pay: json.shop.pay || base.pay,
             };
           });
+          writeOfflineCatalog(cacheKey, {
+            savedAt: Date.now(),
+            shop: json.shop,
+            products: json.products,
+            collections: json.collections,
+          });
         }
-        setError(json.error || "");
+        // Only surface a hard error when we have no SSR/cached brand to show.
+        if (json.error && !brand?.name && !cached?.shop) setError(json.error);
+        else setError("");
       })
-      .catch(() => setError("Could not load this store. Check your connection and try again."));
+      .catch(() => {
+        if (!brand?.name && !cached?.shop) {
+          setError("Could not load this store. Check your connection and try again.");
+        } else {
+          setError("");
+        }
+      });
     void storeFetch("/api/shop/cart", undefined, pathname, storeHandle)
       .then((res) => res.json())
       .then((json) => setCount((json.lines ?? []).reduce((sum: number, line: { quantity: number }) => sum + line.quantity, 0)))
@@ -94,7 +138,7 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
     }
     window.addEventListener("makeit:cart", onCart);
     return () => window.removeEventListener("makeit:cart", onCart);
-  }, [pathname, storeHandle]);
+  }, [pathname, storeHandle, brand?.name]);
 
   const whatsapp = whatsappHref(shop.phone);
   const copy = brandCopy(shop);
@@ -121,7 +165,7 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
                 Dashboard
               </a>
             ) : null}
-            <Link href={href("/account")} className="sf-icon-btn" aria-label="Account">
+            <Link href={href("/account/login?next=/account")} className="sf-icon-btn" aria-label="Account">
               <AccountIcon />
             </Link>
             <Link href={href("/saved")} className="sf-icon-btn" aria-label="Saved">

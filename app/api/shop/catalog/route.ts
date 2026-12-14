@@ -53,24 +53,33 @@ export async function GET(request: Request) {
       .eq("shop_id", shop.id);
     const { data: pages } = await db.from("pages").select("id, title, handle").eq("shop_id", shop.id);
     const { data: policies } = await db.from("policies").select("handle, title").eq("shop_id", shop.id);
-    return Response.json({
+    const body = {
       shop: shopPayload,
       products: listableProducts(products),
       collections: collections ?? [],
       pages: pages ?? [],
       policies: policies ?? [],
+    };
+    return Response.json(body, {
+      headers: {
+        // Let browsers / CDN keep a short copy so a flaky network still shows products.
+        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=600",
+      },
     });
   } catch (error) {
     const err = error as { message?: string };
     if (isMissingRelation(err) || err.message?.includes("schema cache") || err.message?.includes("No shop") || err.message?.includes("Store not found")) {
-      return Response.json({
-        shop: { name: "MAKEIT", brand_color: "#E87B45" },
-        products: [],
-        collections: [],
-        pages: [],
-        policies: [],
-        error: "Could not load this store. Check your connection and try again.",
-      });
+      return Response.json(
+        {
+          shop: { name: "MAKEIT", brand_color: "#E87B45" },
+          products: [],
+          collections: [],
+          pages: [],
+          policies: [],
+          error: "Could not load this store. Check your connection and try again.",
+        },
+        { status: 503 },
+      );
     }
     return shopError(err);
   }
