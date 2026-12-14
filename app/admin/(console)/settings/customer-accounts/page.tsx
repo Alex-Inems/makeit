@@ -7,7 +7,7 @@ export default function Page() {
   return (
     <SettingsForm
       title="Customer accounts"
-      subtitle="Let shoppers create accounts so you can see who visits and who buys."
+      subtitle="Shoppers sign in with Supabase email or phone before checkout."
       build={(form, current) => ({
         settings: {
           ...current.settings,
@@ -17,16 +17,16 @@ export default function Page() {
     >
       {(current) => {
         const accounts = (current.settings.customer_accounts || {}) as { type?: string };
-        const type = accounts.type === "disabled" ? "disabled" : accounts.type === "required" ? "required" : "optional";
+        const type = accounts.type === "disabled" ? "disabled" : "optional";
         return (
           <Field label="Accounts">
             <select name="type" className={inputClass} defaultValue={type}>
-              <option value="optional">Allow sign up and sign in</option>
-              <option value="required">Encourage accounts (shown in shop header)</option>
-              <option value="disabled">Turn off customer accounts</option>
+              <option value="optional">On — shoppers can sign in / create accounts</option>
+              <option value="disabled">Off — hide account features (checkout still requires sign-in when Auth is configured)</option>
             </select>
             <p className="mt-1 text-[12px] text-muted">
-              When accounts are on, shoppers can register with email and password. Visits from signed-in shoppers show with their name on Analytics.
+              Checkout always asks shoppers to sign in first (email code, phone code, or password) via Supabase Auth. Set{" "}
+              <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> and enable Email/Phone providers in your Supabase project.
             </p>
           </Field>
         );

@@ -70,6 +70,23 @@ function CheckoutBody() {
   const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
+    void storeFetch("/api/shop/account", undefined, pathname)
+      .then((res) => res.json())
+      .then((json) => {
+        if (!json.customer) {
+          router.replace(storeHref(`/account/login?next=${encodeURIComponent("/checkout")}`, pathname));
+          return;
+        }
+        const fullName = [json.customer.first_name, json.customer.last_name].filter(Boolean).join(" ").trim();
+        setForm((current) => ({
+          ...current,
+          full_name: current.full_name || fullName,
+          phone: current.phone || String(json.customer.phone || ""),
+        }));
+      })
+      .catch(() => {
+        router.replace(storeHref(`/account/login?next=${encodeURIComponent("/checkout")}`, pathname));
+      });
     void storeFetch("/api/shop/cart", undefined, pathname)
       .then((res) => res.json())
       .then(setCart);
@@ -90,7 +107,7 @@ function CheckoutBody() {
         );
         if (json.shop?.shop_domain) setDomain(String(json.shop.shop_domain));
       });
-  }, [pathname]);
+  }, [pathname, router]);
 
   function validate(next = form) {
     const result: typeof errors = {};
@@ -133,6 +150,10 @@ function CheckoutBody() {
     const json = await res.json();
     if (!res.ok) {
       setSaving(false);
+      if (json.login_required) {
+        router.replace(storeHref(`/account/login?next=${encodeURIComponent("/checkout")}`, pathname));
+        return;
+      }
       setSubmitError(json.error || "Could not place order");
       return;
     }

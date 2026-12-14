@@ -1,0 +1,183 @@
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { normalizeEmail } from "@/lib/auth/account";
+import { createAccount, findAccountByEmail, findAccountById } from "@/lib/auth/store";
+import { hashPassword } from "@/lib/auth/password";
+
+function digitsPhone(value: string) {
+  const digits = value.replace(/\D/g, "");
+  if (digits.length === 11 && digits.startsWith("0")) return `+234${digits.slice(1)}`;
+  if (digits.length === 13 && digits.startsWith("234")) return `+${digits}`;
+  if (digits.length === 10) return `+234${digits}`;
+  if (value.trim().startsWith("+") && digits.length >= 10) return `+${digits}`;
+  return value.trim();
+}
+
+export function toE164Phone(value: string) {
+  return digitsPhone(value);
+}
+
+export async function ensureMerchantAccount(input: {
+  authUserId: string;
+  email?: string | null;
+  phone?: string | null;
+  firstName?: string | null;
+}) {
+  const email = normalizeEmail(input.email || "");
+  const phone = input.phone ? toE164Phone(input.phone) : "";
+  const db = supabaseAdmin();
+
+  const { data: byAuth } = await db
+    .from("accounts")
+    .select("id, email, first_name, last_name, password_hash, auth_user_id, phone")
+    .eq("auth_user_id", input.authUserId)
+    .maybeSingle();
+  if (byAuth) return byAuth;
+
+  if (email) {
+    const existing = await findAccountByEmail(email);
+    if (existing) {
+      await db
+        .from("accounts")
+        .update({
+          auth_user_id: input.authUserId,
+          phone: phone || null,
+          first_name: input.firstName || existing.first_name,
+        })
+        .eq("id", existing.id);
+      return { ...existing, auth_user_id: input.authUserId, phone: phone || null };
+    }
+  }
+
+  if (!email) {
+    throw new Error("An email is required for merchant accounts");
+  }
+
+  const account = await createAccount({
+    email,
+    password_hash: await hashPassword(`supabase:${input.authUserId}`),
+    first_name: input.firstName || null,
+  });
+  await db
+    .from("accounts")
+    .update({ auth_user_id: input.authUserId, phone: phone || null })
+    .eq("id", account.id);
+  return { ...account, auth_user_id: input.authUserId, phone: phone || null };
+}
+
+export async function ensureShopCustomer(input: {
+  shopId: string;
+  authUserId: string;
+  email?: string | null;
+  phone?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+}) {
+  const email = normalizeEmail(input.email || "");
+  const phone = input.phone ? toE164Phone(input.phone) : "";
+  const db = supabaseAdmin();
+
+  const { data: byAuth } = await db
+    .from("customers")
+    .select("id, email, phone, first_name, last_name, auth_user_id")
+    .eq("shop_id", input.shopId)
+    .eq("auth_user_id", input.authUserId)
+    .maybeSingle();
+  if (byAuth) return byAuth;
+
+  if (email) {
+    const { data: byEmail } = await db
+      .from("customers")
+      .select("id, email, phone, first_name, last_name, auth_user_id")
+      .eq("shop_id", input.shopId)
+      .eq("email", email)
+      .maybeSingle();
+    if (byEmail) {
+      const { data } = await db
+        .from("customers")
+        .update({
+          auth_user_id: input.authUserId,
+          phone: phone || byEmail.phone,
+          first_name: input.firstName || byEmail.first_name,
+          last_name: input.lastName || byEmail.last_name,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", byEmail.id)
+        .select("id, email, phone, first_name, last_name, auth_user_id")
+        .single();
+      return data;
+    }
+  }
+
+  if (phone) {
+    const { data: byPhone } = await db
+      .from("customers")
+      .select("id, email, phone, first_name, last_name, auth_user_id")
+      .eq("shop_id", input.shopId)
+      .eq("phone", phone)
+      .maybeSingle();
+    if (byPhone) {
+      const { data } = await db
+        .from("customers")
+        .update({
+          auth_user_id: input.authUserId,
+          email: email || byPhone.email,
+          first_name: input.firstName || byPhone.first_name,
+          last_name: input.lastName || byPhone.last_name,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", byPhone.id)
+        .select("id, email, phone, first_name, last_name, auth_user_id")
+        .single();
+      return data;
+    }
+  }
+
+  const syntheticEmail = email || `${phone.replace(/\D/g, "") || input.authUserId.slice(0, 8)}@customers.local`;
+  const { data, error } = await db
+    .from("customers")
+    .insert({
+      shop_id: input.shopId,
+      email: syntheticEmail,
+      phone: phone || null,
+      first_name: input.firstName || null,
+      last_name: input.lastName || null,
+      auth_user_id: input.authUserId,
+      state: "enabled",
+    })
+    .select("id, email, phone, first_name, last_name, auth_user_id")
+    .single();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function linkLegacyMerchantToAuth(email: string, password: string, authUserId: string) {
+  const account = await findAccountByEmail(email);
+  if (!account) return null;
+  await supabaseAdmin()
+    .from("accounts")
+    .update({ auth_user_id: authUserId })
+    .eq("id", account.id);
+  return findAccountById(account.id);
+}
+
+export async function createSupabaseAuthUser(input: { email: string; password: string; phone?: string; fullName?: string }) {
+  const admin = supabaseAdmin();
+  const { data, error } = await admin.auth.admin.createUser({
+    email: input.email,
+    password: input.password,
+    phone: input.phone ? toE164Phone(input.phone) : undefined,
+    email_confirm: true,
+    phone_confirm: Boolean(input.phone),
+    user_metadata: { full_name: input.fullName || "", role: "merchant" },
+  });
+  if (error) {
+    const message = error.message.toLowerCase();
+    if (message.includes("already") || message.includes("registered")) {
+      const { data: listed } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
+      const found = listed?.users?.find((user) => normalizeEmail(user.email || "") === normalizeEmail(input.email));
+      if (found) return found;
+    }
+    throw new Error(error.message);
+  }
+  return data.user;
+}

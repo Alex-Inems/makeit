@@ -56,6 +56,25 @@ export function supabaseServiceKey() {
   return required("SUPABASE_SERVICE_ROLE_KEY");
 }
 
+/** Browser/server anon key for Supabase Auth (Settings → API → anon public). */
+export function supabaseAnonKey() {
+  return process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() || "";
+}
+
+export function supabasePublicUrl() {
+  const value = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || process.env.SUPABASE_URL?.trim() || "";
+  if (!value) return "";
+  try {
+    return new URL(value).origin;
+  } catch {
+    return "";
+  }
+}
+
+export function supabaseAuthConfigured() {
+  return Boolean(supabasePublicUrl() && supabaseAnonKey());
+}
+
 export function adminSecret() {
   return required("ADMIN_SECRET");
 }

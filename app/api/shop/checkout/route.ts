@@ -3,6 +3,7 @@ import { shopError } from "@/lib/shop/guard";
 import { cartCookieName, CART_COOKIE, completeCheckout } from "@/lib/shop/cart";
 import { peekStorefrontShop } from "@/lib/shop/shop";
 import { digitsOnly, validPhone } from "@/lib/storefront/model";
+import { requireCheckoutCustomer } from "@/lib/shop/checkout-auth";
 
 function splitName(fullName: string) {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
@@ -15,17 +16,28 @@ export async function POST(request: Request) {
   try {
     const shop = await peekStorefrontShop(request);
     if (!shop) return Response.json({ error: "Store not found" }, { status: 404 });
+
+    const customer = await requireCheckoutCustomer(shop.id);
+    if (!customer) {
+      return Response.json(
+        { error: "Sign in to checkout", login_required: true },
+        { status: 401 },
+      );
+    }
+
     const body = await request.json();
-    const fullName = String(body.full_name || `${body.first_name || ""} ${body.last_name || ""}`).trim();
-    const phone = String(body.phone || "").trim();
+    const fullName =
+      String(body.full_name || `${body.first_name || ""} ${body.last_name || ""}`).trim() ||
+      [customer.first_name, customer.last_name].filter(Boolean).join(" ").trim() ||
+      "Customer";
+    const phone = String(body.phone || customer.phone || "").trim();
     const address = String(body.address || body.address1 || "").trim();
     const payment = String(body.payment_method || "transfer").trim();
     if (!fullName) return Response.json({ error: "Name is required" }, { status: 400 });
     if (!validPhone(phone)) return Response.json({ error: "Enter a valid phone number" }, { status: 400 });
     if (!address) return Response.json({ error: "Address is required" }, { status: 400 });
     const names = splitName(fullName);
-    const guestEmail = `${digitsOnly(phone)}@orders.${shop.shop_domain}`.toLowerCase();
-    const email = String(body.email || "").trim().toLowerCase() || guestEmail;
+    const email = customer.email || String(body.email || "").trim().toLowerCase() || `${digitsOnly(phone)}@orders.${shop.shop_domain}`.toLowerCase();
     const order = await completeCheckout({
       shop,
       email,

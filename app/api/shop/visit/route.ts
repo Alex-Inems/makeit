@@ -51,6 +51,6 @@ export async function POST(request: Request) {
     }
     return res;
   } catch (error) {
-    return publicShopError(error);
+    return publicShopError(error as { message?: string });
   }
 }

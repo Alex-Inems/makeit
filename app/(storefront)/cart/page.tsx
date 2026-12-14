@@ -35,6 +35,7 @@ function CartFallback() {
 function CartBody() {
   const pathname = usePathname();
   const [cart, setCart] = useState<Cart | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
   const [error, setError] = useState("");
   const currency = "NGN";
 
@@ -51,6 +52,10 @@ function CartBody() {
 
   useEffect(() => {
     void load();
+    void storeFetch("/api/shop/account", undefined, pathname)
+      .then((res) => res.json())
+      .then((json) => setSignedIn(Boolean(json.customer)))
+      .catch(() => setSignedIn(false));
   }, [pathname]);
 
   async function update(line: CartLine, quantity: number) {
@@ -123,8 +128,12 @@ function CartBody() {
             <span>Subtotal</span>
             <span>{formatMoney(cart.subtotal, currency)}</span>
           </div>
-          <Link href={storeHref("/checkout", pathname)} className="sf-cta" style={{ marginTop: 16 }}>
-            Proceed to Checkout
+          <Link
+            href={storeHref(signedIn ? "/checkout" : `/account/login?next=${encodeURIComponent("/checkout")}`, pathname)}
+            className="sf-cta"
+            style={{ marginTop: 16 }}
+          >
+            {signedIn ? "Proceed to checkout" : "Sign in to checkout"}
           </Link>
         </>
       )}

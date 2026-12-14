@@ -4,10 +4,13 @@ import { hashPassword } from "@/lib/auth/password";
 import { ACCOUNT_COOKIE, SHOP_COOKIE } from "@/lib/auth/constants";
 import { accountCookie, shopCookie, signAccountId } from "@/lib/auth/session";
 import { createAccount, findAccountByEmail } from "@/lib/auth/store";
+import { createSupabaseAuthUser } from "@/lib/auth/supabase-bridge";
+import { supabaseAuthConfigured } from "@/lib/env";
 import { provisionShop } from "@/lib/shop/provision";
 import { consented } from "@/lib/shop/policies";
 import { incomingHost, shopSlug } from "@/lib/shop/url";
 import { validPhone } from "@/lib/storefront/model";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const maxDuration = 30;
 
@@ -49,7 +52,23 @@ export async function POST(request: Request) {
     if (await findAccountByEmail(email)) {
       return NextResponse.json({ error: "That email is already registered. Log in instead." }, { status: 409 });
     }
+    let authUserId: string | null = null;
+    if (supabaseAuthConfigured()) {
+      try {
+        const user = await createSupabaseAuthUser({ email, password, phone, fullName: firstName || name });
+        authUserId = user?.id || null;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Could not create auth user";
+        if (/already|registered/i.test(message)) {
+          return NextResponse.json({ error: "That email is already registered. Log in instead." }, { status: 409 });
+        }
+        return NextResponse.json({ error: message }, { status: 400 });
+      }
+    }
     const account = await createAccount({ email, password_hash: await hashPassword(password), first_name: firstName });
+    if (authUserId) {
+      await supabaseAdmin().from("accounts").update({ auth_user_id: authUserId, phone }).eq("id", account.id);
+    }
     const shop = await provisionShop({
       name,
       email,

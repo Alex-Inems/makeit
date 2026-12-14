@@ -56,6 +56,7 @@ function CategoryEditor() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!collection) return;
     setSaving(true);
     setError("");
     setSaved("");
@@ -81,7 +82,7 @@ function CategoryEditor() {
   }
 
   async function remove() {
-    if (collection.handle === "all") return;
+    if (!collection || collection.handle === "all") return;
     if (!window.confirm("Delete this category?")) return;
     const res = await fetch(`/api/shop/collections/${id}`, { method: "DELETE" });
     const json = await res.json();
