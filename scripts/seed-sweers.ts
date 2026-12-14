@@ -289,6 +289,17 @@ async function main() {
     await client.from("collections").update({ image_src: PRODUCTS[0].images[0] }).eq("id", hoodiesId);
   }
 
+  const { data: accounts } = await client
+    .from("accounts")
+    .select("id,email")
+    .in("email", ["inema9886@gmail.com", "brikoch56@gmail.com"]);
+  for (const account of accounts ?? []) {
+    const { error } = await client
+      .from("account_shops")
+      .upsert({ account_id: account.id, shop_id: shopId }, { onConflict: "account_id,shop_id" });
+    console.log(error ? `link ${account.email}: ${error.message}` : `linked ${account.email}`);
+  }
+
   const origin = storefrontOrigin("sweers", "localhost:3000");
   console.log("\nSweers is ready");
   console.log(`Shop id: ${shopId}`);

@@ -186,9 +186,10 @@ export function ProductView({
           className={`sf-btn-secondary${liked ? " is-on" : ""}`}
           onClick={() => void engage("like")}
           aria-pressed={liked}
+          aria-label={liked ? "Unlike" : "Like"}
         >
-          {liked ? "Liked" : "Like"}
-          {likeCount ? ` · ${likeCount}` : ""}
+          {liked ? "❤️" : "🤍"}
+          {likeCount ? ` ${likeCount}` : ""}
         </button>
         <button
           type="button"
