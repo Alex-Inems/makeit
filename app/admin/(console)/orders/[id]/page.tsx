@@ -58,8 +58,8 @@ function OrderDetail() {
   }
 
   if (!order) return <p className="text-sm text-muted">Loading order…</p>;
-  const toPack = order.fulfillment_status !== "fulfilled" && order.status === "open";
   const unpaid = String(order.financial_status || "").toLowerCase() !== "paid" && order.status === "open";
+  const toPack = !unpaid && order.fulfillment_status !== "fulfilled" && order.status === "open";
   const showMobileActions = unpaid || toPack || order.status === "open";
 
   return (
@@ -89,7 +89,9 @@ function OrderDetail() {
       />
       <div className="mb-3 flex flex-wrap gap-2">
         <Badge tone={statusTone(order.financial_status)}>{prettyStatus(order.financial_status)}</Badge>
-        <Badge tone={statusTone(order.fulfillment_status)}>{prettyStatus(order.fulfillment_status)}</Badge>
+        {!unpaid ? (
+          <Badge tone={statusTone(order.fulfillment_status)}>{prettyStatus(order.fulfillment_status)}</Badge>
+        ) : null}
       </div>
 
       {showMobileActions ? (

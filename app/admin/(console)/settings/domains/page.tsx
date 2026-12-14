@@ -4,7 +4,42 @@ import { useEffect, useState } from "react";
 import { Button, Card, Field, PageHeader, inputClass } from "@/components/admin/ui";
 
 type DomainRow = { id: string; host: string; kind: string; ssl_enabled: boolean };
-type DnsRecord = { type: string; name: string; value: string };
+type DnsRecord = { type: string; name: string; value: string; hint?: string };
+type VerificationRow = { domain?: string; reason?: string; type: string; value: string };
+type DnsBundle = {
+  host: string;
+  target: string;
+  apex?: boolean;
+  records: DnsRecord[];
+};
+
+function CopyValue({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1400);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  return (
+    <div className="dns-copy-row">
+      <div className="min-w-0">
+        <p className="dns-copy-label">{label}</p>
+        <p className="dns-copy-value" title={value}>
+          {value}
+        </p>
+      </div>
+      <button type="button" className="dns-copy-btn" onClick={() => void copy()}>
+        {copied ? "Copied" : "Copy"}
+      </button>
+    </div>
+  );
+}
 
 export default function DomainsPage() {
   const [host, setHost] = useState("");
@@ -13,7 +48,8 @@ export default function DomainsPage() {
   const [publicLink, setPublicLink] = useState("");
   const [target, setTarget] = useState("");
   const [autoConnect, setAutoConnect] = useState(false);
-  const [dns, setDns] = useState<{ host: string; target: string; records: DnsRecord[] } | null>(null);
+  const [dns, setDns] = useState<DnsBundle | null>(null);
+  const [verification, setVerification] = useState<VerificationRow[]>([]);
   const [verified, setVerified] = useState<boolean | null>(null);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
@@ -31,6 +67,23 @@ export default function DomainsPage() {
     setPublicLink(json.shop?.public_link || json.shop?.platform_link || "");
     setTarget(json.target || "");
     setAutoConnect(Boolean(json.auto_connect));
+
+    const custom = (json.domains || []).find(
+      (row: DomainRow) => row.kind === "primary" && !(json.shop?.platform_link || "").includes(row.host),
+    ) as DomainRow | undefined;
+    if (custom?.host) {
+      const check = await fetch("/api/shop/domains", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ host: custom.host, action: "verify" }),
+      });
+      const status = await check.json().catch(() => ({}));
+      if (check.ok) {
+        if (status.dns) setDns(status.dns);
+        setVerified(Boolean(status.verified));
+        setVerification(Array.isArray(status.verification) ? status.verification : []);
+      }
+    }
   }
 
   useEffect(() => {
@@ -43,6 +96,7 @@ export default function DomainsPage() {
     setError("");
     setSaved("");
     setVerified(null);
+    setVerification([]);
     const res = await fetch("/api/shop/domains", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -58,6 +112,7 @@ export default function DomainsPage() {
     setDns(json.dns || null);
     setPublicLink(json.public_link || "");
     setVerified(typeof json.hosting?.verified === "boolean" ? json.hosting.verified : null);
+    setVerification(Array.isArray(json.hosting?.verification) ? json.hosting.verification : []);
     if (json.hosting?.skipped) {
       setSaved("Domain saved. Platform hosting isn’t configured yet — DNS alone won’t finish SSL until Vercel is connected.");
     } else if (json.hosting?.verified) {
@@ -103,7 +158,12 @@ export default function DomainsPage() {
     }
     if (json.dns) setDns(json.dns);
     setVerified(Boolean(json.verified));
-    setSaved(json.verified ? "Domain verified — HTTPS should be ready." : "Still waiting on DNS. Recheck in a few minutes.");
+    setVerification(Array.isArray(json.verification) ? json.verification : []);
+    if (json.verified) {
+      setSaved("Domain verified — HTTPS should be ready.");
+    } else {
+      setSaved("Still waiting on DNS. Match the records below exactly, then recheck in a few minutes.");
+    }
   }
 
   async function remove(domainHost: string) {
@@ -125,8 +185,15 @@ export default function DomainsPage() {
     setPublicLink(json.public_link || "");
     setDns(null);
     setVerified(null);
+    setVerification([]);
     setSaved("Domain removed.");
   }
+
+  const records = dns?.records?.length
+    ? dns.records
+    : target
+      ? [{ type: "CNAME", name: "www", value: target, hint: "Add your domain first to get exact records." }]
+      : [];
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -171,27 +238,80 @@ export default function DomainsPage() {
         ) : null}
       </Card>
 
-      {(dns || target) && (
-        <Card className="mb-4 space-y-3 p-4">
-          <h2 className="text-[15px] font-semibold">DNS setup</h2>
-          <p className="text-[13px] text-muted">
-            In your domain registrar, add these records. Once they propagate, HTTPS turns on automatically
-            {verified === true ? " — already verified." : "."}
-          </p>
-          <ul className="space-y-2 text-[13px]">
-            {(dns?.records || [{ type: "CNAME", name: "www", value: target }]).map((row) => (
-              <li key={`${row.type}-${row.name}`} className="rounded-xl border border-line px-3 py-2">
-                <span className="font-medium">{row.type}</span> · {row.name} → {row.value}
+      {records.length > 0 ? (
+        <Card className="mb-4 space-y-4 p-4">
+          <div>
+            <h2 className="text-[15px] font-semibold">DNS setup</h2>
+            <p className="mt-1 text-[13px] text-muted">
+              In your domain registrar, add these records exactly. Tap Copy for each value.
+              {verified === true ? " Already verified." : ""}
+            </p>
+          </div>
+
+          {dns?.apex ? (
+            <div className="dns-tip">
+              <p className="font-medium">Why this uses an A record</p>
+              <p className="mt-1">
+                Root domains (like <span className="font-medium">{dns.host}</span>) can’t use a CNAME. Point an{" "}
+                <strong>A</strong> record at <code>76.76.21.21</code> (or the IP shown below). Name is{" "}
+                <code>@</code> or blank — not the full domain, and not <code>www</code>.
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-4">
+                <li>Wrong: A name set to your full domain (yourbrand.com)</li>
+                <li>Wrong: CNAME on the root / @</li>
+                <li>Wrong: old parking IP still pointing elsewhere</li>
+                <li>Right: Type A · Name @ · Value the IP below</li>
+              </ul>
+            </div>
+          ) : dns?.host ? (
+            <div className="dns-tip">
+              <p className="font-medium">Why this uses a CNAME (not A)</p>
+              <p className="mt-1">
+                <span className="font-medium">{dns.host}</span> is a subdomain. Use a <strong>CNAME</strong> only.
+                An A record on that name will fail verification — delete any A/AAAA for the same name first.
+              </p>
+            </div>
+          ) : null}
+
+          <ul className="dns-record-list">
+            {records.map((row) => (
+              <li key={`${row.type}-${row.name}-${row.value}`} className="dns-record-card">
+                <div className="dns-record-badge">{row.type}</div>
+                <CopyValue label="Name / host" value={row.name} />
+                <CopyValue label="Value / points to" value={row.value} />
+                {row.hint ? <p className="dns-record-hint">{row.hint}</p> : null}
               </li>
             ))}
           </ul>
+
+          {verification.length > 0 && verified !== true ? (
+            <div className="space-y-3">
+              <div>
+                <h3 className="text-[14px] font-semibold">Extra verification records</h3>
+                <p className="mt-1 text-[12px] text-muted">
+                  Your host asked for these as well (often a TXT). Add them, wait a few minutes, then check again.
+                </p>
+              </div>
+              <ul className="dns-record-list">
+                {verification.map((row) => (
+                  <li key={`${row.type}-${row.value}`} className="dns-record-card">
+                    <div className="dns-record-badge">{row.type}</div>
+                    {row.domain ? <CopyValue label="Name / host" value={row.domain} /> : null}
+                    <CopyValue label="Value" value={row.value} />
+                    {row.reason ? <p className="dns-record-hint">{row.reason}</p> : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
           {dns?.host ? (
             <Button variant="secondary" disabled={busy} onClick={() => void checkDns(dns.host)}>
               {busy ? "Checking…" : "Check DNS / SSL"}
             </Button>
           ) : null}
         </Card>
-      )}
+      ) : null}
 
       <Card>
         <div className="px-4 py-3">

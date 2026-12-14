@@ -1,6 +1,6 @@
 import "server-only";
 
-import { vercelDefaultDns, type VercelDnsHint } from "@/lib/hosting/vercel-dns";
+import { dnsHostLabel, isApexHost, vercelDefaultDns, type VercelDnsHint } from "@/lib/hosting/vercel-dns";
 
 export { vercelDefaultDns } from "@/lib/hosting/vercel-dns";
 
@@ -56,33 +56,52 @@ function errorMessage(json: { error?: { message?: string }; message?: string }, 
 }
 
 export async function getVercelDnsHints(host: string): Promise<VercelDnsHint> {
-  if (!vercelDomainsConfigured()) return vercelDefaultDns(host);
+  const fallback = vercelDefaultDns(host);
+  if (!vercelDomainsConfigured()) return fallback;
   try {
     const { res, json } = await vercelFetch(`/v6/domains/${encodeURIComponent(host)}/config`);
-    if (!res.ok) return vercelDefaultDns(host);
+    if (!res.ok) return fallback;
     const cnames = (json.recommendedCNAME || json.cnames) as Array<string | { value?: string; rank?: number }> | undefined;
     const aValues = (json.recommendedIPv4 || json.aValues) as Array<string | { value?: string }> | undefined;
     const cnameValue =
       (typeof cnames?.[0] === "string" ? cnames[0] : cnames?.[0]?.value) || "cname.vercel-dns.com";
     const aValue =
       (typeof aValues?.[0] === "string" ? aValues[0] : aValues?.[0]?.value) || "76.76.21.21";
-    const labels = host.split(".");
-    const isApex = labels.length <= 2;
-    if (isApex) {
+    if (isApexHost(host)) {
       return {
         target: aValue,
+        apex: true,
         records: [
-          { type: "A", name: "@", value: aValue },
-          { type: "CNAME", name: "www", value: cnameValue },
+          {
+            type: "A",
+            name: "@",
+            value: aValue,
+            hint: "Root domain only. Name is usually @ or left blank — not your full domain. Value must be this IP, not a hostname.",
+          },
+          {
+            type: "CNAME",
+            name: "www",
+            value: cnameValue,
+            hint: "Optional but recommended so www also opens your shop.",
+          },
         ],
       };
     }
+    const name = dnsHostLabel(host);
     return {
       target: cnameValue,
-      records: [{ type: "CNAME", name: labels[0] || "www", value: cnameValue }],
+      apex: false,
+      records: [
+        {
+          type: "CNAME",
+          name,
+          value: cnameValue,
+          hint: "Subdomains use CNAME, not an A record. If an A record already exists for this name, remove it first.",
+        },
+      ],
     };
   } catch {
-    return vercelDefaultDns(host);
+    return fallback;
   }
 }
 

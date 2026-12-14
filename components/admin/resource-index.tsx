@@ -80,6 +80,8 @@ export function ResourceIndex({
     const pay = String(row.financial_status ?? "").toLowerCase();
     const fulfill = String(row.fulfillment_status ?? "").toLowerCase();
     const needle = tab.toLowerCase();
+    // "To pack" is only for paid orders waiting to ship.
+    if (needle === "unfulfilled") return pay === "paid" && fulfill === "unfulfilled";
     return status === needle || pay === needle || fulfill === needle;
   });
 
@@ -165,6 +167,7 @@ export function ResourceIndex({
                 const price = priceLabel(row);
                 const money = typeof row.total_price === "number" ? formatMoney(row.total_price) : "";
                 const isOrder = Boolean(row.financial_status || row.fulfillment_status) && !showThumb;
+                const orderPaid = String(row.financial_status ?? "").toLowerCase() === "paid";
                 return (
                   <li key={String(row.id)}>
                     <Link
@@ -197,7 +200,7 @@ export function ResourceIndex({
                             {row.financial_status ? (
                               <Badge tone={statusTone(String(row.financial_status))}>{prettyStatus(String(row.financial_status))}</Badge>
                             ) : null}
-                            {row.fulfillment_status ? (
+                            {orderPaid && row.fulfillment_status ? (
                               <Badge tone={statusTone(String(row.fulfillment_status))}>{prettyStatus(String(row.fulfillment_status))}</Badge>
                             ) : null}
                           </span>
@@ -231,10 +234,18 @@ export function ResourceIndex({
                   <tr key={String(row.id)} className="border-t border-line hover:bg-[#f7f7f7]">
                     {columns.map((col, index) => {
                       const raw = get(row, col.key);
+                      const orderPaid = String(row.financial_status ?? "").toLowerCase() === "paid";
                       let content: ReactNode = raw == null ? "—" : String(raw);
                       if (col.type === "money" && typeof raw === "number") content = formatMoney(raw);
                       if (col.type === "date" && raw) content = new Date(String(raw)).toLocaleString();
-                      if (col.type === "badge" && raw) content = <Badge tone={statusTone(String(raw))}>{prettyStatus(String(raw))}</Badge>;
+                      if (col.type === "badge" && raw) {
+                        // Packing tags only after payment.
+                        if (col.key === "fulfillment_status" && !orderPaid) {
+                          content = "—";
+                        } else {
+                          content = <Badge tone={statusTone(String(raw))}>{prettyStatus(String(raw))}</Badge>;
+                        }
+                      }
                       if (col.type === "count" && Array.isArray(raw)) content = String(raw.length);
                       const first = href && index === 0;
                       const inner = first ? (

@@ -13,20 +13,27 @@ export async function GET() {
   try {
     const shop = await getShop();
     const db = supabaseAdmin();
-    const [orders, products, customers, checkouts, unfulfilled, settings, verification] = await Promise.all([
+    const [orders, products, customers, checkouts, paidSales, unfulfilled, settings, verification] = await Promise.all([
       db.from("orders").select("id, name, email, total_price, financial_status, fulfillment_status, created_at").eq("shop_id", shop.id).order("created_at", { ascending: false }).limit(8),
       db.from("products").select("id", { count: "exact", head: true }).eq("shop_id", shop.id),
       db.from("customers").select("id", { count: "exact", head: true }).eq("shop_id", shop.id),
       db.from("checkouts").select("id", { count: "exact", head: true }).eq("shop_id", shop.id).eq("status", "open"),
-      db.from("orders").select("id, total_price").eq("shop_id", shop.id).eq("status", "open").eq("fulfillment_status", "unfulfilled"),
+      db.from("orders").select("total_price").eq("shop_id", shop.id).eq("financial_status", "paid"),
+      db
+        .from("orders")
+        .select("id, total_price")
+        .eq("shop_id", shop.id)
+        .eq("status", "open")
+        .eq("financial_status", "paid")
+        .eq("fulfillment_status", "unfulfilled"),
       db.from("shop_settings").select("onboarding").eq("shop_id", shop.id).maybeSingle(),
       account ? getAccountVerification(account.id) : Promise.resolve({ verified: true, email: "" }),
     ]);
-    const err = orders.error || products.error || customers.error;
+    const err = orders.error || products.error || customers.error || paidSales.error || unfulfilled.error;
     if (err && isMissingRelation(err)) {
       return Response.json({ error: "Commerce tables are missing. Run the MAKEIT SQL migrations in the editor." }, { status: 503 });
     }
-    const sales = (orders.data ?? []).reduce((sum, order) => sum + (order.total_price ?? 0), 0);
+    const sales = (paidSales.data ?? []).reduce((sum, order) => sum + (order.total_price ?? 0), 0);
     const fulfillTotal = (unfulfilled.data ?? []).reduce((sum, order) => sum + (order.total_price ?? 0), 0);
     return Response.json({
       shop,

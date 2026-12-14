@@ -24,6 +24,7 @@ export async function dnsInstructions(host: string) {
   return {
     host,
     target: hints.target,
+    apex: hints.apex,
     records: hints.records,
     auto_connect: vercelDomainsConfigured(),
   };

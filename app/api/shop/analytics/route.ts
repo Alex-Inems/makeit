@@ -30,8 +30,9 @@ export async function GET(request: Request) {
     const [orders, customers, visitsTodayRes, visitsWeekRes, visitsTotalRes, windowVisits] = await Promise.all([
       db
         .from("orders")
-        .select("id, total_price, created_at")
+        .select("id, total_price, created_at, financial_status")
         .eq("shop_id", shop.id)
+        .eq("financial_status", "paid")
         .order("created_at", { ascending: false })
         .limit(500),
       db
