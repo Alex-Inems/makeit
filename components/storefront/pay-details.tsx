@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { formatMoney } from "@/lib/shop/money";
-import { type PublicPay, isPaystackCheckoutMethod, normalizeMethod, type PaymentMethodId } from "@/lib/shop/payments";
+import { type PublicPay, normalizeMethod } from "@/lib/shop/payments";
 
+/** Only bank-transfer account details — other methods need no copy on checkout. */
 export function PayDetails({
   method,
   pay,
   orderName,
   amount,
-  payHref,
 }: {
   method: string;
   pay: PublicPay;
@@ -19,6 +19,8 @@ export function PayDetails({
 }) {
   const id = normalizeMethod(method);
   const [copied, setCopied] = useState(false);
+
+  if (id !== "transfer") return null;
 
   async function copy(value: string) {
     try {
@@ -30,81 +32,47 @@ export function PayDetails({
     }
   }
 
-  if (id === "transfer") {
+  if (!pay.account_number) {
     return (
       <div className="sf-pay-box">
-        <p className="sf-pay-lead">Transfer to this account</p>
-        {pay.account_number ? (
-          <dl className="sf-pay-dl">
-            <div>
-              <dt>Bank / wallet</dt>
-              <dd>{pay.bank_name || "Bank transfer"}</dd>
-            </div>
-            {pay.account_name ? (
-              <div>
-                <dt>Account name</dt>
-                <dd>{pay.account_name}</dd>
-              </div>
-            ) : null}
-            <div>
-              <dt>Account number</dt>
-              <dd>
-                <span>{pay.account_number}</span>
-                <button type="button" className="sf-copy" onClick={() => void copy(pay.account_number)}>
-                  {copied ? "Copied" : "Copy"}
-                </button>
-              </dd>
-            </div>
-          </dl>
-        ) : (
-          <p>The store will share the account after you place the order.</p>
-        )}
+        <p className="sf-pay-lead">Bank details will be shared after you place the order.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="sf-pay-box">
+      <dl className="sf-pay-dl">
+        <div>
+          <dt>Bank</dt>
+          <dd>{pay.bank_name || "Bank transfer"}</dd>
+        </div>
+        {pay.account_name ? (
+          <div>
+            <dt>Name</dt>
+            <dd>{pay.account_name}</dd>
+          </div>
+        ) : null}
+        <div>
+          <dt>Number</dt>
+          <dd>
+            <span className="sf-pay-number">{pay.account_number}</span>
+            <button type="button" className="sf-copy" onClick={() => void copy(pay.account_number)}>
+              {copied ? "Copied" : "Copy"}
+            </button>
+          </dd>
+        </div>
         {amount ? (
-          <p>
-            Send {formatMoney(amount)}
-            {orderName ? ` · use ${orderName} as reference` : ""}.
-          </p>
+          <div>
+            <dt>Amount</dt>
+            <dd>
+              {formatMoney(amount)}
+              {orderName ? <span className="sf-pay-ref"> · ref {orderName}</span> : null}
+            </dd>
+          </div>
         ) : null}
-        {pay.bank_note ? <p className="sf-meta">{pay.bank_note}</p> : null}
-      </div>
-    );
-  }
-
-  if (id && isPaystackCheckoutMethod(id as PaymentMethodId)) {
-    return (
-      <div className="sf-pay-box">
-        <p className="sf-pay-lead">Pay online</p>
-        <p className="sf-meta">Card, OPay, Pocket, and bank — choose inside Paystack.</p>
-        {payHref ? (
-          <a className="sf-cta" href={payHref}>
-            Pay now
-          </a>
-        ) : null}
-      </div>
-    );
-  }
-
-  if (id === "link") {
-    return (
-      <div className="sf-pay-box">
-        <p className="sf-pay-lead">Open the store’s payment link to finish.</p>
-        {payHref ? (
-          <a className="sf-cta" href={payHref}>
-            Open payment link
-          </a>
-        ) : null}
-      </div>
-    );
-  }
-
-  if (id === "cash") {
-    return (
-      <div className="sf-pay-box">
-        <p className="sf-pay-lead">Pay when your order arrives</p>
-        {amount ? <p>Have {formatMoney(amount)} ready.</p> : null}
-      </div>
-    );
-  }
-
-  return null;
+      </dl>
+      {pay.bank_note ? <p className="sf-pay-note">{pay.bank_note}</p> : null}
+    </div>
+  );
 }
