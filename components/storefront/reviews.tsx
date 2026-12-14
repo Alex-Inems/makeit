@@ -77,10 +77,12 @@ function ReviewForm({
           value={body}
           onChange={(e) => setBody(e.target.value)}
           required
-          minLength={8}
+          minLength={3}
           maxLength={2000}
           rows={3}
           placeholder="What did you think?"
+          enterKeyHint="done"
+          autoComplete="off"
         />
       </label>
       {error ? <p className="sf-note sf-review-error">{error}</p> : null}
@@ -142,7 +144,12 @@ export function ProductReviews({ productId }: { productId: string }) {
       );
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || "Could not post review");
+        const msg = String(json.error || "");
+        setError(
+          /schema cache|product_reviews|not set up/i.test(msg)
+            ? "Reviews aren’t set up in the database yet. Run 0007_engagement.sql in Supabase."
+            : msg || "Could not post review",
+        );
         return;
       }
       setReviews(json.reviews ?? []);
@@ -210,7 +217,12 @@ export function ShopReviews() {
       );
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || "Could not post review");
+        const msg = String(json.error || "");
+        setError(
+          /schema cache|shop_reviews|not set up/i.test(msg)
+            ? "Reviews aren’t set up in the database yet. Run 0007_engagement.sql in Supabase."
+            : msg || "Could not post review",
+        );
         return;
       }
       setReviews(json.reviews ?? []);

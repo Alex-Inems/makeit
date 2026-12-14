@@ -1,8 +1,15 @@
 import "./../storefront.css";
+import type { Viewport } from "next";
 import { Suspense } from "react";
 import { StoreChrome } from "@/components/storefront/chrome";
 import { getStorefrontBrand } from "@/lib/storefront/brand";
 import { storefrontReady } from "@/lib/shop/storefront";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export default function StorefrontLayout({ children }: { children: React.ReactNode }) {
   return (

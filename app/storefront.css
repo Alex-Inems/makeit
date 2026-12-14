@@ -1612,24 +1612,29 @@ body:has(.store-app) {
 .sf-review-form {
   display: grid;
   gap: 14px;
+  touch-action: manipulation;
 }
 
 .sf-review-form .sf-field {
   display: grid;
   gap: 6px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .sf-review-form .sf-field input,
 .sf-review-form .sf-field textarea {
   width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
+  min-height: 48px;
+  padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: #fff;
   color: inherit;
+  /* 16px prevents iOS Safari zoom-on-focus */
   font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  touch-action: manipulation;
 }
 
 .sf-review-form .sf-field textarea {

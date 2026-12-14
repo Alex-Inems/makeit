@@ -73,7 +73,7 @@ export async function createProductReview(
   const body = String(input.body || "").trim().slice(0, 2000);
   if (!rating) throw new Error("Pick a rating from 1 to 5");
   if (!author_name) throw new Error("Enter your name");
-  if (body.length < 8) throw new Error("Write a short review");
+  if (body.length < 3) throw new Error("Write a short review");
 
   const { data: product } = await supabaseAdmin()
     .from("products")
@@ -116,7 +116,7 @@ export async function createShopReview(
   const body = String(input.body || "").trim().slice(0, 2000);
   if (!rating) throw new Error("Pick a rating from 1 to 5");
   if (!author_name) throw new Error("Enter your name");
-  if (body.length < 8) throw new Error("Write a short review");
+  if (body.length < 3) throw new Error("Write a short review");
 
   const { data, error } = await supabaseAdmin()
     .from("shop_reviews")
