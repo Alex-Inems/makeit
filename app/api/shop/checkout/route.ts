@@ -4,6 +4,7 @@ import { cartCookieName, CART_COOKIE, completeCheckout } from "@/lib/shop/cart";
 import { peekStorefrontShop } from "@/lib/shop/shop";
 import { digitsOnly, validPhone } from "@/lib/storefront/model";
 import { requireCheckoutCustomer } from "@/lib/shop/checkout-auth";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 function splitName(fullName: string) {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
@@ -19,41 +20,58 @@ export async function POST(request: Request) {
 
     const customer = await requireCheckoutCustomer(shop.id);
     if (!customer) {
+      return Response.json({ error: "Sign in to checkout", login_required: true }, { status: 401 });
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const payment = String((body as { payment_method?: string }).payment_method || "transfer").trim();
+
+    const fullName =
+      [customer.first_name, customer.last_name].filter(Boolean).join(" ").trim() ||
+      String(customer.email || "").split("@")[0] ||
+      "Customer";
+    const phone = String(customer.phone || "").trim();
+    if (!validPhone(phone)) {
       return Response.json(
-        { error: "Sign in to checkout", login_required: true },
-        { status: 401 },
+        { error: "Add a phone number on your account before checkout.", account_required: true },
+        { status: 400 },
       );
     }
 
-    const body = await request.json();
-    const fullName =
-      String(body.full_name || `${body.first_name || ""} ${body.last_name || ""}`).trim() ||
-      [customer.first_name, customer.last_name].filter(Boolean).join(" ").trim() ||
-      "Customer";
-    const phone = String(body.phone || customer.phone || "").trim();
-    const address = String(body.address || body.address1 || "").trim();
-    const payment = String(body.payment_method || "transfer").trim();
-    if (!fullName) return Response.json({ error: "Name is required" }, { status: 400 });
-    if (!validPhone(phone)) return Response.json({ error: "Enter a valid phone number" }, { status: 400 });
-    if (!address) return Response.json({ error: "Address is required" }, { status: 400 });
-    const names = splitName(fullName);
-    const email = customer.email || String(body.email || "").trim().toLowerCase() || `${digitsOnly(phone)}@orders.${shop.shop_domain}`.toLowerCase();
+    const db = supabaseAdmin();
+    const { data: savedAddress } = await db
+      .from("customer_addresses")
+      .select("address1, address2, city, province, zip, country_code, phone, first_name, last_name")
+      .eq("customer_id", customer.id)
+      .order("default_address", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const address1 =
+      String(savedAddress?.address1 || "").trim() ||
+      String(shop.city || shop.address1 || "Delivery details on account").trim();
+    const names = splitName(
+      [savedAddress?.first_name, savedAddress?.last_name].filter(Boolean).join(" ").trim() || fullName,
+    );
+    const email =
+      customer.email || `${digitsOnly(phone)}@orders.${shop.shop_domain}`.toLowerCase();
+
     const order = await completeCheckout({
       shop,
       email,
-      phone,
+      phone: String(savedAddress?.phone || phone).trim(),
       payment_method: payment,
       shipping_address: {
         first_name: names.first_name,
         last_name: names.last_name,
         name: fullName,
-        address1: address,
-        address2: "",
-        city: String(body.city || shop.city || "").trim(),
-        province: String(body.province || "").trim(),
-        zip: String(body.zip || "").trim(),
-        country: String(body.country || shop.country_code || "NG"),
-        phone,
+        address1,
+        address2: String(savedAddress?.address2 || "").trim(),
+        city: String(savedAddress?.city || shop.city || "").trim(),
+        province: String(savedAddress?.province || "").trim(),
+        zip: String(savedAddress?.zip || "").trim(),
+        country: String(savedAddress?.country_code || shop.country_code || "NG"),
+        phone: String(savedAddress?.phone || phone).trim(),
       },
     });
     const res = NextResponse.json({ order });

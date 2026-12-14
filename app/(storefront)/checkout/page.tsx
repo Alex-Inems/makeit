@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Suspense, useEffect, useId, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { formatMoney } from "@/lib/shop/money";
 import {
   checkoutMethods,
@@ -12,7 +13,7 @@ import {
   normalizeMethod,
   paymentLabel,
 } from "@/lib/shop/payments";
-import { digitsOnly, validPhone } from "@/lib/storefront/model";
+import { digitsOnly } from "@/lib/storefront/model";
 import { storeFetch, storeHref } from "@/lib/storefront/client";
 import { PayDetails } from "@/components/storefront/pay-details";
 
@@ -23,13 +24,19 @@ type PaystackPop = {
     amount: number;
     currency?: string;
     ref: string;
-    channels?: string[];
     subaccount?: string;
     bearer?: string;
     metadata?: Record<string, string>;
     callback: (response: { reference: string }) => void;
     onClose: () => void;
   }) => { openIframe: () => void };
+};
+
+type AccountCustomer = {
+  email?: string | null;
+  phone?: string | null;
+  first_name?: string | null;
+  last_name?: string | null;
 };
 
 function loadPaystack() {
@@ -66,7 +73,6 @@ export default function CheckoutPage() {
 function CheckoutBody() {
   const router = useRouter();
   const pathname = usePathname();
-  const ids = { name: useId(), phone: useId(), address: useId() };
   const [cart, setCart] = useState<{
     total: number;
     subtotal: number;
@@ -78,9 +84,9 @@ function CheckoutBody() {
   const [methods, setMethods] = useState<PaymentMethodId[]>([]);
   const [pay, setPay] = useState<PublicPay>(emptyPay);
   const [domain, setDomain] = useState("store.local");
+  const [customer, setCustomer] = useState<AccountCustomer | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>("paystack");
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ full_name: "", phone: "", address: "", payment_method: "paystack" });
-  const [errors, setErrors] = useState<{ full_name?: string; phone?: string; address?: string }>({});
   const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
@@ -91,16 +97,12 @@ function CheckoutBody() {
           router.replace(storeHref(`/account/login?next=${encodeURIComponent("/checkout")}`, pathname));
           return;
         }
-        const fullName = [json.customer.first_name, json.customer.last_name].filter(Boolean).join(" ").trim();
-        setForm((current) => ({
-          ...current,
-          full_name: current.full_name || fullName,
-          phone: current.phone || String(json.customer.phone || ""),
-        }));
+        setCustomer(json.customer);
       })
       .catch(() => {
         router.replace(storeHref(`/account/login?next=${encodeURIComponent("/checkout")}`, pathname));
       });
+
     void storeFetch("/api/shop/cart", undefined, pathname)
       .then((res) => res.json())
       .then((json) => {
@@ -120,30 +122,15 @@ function CheckoutBody() {
             if (cartJson?.digitalOnly) unique = unique.filter((id) => id !== "cash");
             if (!unique.length) unique = ["transfer"];
             setMethods(unique);
-            setForm((current) =>
-              unique.includes(current.payment_method as PaymentMethodId)
-                ? current
-                : { ...current, payment_method: unique[0] },
-            );
+            setPaymentMethod((current) => (unique.includes(current) ? current : unique[0]));
             if (json.shop?.shop_domain) setDomain(String(json.shop.shop_domain));
           }),
       );
   }, [pathname, router]);
 
-  function validate(next = form) {
-    const result: typeof errors = {};
-    if (!next.full_name.trim()) result.full_name = "Name is required";
-    if (!validPhone(next.phone)) result.phone = "Enter a valid phone number";
-    if (!cart?.digitalOnly && !next.address.trim()) result.address = "Address is required";
-    setErrors(result);
-    return result;
-  }
-
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const result = validate();
-    if (result.full_name || result.phone || result.address) return;
-    const method = normalizeMethod(form.payment_method) || "transfer";
+    const method = normalizeMethod(paymentMethod) || "transfer";
     if (isPaystackCheckoutMethod(method)) {
       if (!pay.paystack_public_key && !pay.payment_link) {
         setSubmitError("Online payments are not set up for this store yet.");
@@ -154,10 +141,6 @@ function CheckoutBody() {
         return;
       }
     }
-    if (method === "link" && !pay.payment_link) {
-      setSubmitError("This store has not added a payment link yet.");
-      return;
-    }
     setSaving(true);
     setSubmitError("");
     const res = await storeFetch(
@@ -165,7 +148,7 @@ function CheckoutBody() {
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ payment_method: method }),
       },
       pathname,
     );
@@ -176,6 +159,10 @@ function CheckoutBody() {
         router.replace(storeHref(`/account/login?next=${encodeURIComponent("/checkout")}`, pathname));
         return;
       }
+      if (json.account_required) {
+        setSubmitError(json.error || "Update your account to continue.");
+        return;
+      }
       setSubmitError(json.error || "Could not place order");
       return;
     }
@@ -184,7 +171,10 @@ function CheckoutBody() {
     if (isPaystackCheckoutMethod(method) && pay.paystack_public_key) {
       try {
         const pop = await loadPaystack();
-        const email = `${digitsOnly(form.phone)}@orders.${domain}`.toLowerCase();
+        const phone = String(customer?.phone || "");
+        const email =
+          String(customer?.email || "").trim() ||
+          `${digitsOnly(phone)}@orders.${domain}`.toLowerCase();
         pop
           .setup({
             key: pay.paystack_public_key,
@@ -233,9 +223,10 @@ function CheckoutBody() {
     router.push(confirmation);
   }
 
-  const method = normalizeMethod(form.payment_method) || "transfer";
+  const method = normalizeMethod(paymentMethod) || "transfer";
   const showMethodPicker = methods.length > 1;
   const totalLabel = cart ? formatMoney(cart.total) : "";
+  const displayName = [customer?.first_name, customer?.last_name].filter(Boolean).join(" ") || customer?.email || "";
   const submitLabel = isPaystackCheckoutMethod(method)
     ? saving
       ? "Opening…"
@@ -244,9 +235,7 @@ function CheckoutBody() {
         : "Pay now"
     : saving
       ? "Placing order…"
-      : method === "transfer"
-        ? "Place order"
-        : "Place order";
+      : "Place order";
 
   return (
     <main className="sf-page sf-checkout">
@@ -254,6 +243,14 @@ function CheckoutBody() {
         <h1 className="sf-title">Checkout</h1>
         {cart ? <p className="sf-checkout-total">{formatMoney(cart.total)}</p> : null}
       </header>
+
+      {customer ? (
+        <p className="sf-checkout-account">
+          {displayName ? <span>{displayName}</span> : null}
+          {customer.phone ? <span>{customer.phone}</span> : null}
+          <Link href={storeHref("/account", pathname)}>Account</Link>
+        </p>
+      ) : null}
 
       {cart && (Number(cart.shipping) > 0 || Number(cart.tax) > 0) ? (
         <dl className="sf-checkout-breakdown">
@@ -281,52 +278,6 @@ function CheckoutBody() {
       ) : null}
 
       <form onSubmit={onSubmit} noValidate className="sf-checkout-form">
-        <div className="sf-checkout-fields">
-          <div className={`sf-field${errors.full_name ? " has-error" : ""}`}>
-            <label htmlFor={ids.name}>Name</label>
-            <input
-              id={ids.name}
-              name="full_name"
-              autoComplete="name"
-              value={form.full_name}
-              aria-invalid={Boolean(errors.full_name)}
-              onBlur={() => validate()}
-              onChange={(event) => setForm((current) => ({ ...current, full_name: event.target.value }))}
-            />
-            {errors.full_name ? <p className="sf-field-error">{errors.full_name}</p> : null}
-          </div>
-          <div className={`sf-field${errors.phone ? " has-error" : ""}`}>
-            <label htmlFor={ids.phone}>Phone</label>
-            <input
-              id={ids.phone}
-              name="phone"
-              type="tel"
-              autoComplete="tel"
-              value={form.phone}
-              aria-invalid={Boolean(errors.phone)}
-              onBlur={() => validate()}
-              onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))}
-            />
-            {errors.phone ? <p className="sf-field-error">{errors.phone}</p> : null}
-          </div>
-          {!cart?.digitalOnly ? (
-            <div className={`sf-field${errors.address ? " has-error" : ""}`}>
-              <label htmlFor={ids.address}>Address</label>
-              <textarea
-                id={ids.address}
-                name="address"
-                autoComplete="street-address"
-                value={form.address}
-                placeholder="Street, area, city"
-                aria-invalid={Boolean(errors.address)}
-                onBlur={() => validate()}
-                onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))}
-              />
-              {errors.address ? <p className="sf-field-error">{errors.address}</p> : null}
-            </div>
-          ) : null}
-        </div>
-
         {showMethodPicker ? (
           <div className="sf-pay-choices" role="radiogroup" aria-label="Payment">
             {methods.map((item) => (
@@ -334,20 +285,30 @@ function CheckoutBody() {
                 key={item}
                 type="button"
                 role="radio"
-                aria-checked={form.payment_method === item}
-                className={`sf-pay-choice${form.payment_method === item ? " is-on" : ""}`}
-                onClick={() => setForm((current) => ({ ...current, payment_method: item }))}
+                aria-checked={paymentMethod === item}
+                className={`sf-pay-choice${paymentMethod === item ? " is-on" : ""}`}
+                onClick={() => setPaymentMethod(item)}
               >
                 {paymentLabel(item)}
               </button>
             ))}
           </div>
         ) : null}
-        <input type="hidden" name="payment_method" value={form.payment_method} />
 
-        {method === "transfer" ? <PayDetails method="transfer" pay={pay} amount={cart?.total} /> : null}
+        {/* Always show store bank details with copy */}
+        {(pay.account_number || method === "transfer") && (
+          <PayDetails method="transfer" pay={pay} amount={cart?.total} />
+        )}
 
-        {submitError ? <p className="sf-field-error">{submitError}</p> : null}
+        {submitError ? (
+          <p className="sf-field-error">
+            {submitError}{" "}
+            {submitError.toLowerCase().includes("phone") || submitError.toLowerCase().includes("account") ? (
+              <Link href={storeHref("/account", pathname)}>Update account</Link>
+            ) : null}
+          </p>
+        ) : null}
+
         <button type="submit" className="sf-cta sf-checkout-submit" disabled={saving || !cart?.lines?.length}>
           {submitLabel}
         </button>

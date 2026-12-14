@@ -1469,6 +1469,27 @@ body:has(.store-app) {
   white-space: nowrap;
 }
 
+.sf-checkout-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.85rem;
+  margin: 0.65rem 0 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.sf-checkout-account a {
+  margin-left: auto;
+  color: color-mix(in srgb, var(--primary, var(--brand, #e87b45)) 80%, #1c1917);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sf-checkout-account a:hover {
+  text-decoration: underline;
+}
+
 .sf-checkout-breakdown {
   margin: 0.75rem 0 0;
   padding: 0.75rem 0.9rem;
