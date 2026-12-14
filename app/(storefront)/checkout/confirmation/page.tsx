@@ -56,16 +56,41 @@ function ConfirmationBody() {
       setError("Could not load this order. Check your connection and try again.");
       return;
     }
-    void storeFetch(`/api/shop/orders/${id}`, undefined, pathname)
-      .then(async (res) => {
-        if (!res.ok) throw new Error("offline");
-        return res.json();
-      })
-      .then((json) => {
-        if (!json.order) throw new Error("offline");
-        setOrder(json.order);
-      })
-      .catch(() => setError("Could not load this order. Check your connection and try again."));
+
+    function loadOrder() {
+      return storeFetch(`/api/shop/orders/${id}`, undefined, pathname)
+        .then(async (res) => {
+          if (!res.ok) throw new Error("offline");
+          return res.json();
+        })
+        .then((json) => {
+          if (!json.order) throw new Error("offline");
+          setOrder(json.order);
+          return json.order as Order;
+        });
+    }
+
+    void loadOrder().catch(() => setError("Could not load this order. Check your connection and try again."));
+
+    // Paystack webhook marks paid even if the shopper closed the popup — poll briefly.
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      tries += 1;
+      void loadOrder()
+        .then((row) => {
+          if (String(row.financial_status || "").toLowerCase() === "paid" || tries >= 12) {
+            window.clearInterval(timer);
+            if (String(row.financial_status || "").toLowerCase() === "paid") {
+              void storeFetch(`/api/shop/orders/${id}/downloads`, undefined, pathname)
+                .then((res) => res.json())
+                .then((json) => setDownloads(Array.isArray(json.items) ? json.items : []))
+                .catch(() => undefined);
+            }
+          }
+        })
+        .catch(() => undefined);
+    }, 2500);
+
     void storeFetch(`/api/shop/orders/${id}/downloads`, undefined, pathname)
       .then((res) => res.json())
       .then((json) => setDownloads(Array.isArray(json.items) ? json.items : []))
@@ -76,6 +101,8 @@ function ConfirmationBody() {
         setPhone(json.shop?.phone || json.shop?.whatsapp || "");
         if (json.shop?.pay) setPay(json.shop.pay as PublicPay);
       });
+
+    return () => window.clearInterval(timer);
   }, [pathname]);
 
   if (error) {
@@ -130,7 +157,22 @@ function ConfirmationBody() {
         <span>{formatMoney(order.total_price)}</span>
       </div>
       <div style={{ textAlign: "left", marginTop: 20 }}>
-        {paid ? <p className="sf-meta">Payment received.</p> : <PayDetails method={method} pay={pay} orderName={order.name} amount={order.total_price} payHref={method === "link" ? pay.payment_link : undefined} />}
+        {paid ? (
+          <p className="sf-meta">Payment received.</p>
+        ) : (
+          <>
+            <p className="sf-meta" style={{ marginBottom: 10 }}>
+              Confirming payment… This updates automatically from Paystack even if you closed the payment window.
+            </p>
+            <PayDetails
+              method={method}
+              pay={pay}
+              orderName={order.name}
+              amount={order.total_price}
+              payHref={method === "link" ? pay.payment_link : undefined}
+            />
+          </>
+        )}
       </div>
       {downloads.length ? (
         <div style={{ textAlign: "left", marginTop: 24 }}>

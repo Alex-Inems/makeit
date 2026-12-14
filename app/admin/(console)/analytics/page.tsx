@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card, EmptyState, PageHeader } from "@/components/admin/ui";
+import { visitPageTitle } from "@/lib/shop/analytics-agg";
 
 type Analytics = {
   stats?: {
@@ -19,7 +20,7 @@ type Analytics = {
     windowDays?: number;
   };
   trend?: Array<{ day: string; label: string; count: number }>;
-  pages?: Array<{ path: string; count: number; share: number }>;
+  pages?: Array<{ path: string; title?: string; count: number; share: number }>;
   shoppers?: VisitorRow[];
   guests?: VisitorRow[];
   pagination?: {
@@ -62,9 +63,8 @@ function when(value: string) {
   }
 }
 
-function pathLabel(path: string) {
-  if (!path || path === "/") return "Home";
-  return path;
+function pathLabel(path: string, title?: string) {
+  return title || visitPageTitle(path);
 }
 
 export default function AnalyticsPage() {
@@ -169,32 +169,49 @@ export default function AnalyticsPage() {
         </div>
 
         <div className="analytics-pages">
-          <h2 className="text-[15px] font-semibold">Pages visited</h2>
-          <p className="mt-1 text-[12px] text-muted">Most opened paths this week</p>
+          <div className="analytics-pages-head">
+            <div>
+              <h2 className="text-[15px] font-semibold">Pages visited</h2>
+              <p className="mt-1 text-[12px] text-muted">Where shoppers spent time this week</p>
+            </div>
+            {pages.length ? (
+              <p className="analytics-pages-total tabular-nums">{pages.reduce((sum, p) => sum + p.count, 0)} views</p>
+            ) : null}
+          </div>
           {pages.length === 0 ? (
             <p className="mt-8 pb-2 text-center text-[13px] text-muted">No page views yet.</p>
           ) : (
             <ol className="analytics-page-list">
-              {pages.map((page, index) => (
-                <li key={page.path} className="analytics-page-row">
-                  <span className="analytics-page-rank" aria-hidden="true">
-                    {index + 1}
-                  </span>
-                  <div className="analytics-page-main">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="truncate font-medium">{pathLabel(page.path)}</span>
-                      <span className="shrink-0 text-[13px] tabular-nums text-muted">{page.count}</span>
+              {pages.map((page, index) => {
+                const title = pathLabel(page.path, page.title);
+                const width = Math.max(10, Math.round((page.count / maxPage) * 100));
+                return (
+                  <li key={page.path} className="analytics-page-row">
+                    <span className={`analytics-page-rank${index === 0 ? " is-top" : ""}`} aria-hidden="true">
+                      {index + 1}
+                    </span>
+                    <div className="analytics-page-main">
+                      <div className="analytics-page-line">
+                        <div className="min-w-0">
+                          <p className="analytics-page-title">{title}</p>
+                          {title !== page.path ? (
+                            <p className="analytics-page-path" title={page.path}>
+                              {page.path}
+                            </p>
+                          ) : null}
+                        </div>
+                        <div className="analytics-page-meta">
+                          <span className="analytics-page-count tabular-nums">{page.count}</span>
+                          <span className="analytics-page-share tabular-nums">{page.share}%</span>
+                        </div>
+                      </div>
+                      <div className="analytics-page-track" aria-hidden="true">
+                        <div className="analytics-page-fill" style={{ width: `${width}%` }} />
+                      </div>
                     </div>
-                    <div className="analytics-page-track">
-                      <div
-                        className="analytics-page-fill"
-                        style={{ width: `${Math.max(8, Math.round((page.count / maxPage) * 100))}%` }}
-                      />
-                    </div>
-                    <p className="text-[11px] tabular-nums text-muted">{page.share}% of visits</p>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ol>
           )}
         </div>

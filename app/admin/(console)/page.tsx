@@ -55,15 +55,14 @@ export default function AdminHome() {
     void fetch("/api/shop/balance")
       .then((res) => res.json())
       .then((json) => {
-        if (json.balance) {
-          setBalance({
-            pending: Number(json.balance.pending || 0),
-            available: Number(json.balance.available || 0),
-            unavailable: Boolean(json.balance.unavailable),
-          });
-        }
+        const snap = json.balance || {};
+        setBalance({
+          pending: Number(snap.pending || 0),
+          available: Number(snap.available || 0),
+          unavailable: Boolean(snap.unavailable),
+        });
       })
-      .catch(() => undefined);
+      .catch(() => setBalance({ pending: 0, available: 0, unavailable: true }));
   }, []);
 
   const stats = data?.stats;
@@ -82,7 +81,6 @@ export default function AdminHome() {
           <p className="dash-subtitle">Run your shop from here — products, orders, and visits.</p>
         </div>
         <div className="dash-hero-actions">
-          <InstallDashboard />
           {websiteHref ? (
             <Button href={websiteHref} variant="secondary">
               See shop
@@ -90,6 +88,7 @@ export default function AdminHome() {
           ) : null}
           <Button href="/admin/products/new">Add product</Button>
         </div>
+        <InstallDashboard />
       </div>
 
       {data?.error ? <Card className="mb-4 p-4 text-[13px] text-danger">{data.error}</Card> : null}
@@ -105,27 +104,32 @@ export default function AdminHome() {
         </Card>
       ) : null}
 
+      <Link href="/admin/balance" className="dash-balance">
+        <div className="dash-balance-copy">
+          <p className="dash-balance-eyebrow">Balance</p>
+          <p className="dash-balance-hint">
+            {balance?.unavailable
+              ? "Ledger not ready yet — amounts show as ₦0 until migration is applied."
+              : "Pending holds 24h, then moves to available."}
+          </p>
+        </div>
+        <div className="dash-balance-figures">
+          <div>
+            <p className="dash-balance-label">Available</p>
+            <p className="dash-balance-value">{formatMoney(balance?.available ?? 0)}</p>
+          </div>
+          <div>
+            <p className="dash-balance-label">Pending</p>
+            <p className="dash-balance-value is-muted">{formatMoney(balance?.pending ?? 0)}</p>
+          </div>
+        </div>
+      </Link>
+
       <div className="dash-metrics">
         <Card className="dash-metric">
           <p className="dash-metric-label">Sold</p>
           <p className="dash-metric-value">{stats?.salesLabel ?? "₦0"}</p>
         </Card>
-        <Link href="/admin/balance" className="dash-metric-link">
-          <Card className="dash-metric">
-            <p className="dash-metric-label">Pending</p>
-            <p className="dash-metric-value">
-              {balance?.unavailable ? "—" : formatMoney(balance?.pending ?? 0)}
-            </p>
-          </Card>
-        </Link>
-        <Link href="/admin/balance" className="dash-metric-link">
-          <Card className="dash-metric">
-            <p className="dash-metric-label">Available</p>
-            <p className="dash-metric-value">
-              {balance?.unavailable ? "—" : formatMoney(balance?.available ?? 0)}
-            </p>
-          </Card>
-        </Link>
         <Link href="/admin/orders" className="dash-metric-link">
           <Card className="dash-metric">
             <p className="dash-metric-label">To pack</p>

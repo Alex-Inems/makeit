@@ -122,6 +122,38 @@ async function resolveSecretForOrder(shopId?: string) {
 
 async function shopDomain(shopId: string) {
   const db = supabaseAdmin();
-  const { data } = await db.from("shops").select("domain, primary_domain").eq("id", shopId).maybeSingle();
-  return String(data?.primary_domain || data?.domain || "").trim() || undefined;
+  const { data } = await db
+    .from("shops")
+    .select("shop_domain, primary_domain")
+    .eq("id", shopId)
+    .maybeSingle();
+  return String(data?.primary_domain || data?.shop_domain || "").trim() || undefined;
+}
+
+/**
+ * Catch successful Paystack charges when the shopper closed the browser
+ * before callback/webhook updated the order (common on mobile).
+ */
+export async function reconcileShopPaystackOrders(shopId: string, limit = 25) {
+  const db = supabaseAdmin();
+  const { data: orders } = await db
+    .from("orders")
+    .select("id, note")
+    .eq("shop_id", shopId)
+    .eq("financial_status", "pending")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  const pending = (orders ?? []).filter((row) => {
+    const note = String(row.note || "").toLowerCase();
+    return note.includes("paystack") || note.includes("opay") || note.includes("card");
+  });
+
+  let fixed = 0;
+  for (const order of pending) {
+    // Inline checkout uses makeit-{orderUuid} (hyphens kept).
+    const result = await fulfillPaystackReference(`makeit-${order.id}`, order.id);
+    if (result.ok && !result.already_paid) fixed += 1;
+  }
+  return { checked: pending.length, fixed };
 }

@@ -240,7 +240,8 @@ export default function Page() {
               <summary className="cursor-pointer text-[13px] font-medium text-muted">Advanced</summary>
               <div className="mt-3 space-y-3">
                 <p className="text-[12px] text-muted">
-                  Marketplace uses platform Paystack keys. Only override if this store needs its own Paystack account.
+                  Orders are marked paid from Paystack’s webhook even if the shopper closes the page. Keep this URL
+                  set on the platform Paystack dashboard (Developers → API configuration).
                 </p>
                 {dash?.webhook_url ? <CopyField label="Webhook URL" value={dash.webhook_url} /> : null}
                 {dash?.callback_url ? <CopyField label="Callback URL" value={dash.callback_url} /> : null}

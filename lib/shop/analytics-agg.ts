@@ -5,7 +5,35 @@ export type VisitRow = {
   created_at: string;
 };
 
-export type PageHit = { path: string; count: number; share: number };
+export type PageHit = { path: string; title: string; count: number; share: number };
+
+/** Human labels for storefront paths shown in analytics. */
+export function visitPageTitle(path: string) {
+  const raw = (path || "/").split("?")[0] || "/";
+  if (raw === "/" || raw === "") return "Home";
+  if (raw === "/store" || raw === "/collections/all") return "Shop / catalog";
+  if (raw === "/cart") return "Cart";
+  if (raw === "/checkout") return "Checkout";
+  if (raw.startsWith("/checkout/confirmation")) return "Order confirmation";
+  if (raw === "/account" || raw === "/account/") return "Account";
+  if (raw.startsWith("/account/login")) return "Sign in";
+  if (raw.startsWith("/account/orders")) return "Order details";
+  if (raw === "/saved") return "Saved";
+  if (raw === "/search") return "Search";
+  if (raw.startsWith("/products/")) {
+    const handle = raw.slice("/products/".length).replace(/\/$/, "");
+    return handle ? `Product · ${handle.replace(/-/g, " ")}` : "Product";
+  }
+  if (raw.startsWith("/collections/")) {
+    const handle = raw.slice("/collections/".length).replace(/\/$/, "");
+    return handle ? `Collection · ${handle.replace(/-/g, " ")}` : "Collection";
+  }
+  if (raw.startsWith("/pages/")) {
+    const handle = raw.slice("/pages/".length).replace(/\/$/, "");
+    return handle ? `Page · ${handle.replace(/-/g, " ")}` : "Page";
+  }
+  return raw;
+}
 export type DayHit = { day: string; label: string; count: number };
 export type VisitorHit = {
   key: string;
@@ -47,17 +75,22 @@ export function buildVisitTrend(rows: VisitRow[], days = 14): DayHit[] {
   return [...counts.entries()].map(([day, count]) => ({ day, label: dayLabel(day), count }));
 }
 
-export function buildTopPages(rows: VisitRow[], limit = 8): PageHit[] {
+export function buildTopPages(rows: VisitRow[], limit = 12): PageHit[] {
   const counts = new Map<string, number>();
   for (const row of rows) {
-    const path = row.path || "/";
+    const path = (row.path || "/").split("?")[0] || "/";
     counts.set(path, (counts.get(path) || 0) + 1);
   }
   const total = rows.length || 1;
   return [...counts.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, limit)
-    .map(([path, count]) => ({ path, count, share: Math.round((count / total) * 100) }));
+    .map(([path, count]) => ({
+      path,
+      title: visitPageTitle(path),
+      count,
+      share: Math.round((count / total) * 100),
+    }));
 }
 
 export function buildVisitorRollup(

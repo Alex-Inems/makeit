@@ -103,7 +103,7 @@ export async function GET(request: Request) {
     const weekRows = visitRows.filter((row) => row.created_at >= weekAgo);
     const rollup = buildVisitorRollup(weekRows, customers.data ?? [], fingerprintGuest);
     const trend = buildVisitTrend(visitRows, 14);
-    const pages = buildTopPages(weekRows, 8);
+    const pages = buildTopPages(weekRows, 12);
 
     const shopperStart = (shopperPage - 1) * pageSize;
     const guestStart = (guestPage - 1) * pageSize;
