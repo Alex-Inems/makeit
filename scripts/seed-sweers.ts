@@ -270,6 +270,7 @@ async function main() {
         video_url: "",
         video_poster_url: "",
         cta_label: "Shop hoodies",
+        hero_style: "classic",
         cta_url: "#products",
         whatsapp: "+2348012345678",
       },

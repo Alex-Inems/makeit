@@ -301,6 +301,167 @@ body:has(.store-app) {
   color: var(--on-primary);
 }
 
+.sf-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  min-height: clamp(420px, 68svh, 560px);
+  width: calc(100% + 32px);
+  margin: -16px -16px 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  color: #fff;
+  background: #111827;
+}
+
+.sf-hero-media,
+.sf-hero-scrim {
+  position: absolute;
+  inset: 0;
+}
+
+.sf-hero-media {
+  z-index: 0;
+  overflow: hidden;
+  background: #111827;
+}
+
+.store-app .sf-hero-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center;
+}
+
+.sf-hero-art {
+  background:
+    radial-gradient(90% 70% at 88% 8%, color-mix(in srgb, var(--on-primary) 22%, transparent), transparent 58%),
+    radial-gradient(70% 55% at 12% 92%, color-mix(in srgb, #000 42%, transparent), transparent 62%),
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--primary) 78%, #0b1220) 0%,
+      var(--primary) 48%,
+      color-mix(in srgb, var(--primary) 48%, #070b12) 100%
+    );
+  color: var(--on-primary);
+}
+
+.sf-hero-scrim {
+  z-index: 1;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0.2) 34%, rgba(0, 0, 0, 0.82) 100%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.18) 52%, rgba(0, 0, 0, 0.12) 100%);
+  pointer-events: none;
+}
+
+.sf-hero.has-photo .sf-hero-media img {
+  transform: scale(1.04);
+}
+
+.sf-hero-body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  min-width: 0;
+  max-width: 40rem;
+  flex-direction: column;
+  gap: 12px;
+  padding: 48px 16px 28px;
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.45);
+}
+
+.sf-hero-kicker {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.sf-hero h1 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(28px, 8vw, 44px);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.sf-hero-tagline,
+.sf-hero-desc {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.88);
+  overflow-wrap: anywhere;
+}
+
+.sf-hero-tagline {
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.sf-hero-desc {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.sf-hero-desc.is-collapsed {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.sf-hero .sf-link {
+  color: #fff;
+  text-underline-offset: 3px;
+}
+
+.sf-hero :focus-visible {
+  outline-color: #fff;
+}
+
+.sf-hero-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  text-shadow: none;
+}
+
+.sf-hero-actions .sf-cta,
+.sf-hero-actions .sf-btn-secondary {
+  text-align: center;
+}
+
+.sf-hero-actions .sf-cta {
+  background: #fff;
+  color: #111827;
+}
+
+.sf-hero-actions .sf-cta:hover {
+  background: #f3f4f6;
+}
+
+.sf-hero-actions .sf-cta:active {
+  background: #e5e7eb;
+}
+
+.sf-hero-actions .sf-btn-whatsapp {
+  background: var(--whatsapp);
+  color: var(--on-whatsapp);
+  border-color: transparent;
+}
+
+.sf-hero .sf-skel {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.16) 25%, rgba(255, 255, 255, 0.28) 37%, rgba(255, 255, 255, 0.16) 63%);
+  background-size: 400% 100%;
+}
+
 .sf-promo {
   position: relative;
   isolation: isolate;
@@ -543,6 +704,37 @@ body:has(.store-app) {
 }
 
 @media (min-width: 768px) {
+  .sf-hero {
+    min-height: clamp(520px, 74svh, 720px);
+  }
+
+  .sf-hero-body {
+    max-width: 44rem;
+    padding: 72px 32px 48px;
+    gap: 16px;
+  }
+
+  .sf-hero h1 {
+    font-size: clamp(40px, 5vw, 64px);
+  }
+
+  .sf-hero-tagline {
+    font-size: 18px;
+  }
+
+  .sf-hero-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .sf-hero-actions .sf-cta,
+  .sf-hero-actions .sf-btn-secondary {
+    width: auto;
+    min-width: 168px;
+    max-width: 100%;
+    flex: 0 1 auto;
+  }
+
   .sf-promo {
     min-height: 228px;
     margin: 20px 0 8px;
@@ -1783,6 +1975,7 @@ body:has(.store-app) {
     background: #f3f4f6;
   }
 
+  .sf-hero.has-photo .sf-hero-media img,
   .sf-promo-media img,
   .sf-promo:hover .sf-promo-media img {
     transform: none;

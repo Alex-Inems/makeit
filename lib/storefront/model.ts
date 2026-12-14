@@ -58,6 +58,8 @@ export function collectionHandles(collection: StoreCollection) {
     .filter((handle): handle is string => Boolean(handle));
 }
 
+export type HeroStyle = "classic" | "promo";
+
 export type StoreBrand = {
   name: string;
   currency: string;
@@ -71,6 +73,7 @@ export type StoreBrand = {
   video_poster_url: string;
   cta_label: string;
   cta_url: string;
+  hero_style: HeroStyle;
   city: string | null;
   email: string | null;
   payments: string[];

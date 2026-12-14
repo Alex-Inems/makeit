@@ -15,21 +15,17 @@ export default function OnlineStoreHome() {
 function ListingFallback() {
   return (
     <main className="sf-page">
+      <div className="sf-hero has-art" aria-hidden="true">
+        <div className="sf-hero-media sf-hero-art" />
+        <div className="sf-hero-scrim" />
+        <div className="sf-hero-body">
+          <div className="sf-skel sf-skel-line" />
+          <div className="sf-skel sf-skel-line" />
+          <div className="sf-skel" style={{ height: 48, marginTop: 12 }} />
+        </div>
+      </div>
       <div className="sf-search">
         <div className="sf-skel" style={{ height: 44, borderRadius: 8 }} />
-      </div>
-      <div className="sf-promo has-art" aria-hidden="true">
-        <div className="sf-promo-media">
-          <div className="sf-promo-art" />
-        </div>
-        <div className="sf-promo-panel">
-          <div className="sf-promo-body">
-            <div className="sf-skel sf-skel-line" style={{ width: 96, height: 24, borderRadius: 999 }} />
-            <div className="sf-skel sf-skel-line" />
-            <div className="sf-skel sf-skel-line" style={{ width: "70%" }} />
-            <div className="sf-skel" style={{ width: 108, height: 40, marginTop: 8, borderRadius: 999 }} />
-          </div>
-        </div>
       </div>
       <div className="sf-grid" aria-busy="true">
         {Array.from({ length: 6 }).map((_, index) => (

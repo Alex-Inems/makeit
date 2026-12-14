@@ -14,6 +14,7 @@ export const emptyStoreBrand: StoreBrand = {
   video_poster_url: "",
   cta_label: "Shop products",
   cta_url: "#products",
+  hero_style: "classic",
   city: null,
   email: null,
   payments: ["transfer", "cash"],

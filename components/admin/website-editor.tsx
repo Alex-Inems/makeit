@@ -15,6 +15,7 @@ export function WebsiteEditor() {
   const [tagline, setTagline] = useState("");
   const [description, setDescription] = useState("");
   const [cta, setCta] = useState("Shop products");
+  const [heroStyle, setHeroStyle] = useState<"classic" | "promo">("classic");
   const [color, setColor] = useState("#E87B45");
   const [video, setVideo] = useState("");
   const [poster, setPoster] = useState("");
@@ -39,6 +40,7 @@ export function WebsiteEditor() {
         setVideo(brand.video_url || "");
         setPoster(brand.video_poster_url || "");
         setCta(brand.cta_label || "Shop products");
+        setHeroStyle(brand.hero_style === "promo" ? "promo" : "classic");
       });
   }, []);
 
@@ -60,6 +62,7 @@ export function WebsiteEditor() {
             video_poster_url: poster,
             cta_label: cta.trim() || "Shop products",
             cta_url: "#products",
+            hero_style: heroStyle,
           },
         },
       }),
@@ -118,6 +121,19 @@ export function WebsiteEditor() {
             kind="banner"
             onUrl={setBanner}
           />
+          <Field label="Top of shop">
+            <select
+              className={inputClass}
+              value={heroStyle}
+              onChange={(event) => setHeroStyle(event.target.value === "promo" ? "promo" : "classic")}
+            >
+              <option value="classic">Full photo hero</option>
+              <option value="promo">Promo card</option>
+            </select>
+            <p className="mt-1 text-[12px] text-muted">
+              Promo card is the compact offer banner. The bottom shop CTA always uses that look.
+            </p>
+          </Field>
           <Field label="Tagline">
             <input className={inputClass} value={tagline} onChange={(event) => setTagline(event.target.value)} placeholder="Fresh meals. Ready today." />
           </Field>

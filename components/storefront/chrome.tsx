@@ -52,6 +52,7 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
               video_poster_url: json.shop.video_poster_url || "",
               cta_label: json.shop.cta_label || "Shop products",
               cta_url: json.shop.cta_url || "#products",
+              hero_style: json.shop.hero_style === "promo" ? "promo" : "classic",
               city: json.shop.city || null,
               email: json.shop.email || null,
               payments: json.shop.payments || base.payments,

@@ -98,6 +98,7 @@ export async function provisionShop(input: {
       video_poster_url: "",
       cta_label: "Shop products",
       cta_url: "#products",
+      hero_style: "classic",
       whatsapp: phone || "",
     },
   });

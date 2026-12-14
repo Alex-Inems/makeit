@@ -28,6 +28,7 @@ export default function Page() {
             video_poster_url: String(form.get("video_poster_url") || ""),
             cta_label: String(form.get("cta_label") || "Shop products"),
             cta_url: String(form.get("cta_url") || "#products"),
+            hero_style: String(form.get("hero_style") || "classic") === "promo" ? "promo" : "classic",
             whatsapp: String(form.get("phone") || ""),
           },
         },
@@ -67,6 +68,15 @@ function BrandFields({
         name="banner_url"
         onUrl={setBanner}
       />
+      <Field label="Top of shop">
+        <select name="hero_style" defaultValue={brand.hero_style === "promo" ? "promo" : "classic"} className={inputClass}>
+          <option value="classic">Full photo hero</option>
+          <option value="promo">Promo card</option>
+        </select>
+        <p className="mt-1 text-[12px] text-muted">
+          Promo card is the compact offer banner. The bottom shop CTA always uses that look.
+        </p>
+      </Field>
       <VideoField
         url={video}
         poster={poster}

@@ -15,7 +15,12 @@ type BrandJson = {
   phone?: string;
   cta_label?: string;
   cta_url?: string;
+  hero_style?: string;
 };
+
+function heroStyle(value?: string): "classic" | "promo" {
+  return value === "promo" ? "promo" : "classic";
+}
 
 export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null; payments?: unknown } | null): StoreBrand {
   const brand = settings?.brand ?? {};
@@ -34,6 +39,7 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     video_poster_url: String(brand.video_poster_url || "").trim(),
     cta_label: String(brand.cta_label || "Shop products").trim() || "Shop products",
     cta_url: String(brand.cta_url || "#products").trim() || "#products",
+    hero_style: heroStyle(brand.hero_style),
     city: shop.city,
     email: shop.customer_email || shop.email,
     payments: pay.supported,

@@ -84,8 +84,11 @@ export function ProductListing({
     chooseCollection("all");
   }
 
+  const promoHero = hero && brand.hero_style === "promo";
+
   return (
     <main className="sf-page">
+      {hero && !promoHero ? <StoreHero brand={brand} /> : null}
       {hero ? null : <h1 className="sf-title">{heading}</h1>}
       <form className="sf-search" role="search" onSubmit={(event) => event.preventDefault()}>
         <span className="sf-search-icon" aria-hidden="true">
@@ -103,7 +106,7 @@ export function ProductListing({
           aria-label="Search products"
         />
       </form>
-      {hero ? <StoreHero brand={brand} /> : null}
+      {promoHero ? <StoreHero brand={brand} /> : null}
       <div className="sf-toolbar">
         <div className="sf-sort">
           <button type="button" className="sf-sort-btn" aria-haspopup="listbox" aria-expanded={sortOpen} onClick={() => setSortOpen((open) => !open)}>
