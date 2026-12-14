@@ -7,7 +7,6 @@ import {
   checkoutMethods,
   emptyPay,
   isPaystackCheckoutMethod,
-  paystackChannelsForMethod,
   type PaymentMethodId,
   type PublicPay,
   normalizeMethod,
@@ -73,12 +72,14 @@ function CheckoutBody() {
     phone: useId(),
     address: useId(),
   };
-  const [cart, setCart] = useState<{ total: number; subtotal: number; shipping?: number; lines: unknown[]; digitalOnly?: boolean } | null>(null);
-  const [methods, setMethods] = useState<PaymentMethodId[]>(["card", "opay", "transfer", "cash"]);
+  const [cart, setCart] = useState<{ total: number; subtotal: number; shipping?: number; lines: unknown[]; digitalOnly?: boolean } | null>(
+    null,
+  );
+  const [methods, setMethods] = useState<PaymentMethodId[]>([]);
   const [pay, setPay] = useState<PublicPay>(emptyPay);
   const [domain, setDomain] = useState("store.local");
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ full_name: "", phone: "", address: "", payment_method: "transfer" });
+  const [form, setForm] = useState({ full_name: "", phone: "", address: "", payment_method: "paystack" });
   const [errors, setErrors] = useState<{ full_name?: string; phone?: string; address?: string }>({});
   const [submitError, setSubmitError] = useState("");
 
@@ -116,13 +117,7 @@ function CheckoutBody() {
               ? (json.shop.payments as string[]).map(normalizeMethod).filter(Boolean)
               : [];
             let unique = checkoutMethods([...new Set(next)] as PaymentMethodId[], details);
-            // Digital goods unlock only after payment — hide pay-on-delivery.
             if (cartJson?.digitalOnly) unique = unique.filter((id) => id !== "cash");
-            if (!unique.length) {
-              unique = (["card", "opay", "transfer"] as PaymentMethodId[]).filter(
-                (id) => checkoutMethods([id], details).length,
-              );
-            }
             if (!unique.length) unique = ["transfer"];
             setMethods(unique);
             setForm((current) =>
@@ -144,9 +139,8 @@ function CheckoutBody() {
     return result;
   }
 
-  function onBlur<K extends keyof typeof form>(key: K) {
+  function onBlur() {
     validate();
-    void key;
   }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -195,7 +189,6 @@ function CheckoutBody() {
       try {
         const pop = await loadPaystack();
         const email = `${digitsOnly(form.phone)}@orders.${domain}`.toLowerCase();
-        const channels = paystackChannelsForMethod(method);
         pop
           .setup({
             key: pay.paystack_public_key,
@@ -203,14 +196,14 @@ function CheckoutBody() {
             amount: Number(json.order.total_price || cart?.total || 0),
             currency: "NGN",
             ref: `makeit-${json.order.id}`.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 100),
-            ...(channels ? { channels } : {}),
+            // Leave channels open — Card / OPay / Pocket / bank appear in Paystack.
             ...(pay.marketplace && pay.paystack_subaccount_code
               ? { subaccount: pay.paystack_subaccount_code, bearer: "account" }
               : {}),
             metadata: {
               order_id: String(json.order.id),
               order_name: String(json.order.name || ""),
-              payment_method: method,
+              payment_method: "paystack",
             },
             callback: (response) => {
               void storeFetch(
@@ -246,105 +239,135 @@ function CheckoutBody() {
   }
 
   const method = normalizeMethod(form.payment_method) || "transfer";
-  const submitLabel =
-    isPaystackCheckoutMethod(method) || method === "link"
+  const onlineOnly = methods.length === 1 && isPaystackCheckoutMethod(methods[0]);
+  const totalLabel = cart ? formatMoney(cart.total) : "";
+  const submitLabel = isPaystackCheckoutMethod(method)
+    ? saving
+      ? "Opening Paystack…"
+      : totalLabel
+        ? `Pay ${totalLabel}`
+        : "Pay now"
+    : method === "link"
       ? saving
-        ? "Opening payment…"
-        : "Place order and pay"
+        ? "Opening…"
+        : "Continue to pay"
       : saving
         ? "Placing order…"
-        : "Place Order";
+        : "Place order";
 
   return (
-    <main className="sf-page">
+    <main className="sf-page sf-checkout">
       <h1 className="sf-title">Checkout</h1>
-      <form onSubmit={onSubmit} noValidate>
-        <div className={`sf-field${errors.full_name ? " has-error" : ""}`}>
-          <label htmlFor={ids.name}>Full name</label>
-          <input
-            id={ids.name}
-            name="full_name"
-            autoComplete="name"
-            value={form.full_name}
-            aria-invalid={Boolean(errors.full_name)}
-            aria-describedby={errors.full_name ? `${ids.name}-error` : undefined}
-            onBlur={() => onBlur("full_name")}
-            onChange={(event) => setForm((current) => ({ ...current, full_name: event.target.value }))}
-          />
-          {errors.full_name ? (
-            <p id={`${ids.name}-error`} className="sf-field-error">
-              {errors.full_name}
-            </p>
-          ) : null}
-        </div>
-        <div className={`sf-field${errors.phone ? " has-error" : ""}`}>
-          <label htmlFor={ids.phone}>Phone</label>
-          <input
-            id={ids.phone}
-            name="phone"
-            type="tel"
-            autoComplete="tel"
-            value={form.phone}
-            aria-invalid={Boolean(errors.phone)}
-            aria-describedby={errors.phone ? `${ids.phone}-error` : undefined}
-            onBlur={() => onBlur("phone")}
-            onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))}
-          />
-          {errors.phone ? (
-            <p id={`${ids.phone}-error`} className="sf-field-error">
-              {errors.phone}
-            </p>
-          ) : null}
-        </div>
-        {cart?.digitalOnly ? (
-          <p className="sf-meta" style={{ marginTop: 16 }}>
-            Digital order — no delivery address needed. Downloads unlock after payment.
-          </p>
-        ) : (
-          <div className={`sf-field${errors.address ? " has-error" : ""}`}>
-            <label htmlFor={ids.address}>Delivery address</label>
-            <textarea
-              id={ids.address}
-              name="address"
-              autoComplete="street-address"
-              value={form.address}
-              aria-invalid={Boolean(errors.address)}
-              aria-describedby={errors.address ? `${ids.address}-error` : undefined}
-              onBlur={() => onBlur("address")}
-              onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))}
+      <form onSubmit={onSubmit} noValidate className="sf-checkout-form">
+        <section className="sf-checkout-block" aria-labelledby="sf-checkout-contact">
+          <h2 id="sf-checkout-contact" className="sf-checkout-heading">
+            Contact
+          </h2>
+          <div className={`sf-field${errors.full_name ? " has-error" : ""}`}>
+            <label htmlFor={ids.name}>Full name</label>
+            <input
+              id={ids.name}
+              name="full_name"
+              autoComplete="name"
+              value={form.full_name}
+              aria-invalid={Boolean(errors.full_name)}
+              aria-describedby={errors.full_name ? `${ids.name}-error` : undefined}
+              onBlur={onBlur}
+              onChange={(event) => setForm((current) => ({ ...current, full_name: event.target.value }))}
             />
-            {errors.address ? (
-              <p id={`${ids.address}-error`} className="sf-field-error">
-                {errors.address}
+            {errors.full_name ? (
+              <p id={`${ids.name}-error`} className="sf-field-error">
+                {errors.full_name}
               </p>
             ) : null}
           </div>
-        )}
-        <fieldset className="sf-field" style={{ border: 0, padding: 0, marginTop: 20 }}>
-          <legend style={{ fontSize: 14, fontWeight: 600 }}>Payment method</legend>
-          {methods.map((item) => (
-            <label key={item} className="sf-radio">
-              <input
-                type="radio"
-                name="payment_method"
-                value={item}
-                checked={form.payment_method === item}
-                onChange={() => setForm((current) => ({ ...current, payment_method: item }))}
+          <div className={`sf-field${errors.phone ? " has-error" : ""}`}>
+            <label htmlFor={ids.phone}>Phone</label>
+            <input
+              id={ids.phone}
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              value={form.phone}
+              aria-invalid={Boolean(errors.phone)}
+              aria-describedby={errors.phone ? `${ids.phone}-error` : undefined}
+              onBlur={onBlur}
+              onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))}
+            />
+            {errors.phone ? (
+              <p id={`${ids.phone}-error`} className="sf-field-error">
+                {errors.phone}
+              </p>
+            ) : null}
+          </div>
+        </section>
+
+        <section className="sf-checkout-block" aria-labelledby="sf-checkout-ship">
+          <h2 id="sf-checkout-ship" className="sf-checkout-heading">
+            {cart?.digitalOnly ? "Delivery" : "Delivery address"}
+          </h2>
+          {cart?.digitalOnly ? (
+            <p className="sf-meta">Digital order — no address needed. Downloads unlock after payment.</p>
+          ) : (
+            <div className={`sf-field${errors.address ? " has-error" : ""}`} style={{ marginTop: 0 }}>
+              <label htmlFor={ids.address} className="sf-sr-only">
+                Delivery address
+              </label>
+              <textarea
+                id={ids.address}
+                name="address"
+                autoComplete="street-address"
+                value={form.address}
+                placeholder="Street, area, city"
+                aria-invalid={Boolean(errors.address)}
+                aria-describedby={errors.address ? `${ids.address}-error` : undefined}
+                onBlur={onBlur}
+                onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))}
               />
-              <span>
-                <span>{paymentLabel(item)}</span>
-                <span className="sf-radio-hint">{paymentHint(item)}</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-        <PayDetails method={method} pay={pay} amount={cart?.total} />
+              {errors.address ? (
+                <p id={`${ids.address}-error`} className="sf-field-error">
+                  {errors.address}
+                </p>
+              ) : null}
+            </div>
+          )}
+        </section>
+
+        <section className="sf-checkout-block" aria-labelledby="sf-checkout-pay">
+          <h2 id="sf-checkout-pay" className="sf-checkout-heading">
+            Payment
+          </h2>
+          {onlineOnly ? (
+            <p className="sf-checkout-pay-note">
+              You’ll choose Card, OPay, Pocket, or bank inside Paystack on the next step.
+            </p>
+          ) : (
+            <div className="sf-pay-choices" role="radiogroup" aria-label="Payment method">
+              {methods.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  role="radio"
+                  aria-checked={form.payment_method === item}
+                  className={`sf-pay-choice${form.payment_method === item ? " is-on" : ""}`}
+                  onClick={() => setForm((current) => ({ ...current, payment_method: item }))}
+                >
+                  <span className="sf-pay-choice-title">{paymentLabel(item)}</span>
+                  <span className="sf-pay-choice-hint">{paymentHint(item)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <input type="hidden" name="payment_method" value={form.payment_method} />
+          {!isPaystackCheckoutMethod(method) ? <PayDetails method={method} pay={pay} amount={cart?.total} /> : null}
+        </section>
+
         {submitError ? <p className="sf-field-error">{submitError}</p> : null}
-        <button type="submit" className="sf-cta" style={{ marginTop: 24 }} disabled={saving || cart?.lines?.length === 0}>
+        <button type="submit" className="sf-cta sf-checkout-submit" disabled={saving || cart?.lines?.length === 0}>
           {submitLabel}
         </button>
         <p className="sf-trust">
-          Secure checkout. We only use your details to fulfill this order.
+          Secure checkout.
           {cart ? ` Subtotal ${formatMoney(cart.subtotal || cart.total)}.` : ""}
         </p>
       </form>

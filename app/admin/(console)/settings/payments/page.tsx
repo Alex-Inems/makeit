@@ -3,13 +3,7 @@
 import { useEffect, useState } from "react";
 import { Field, inputClass, areaClass } from "@/components/admin/ui";
 import { SettingsForm } from "@/components/admin/settings-form";
-import {
-  DEFAULT_BANK_NOTE,
-  PAYMENT_METHOD_IDS,
-  parsePayments,
-  paymentHint,
-  paymentLabel,
-} from "@/lib/shop/payments";
+import { DEFAULT_BANK_NOTE, parsePayments } from "@/lib/shop/payments";
 
 type PaystackDash = {
   webhook_url?: string;
@@ -49,15 +43,6 @@ function CopyField({ label, value }: { label: string; value: string }) {
   );
 }
 
-function StatusDot({ ok, label }: { ok: boolean; label: string }) {
-  return (
-    <li className="flex items-center gap-2 text-[13px]">
-      <span className={`inline-block size-2 rounded-full ${ok ? "bg-emerald-600" : "bg-amber-500"}`} />
-      {label}: {ok ? "ready" : "needed"}
-    </li>
-  );
-}
-
 export default function Page() {
   const [banks, setBanks] = useState<Bank[]>([]);
   const [resolving, setResolving] = useState(false);
@@ -73,13 +58,21 @@ export default function Page() {
   return (
     <SettingsForm
       title="Get paid"
-      subtitle="Customers pay by Card or OPay. Money settles to your bank — the platform keeps a small fee."
+      subtitle="Link your bank. Shoppers pay in Paystack — money settles here."
       build={(form, current) => {
         const pay = parsePayments(current.settings.payments);
-        const supported = form.getAll("supported").map(String);
+        const allowTransfer = form.get("allow_transfer") === "on";
+        const allowCash = form.get("allow_cash") === "on";
         const publicKey = String(form.get("paystack_public_key") || "").trim();
         const secretKey = String(form.get("paystack_secret_key") || "").trim();
         const paymentLink = String(form.get("payment_link") || "").trim();
+        const supported = [
+          "card",
+          "opay",
+          ...(allowTransfer ? (["transfer"] as const) : []),
+          ...(allowCash ? (["cash"] as const) : []),
+          ...(paymentLink ? (["link"] as const) : []),
+        ];
         return {
           settings: {
             ...current.settings,
@@ -87,7 +80,7 @@ export default function Page() {
               ...pay,
               provider: "paystack",
               test_mode: form.get("test_mode") === "on",
-              supported: supported.length ? supported : ["card", "opay", "transfer", "cash"],
+              supported,
               bank_name: String(form.get("bank_name") || "").trim(),
               account_name: String(form.get("account_name") || "").trim(),
               account_number: String(form.get("account_number") || "").trim(),
@@ -104,9 +97,8 @@ export default function Page() {
     >
       {(current) => {
         const pay = parsePayments(current.settings.payments);
-        const methods = PAYMENT_METHOD_IDS.filter((id) => id !== "paystack" && id !== "link");
         const dash = current.paystack as PaystackDash | undefined;
-        const fee = dash?.platform_fee_percent ?? 5;
+        const fee = dash?.platform_fee_percent ?? 2;
         const marketplaceReady = Boolean(
           (current.settings.payments as { marketplace_ready?: boolean } | undefined)?.marketplace_ready,
         );
@@ -114,51 +106,30 @@ export default function Page() {
           (current.settings.payments as { paystack_secret_configured?: boolean } | undefined)
             ?.paystack_secret_configured,
         );
+        const allowTransfer = pay.supported.includes("transfer") || pay.supported.length === 0;
+        const allowCash = pay.supported.includes("cash") || pay.supported.length === 0;
 
         return (
           <>
-            <div className="rounded-md bg-black/[0.03] px-3 py-3 text-[13px]">
-              <p className="font-medium">How payouts work</p>
-              <p className="mt-1 text-muted">
-                Shoppers choose <strong>Card</strong> or <strong>OPay / bank apps</strong>. Paystack settles to your
-                account below. The platform keeps about <strong>{fee}%</strong> as a fee.
+            <div
+              className={`rounded-2xl px-4 py-4 text-[13px] ${
+                marketplaceReady ? "bg-emerald-50 text-emerald-950" : "bg-[#fff7ed] text-[#9a3412]"
+              }`}
+            >
+              <p className="text-[15px] font-semibold tracking-tight">
+                {marketplaceReady ? "Online payments ready" : "Add your payout account"}
               </p>
-              <ul className="mt-2 space-y-1">
-                <StatusDot ok={Boolean(dash?.marketplace_ready)} label="Platform Paystack" />
-                <StatusDot ok={marketplaceReady} label="Your payout account linked" />
-              </ul>
+              <p className="mt-1 opacity-90">
+                {marketplaceReady
+                  ? `Card, OPay, Pocket, and bank show in Paystack. About ${fee}% stays with the platform.`
+                  : "Until this is linked, shoppers won’t see Pay online — only transfer or cash if you allow them."}
+              </p>
             </div>
 
-            <fieldset className="space-y-2">
-              <legend className="mb-1 block text-[15px] font-medium md:text-[13px]">Accepted methods</legend>
-              {methods.map((id) => (
-                <label key={id} className="flex min-h-11 items-start gap-3 py-1 text-[15px] md:text-sm">
-                  <input
-                    type="checkbox"
-                    name="supported"
-                    value={id}
-                    defaultChecked={
-                      pay.supported.includes(id) ||
-                      (id === "card" && pay.supported.includes("paystack")) ||
-                      (id === "opay" && pay.supported.includes("paystack")) ||
-                      (id === "cash" && pay.supported.length === 0)
-                    }
-                    className="mt-1"
-                  />
-                  <span>
-                    <span className="font-medium">{paymentLabel(id)}</span>
-                    <span className="block text-[12px] text-muted">{paymentHint(id)}</span>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-
-            <div className="space-y-3 border-t border-black/10 pt-4">
+            <div className="space-y-3">
               <div>
-                <h2 className="text-[15px] font-medium md:text-[13px]">Your payout account</h2>
-                <p className="mt-1 text-[12px] text-muted">
-                  Bank or wallet where Card / OPay sales should settle. Save to link it for splits.
-                </p>
+                <h2 className="text-[15px] font-medium md:text-[13px]">Payout account</h2>
+                <p className="mt-1 text-[12px] text-muted">Where sales should settle. Verify, then save.</p>
               </div>
               <Field label="Bank">
                 <select
@@ -192,7 +163,12 @@ export default function Page() {
               </Field>
               <Field label="Account name">
                 <div className="flex flex-col gap-2 sm:flex-row">
-                  <input name="account_name" defaultValue={pay.account_name} className={inputClass} placeholder="As on the account" />
+                  <input
+                    name="account_name"
+                    defaultValue={pay.account_name}
+                    className={inputClass}
+                    placeholder="As on the account"
+                  />
                   <button
                     type="button"
                     className="p-btn p-btn-secondary shrink-0"
@@ -232,21 +208,39 @@ export default function Page() {
                 </div>
               </Field>
               {resolveMsg ? <p className="text-[12px] text-muted">{resolveMsg}</p> : null}
-              {marketplaceReady ? (
-                <p className="text-[12px] text-accent">Payout account linked. Card and OPay will settle here.</p>
-              ) : (
-                <p className="text-[12px] text-muted">Save after verifying to link this account for Card / OPay.</p>
-              )}
-              <Field label="Note for manual bank transfers">
+            </div>
+
+            <div className="space-y-3 border-t border-black/10 pt-4">
+              <div>
+                <h2 className="text-[15px] font-medium md:text-[13px]">Also accept</h2>
+                <p className="mt-1 text-[12px] text-muted">
+                  Card / OPay / Pocket always appear in Paystack when payout is linked. These are extras on checkout.
+                </p>
+              </div>
+              <label className="flex min-h-11 items-start gap-3 py-1 text-[15px] md:text-sm">
+                <input type="checkbox" name="allow_transfer" defaultChecked={allowTransfer} className="mt-1" />
+                <span>
+                  <span className="font-medium">Manual bank transfer</span>
+                  <span className="block text-[12px] text-muted">Show your account for shoppers who prefer transfer</span>
+                </span>
+              </label>
+              <label className="flex min-h-11 items-start gap-3 py-1 text-[15px] md:text-sm">
+                <input type="checkbox" name="allow_cash" defaultChecked={allowCash} className="mt-1" />
+                <span>
+                  <span className="font-medium">Pay on delivery</span>
+                  <span className="block text-[12px] text-muted">Cash when the order arrives</span>
+                </span>
+              </label>
+              <Field label="Note for manual transfers">
                 <textarea name="bank_note" defaultValue={pay.bank_note} className={areaClass} />
               </Field>
             </div>
 
             <details className="border-t border-black/10 pt-4">
-              <summary className="cursor-pointer text-[13px] font-medium text-muted">Advanced / legacy Paystack keys</summary>
+              <summary className="cursor-pointer text-[13px] font-medium text-muted">Advanced</summary>
               <div className="mt-3 space-y-3">
                 <p className="text-[12px] text-muted">
-                  Marketplace Card/OPay uses platform keys. Only fill shop keys if you need a private Paystack setup.
+                  Marketplace uses platform Paystack keys. Only override if this store needs its own Paystack account.
                 </p>
                 {dash?.webhook_url ? <CopyField label="Webhook URL" value={dash.webhook_url} /> : null}
                 {dash?.callback_url ? <CopyField label="Callback URL" value={dash.callback_url} /> : null}
@@ -269,7 +263,12 @@ export default function Page() {
                   />
                 </Field>
                 <Field label="Payment link (optional)">
-                  <input name="payment_link" defaultValue={pay.payment_link} className={inputClass} placeholder="https://paystack.com/pay/…" />
+                  <input
+                    name="payment_link"
+                    defaultValue={pay.payment_link}
+                    className={inputClass}
+                    placeholder="https://paystack.com/pay/…"
+                  />
                 </Field>
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" name="test_mode" defaultChecked={pay.test_mode} /> Test mode

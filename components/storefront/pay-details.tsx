@@ -33,7 +33,7 @@ export function PayDetails({
   if (id === "transfer") {
     return (
       <div className="sf-pay-box">
-        <p className="sf-pay-lead">Bank transfer — OPay, Palmpay, Moniepoint, Kuda, and any bank.</p>
+        <p className="sf-pay-lead">Transfer to this account</p>
         {pay.account_number ? (
           <dl className="sf-pay-dl">
             <div>
@@ -57,54 +57,29 @@ export function PayDetails({
             </div>
           </dl>
         ) : (
-          <p>The store will share the account or OPay number after you place the order.</p>
+          <p>The store will share the account after you place the order.</p>
         )}
-        {amount ? <p>Send {formatMoney(amount)}{orderName ? ` and use ${orderName} as the reference.` : "."}</p> : null}
-        <p>{pay.bank_note}</p>
+        {amount ? (
+          <p>
+            Send {formatMoney(amount)}
+            {orderName ? ` · use ${orderName} as reference` : ""}.
+          </p>
+        ) : null}
+        {pay.bank_note ? <p className="sf-meta">{pay.bank_note}</p> : null}
       </div>
     );
   }
 
   if (id && isPaystackCheckoutMethod(id as PaymentMethodId)) {
-    const masked =
-      pay.account_number && pay.account_number.length > 4
-        ? `••••${pay.account_number.slice(-4)}`
-        : pay.account_number;
     return (
       <div className="sf-pay-box">
-        <p className="sf-pay-lead">
-          {id === "card" ? "Pay with card" : id === "opay" ? "Pay with OPay or bank apps" : "Pay securely online"}
-        </p>
-        {pay.marketplace && (pay.account_name || pay.bank_name || masked) ? (
-          <dl className="sf-pay-dl">
-            <div>
-              <dt>Paid to store</dt>
-              <dd>{pay.account_name || pay.bank_name || "This store"}</dd>
-            </div>
-            {pay.bank_name ? (
-              <div>
-                <dt>Bank</dt>
-                <dd>{pay.bank_name}</dd>
-              </div>
-            ) : null}
-            {masked ? (
-              <div>
-                <dt>Account</dt>
-                <dd>{masked}</dd>
-              </div>
-            ) : null}
-          </dl>
-        ) : null}
-        {pay.marketplace && pay.platform_fee_percent > 0 ? (
-          <p className="sf-meta">A small platform fee ({pay.platform_fee_percent}%) is included in processing.</p>
-        ) : null}
+        <p className="sf-pay-lead">Pay online</p>
+        <p className="sf-meta">Card, OPay, Pocket, and bank — choose inside Paystack.</p>
         {payHref ? (
           <a className="sf-cta" href={payHref}>
             Pay now
           </a>
-        ) : (
-          <p>You’ll confirm payment on the next screen.</p>
-        )}
+        ) : null}
       </div>
     );
   }
@@ -112,7 +87,7 @@ export function PayDetails({
   if (id === "link") {
     return (
       <div className="sf-pay-box">
-        <p className="sf-pay-lead">You’ll open the store’s payment link to finish paying.</p>
+        <p className="sf-pay-lead">Open the store’s payment link to finish.</p>
         {payHref ? (
           <a className="sf-cta" href={payHref}>
             Open payment link
@@ -125,8 +100,8 @@ export function PayDetails({
   if (id === "cash") {
     return (
       <div className="sf-pay-box">
-        <p className="sf-pay-lead">Pay when your order arrives.</p>
-        {amount ? <p>Have {formatMoney(amount)} ready for the rider or pickup.</p> : null}
+        <p className="sf-pay-lead">Pay when your order arrives</p>
+        {amount ? <p>Have {formatMoney(amount)} ready.</p> : null}
       </div>
     );
   }

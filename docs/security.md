@@ -20,7 +20,7 @@ Merchants add a host in **Settings → Shop link**. The API saves it and registe
 
 ## Paystack (marketplace)
 
-- Platform keys (`NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY`, `PAYSTACK_SECRET_KEY`) charge customers; `PAYSTACK_PLATFORM_FEE_PERCENT` (default 5) is what the main account keeps.
+- Platform keys (`NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY`, `PAYSTACK_SECRET_KEY`) charge customers; `PAYSTACK_PLATFORM_FEE_PERCENT` (default 2) is what the main account keeps.
 - Each shop links a bank account under **Get paid**; we create/update a Paystack **subaccount** so Card / OPay settlements go to that store.
 - Checkout offers **Card** and **OPay / bank apps**; Inline passes `subaccount` + channel filters.
 - `/api/shop/checkout/paid` and webhooks verify with the platform (or shop) secret.

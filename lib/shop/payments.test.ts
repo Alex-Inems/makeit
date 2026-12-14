@@ -17,9 +17,10 @@ describe("payments", () => {
     expect(normalizeMethod("cod")).toBe("cash");
   });
 
-  it("labels card and opay", () => {
-    expect(paymentLabel("card")).toBe("Card");
-    expect(paymentLabel("opay")).toBe("OPay / bank apps");
+  it("labels online pay methods together", () => {
+    expect(paymentLabel("card")).toBe("Pay online");
+    expect(paymentLabel("opay")).toBe("Pay online");
+    expect(paymentLabel("paystack")).toBe("Pay online");
   });
 
   it("filters checkout methods for marketplace", () => {
@@ -30,10 +31,32 @@ describe("payments", () => {
     });
     const pub = publicPay(pay);
     // Without platform public key in test env, marketplace is false unless key exists.
-    const methods = checkoutMethods(pay.supported, { ...pub, marketplace: true, paystack_public_key: "pk_test", paystack_subaccount_code: "ACCT_x" });
-    expect(methods).toContain("card");
-    expect(methods).toContain("opay");
+    const methods = checkoutMethods(pay.supported, {
+      ...pub,
+      marketplace: true,
+      paystack_public_key: "pk_test",
+      paystack_subaccount_code: "ACCT_x",
+    });
+    // Card + OPay collapse into one Paystack choice on checkout.
+    expect(methods).toContain("paystack");
+    expect(methods).not.toContain("card");
+    expect(methods).not.toContain("opay");
+    expect(methods).toContain("transfer");
     expect(checkoutMethods(["link"], emptyPay)).toEqual(["transfer", "cash"]);
+  });
+
+  it("does not expose platform key without a store subaccount", () => {
+    const pay = parsePayments({
+      supported: ["card", "opay", "transfer"],
+      account_number: "0123456789",
+    });
+    const pub = publicPay(pay);
+    expect(pub.marketplace).toBe(false);
+    expect(pub.paystack_subaccount_code).toBe("");
+    // Shop-owned key still works for legacy setups.
+    const own = publicPay(parsePayments({ paystack_public_key: "pk_store_own" }));
+    expect(own.paystack_public_key).toBe("pk_store_own");
+    expect(own.marketplace).toBe(false);
   });
 
   it("redacts secrets", () => {
