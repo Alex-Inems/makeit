@@ -1,0 +1,243 @@
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { type StoreVisitor, visitorFilter } from "@/lib/shop/guest";
+
+export type ReviewRow = {
+  id: string;
+  author_name: string;
+  rating: number;
+  title: string | null;
+  body: string;
+  created_at: string;
+};
+
+function clampRating(value: unknown) {
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n) || n < 1 || n > 5) return null;
+  return n;
+}
+
+export async function listProductReviews(shopId: string, productId: string, limit = 40) {
+  const { data, error } = await supabaseAdmin()
+    .from("product_reviews")
+    .select("id, author_name, rating, title, body, created_at")
+    .eq("shop_id", shopId)
+    .eq("product_id", productId)
+    .eq("status", "published")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return (data ?? []) as ReviewRow[];
+}
+
+export async function listShopReviews(shopId: string, limit = 40) {
+  const { data, error } = await supabaseAdmin()
+    .from("shop_reviews")
+    .select("id, author_name, rating, title, body, created_at")
+    .eq("shop_id", shopId)
+    .eq("status", "published")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return (data ?? []) as ReviewRow[];
+}
+
+export function reviewSummary(rows: Array<{ rating: number }>) {
+  if (!rows.length) return { count: 0, average: 0 };
+  const total = rows.reduce((sum, row) => sum + Number(row.rating || 0), 0);
+  return { count: rows.length, average: Math.round((total / rows.length) * 10) / 10 };
+}
+
+export async function createProductReview(
+  shopId: string,
+  productId: string,
+  visitor: StoreVisitor,
+  input: { author_name?: string; author_email?: string; rating?: unknown; title?: string; body?: string },
+) {
+  const rating = clampRating(input.rating);
+  const author_name = String(input.author_name || "").trim().slice(0, 80);
+  const body = String(input.body || "").trim().slice(0, 2000);
+  if (!rating) throw new Error("Pick a rating from 1 to 5");
+  if (!author_name) throw new Error("Enter your name");
+  if (body.length < 8) throw new Error("Write a short review");
+
+  const { data: product } = await supabaseAdmin()
+    .from("products")
+    .select("id")
+    .eq("id", productId)
+    .eq("shop_id", shopId)
+    .maybeSingle();
+  if (!product) throw new Error("Product not found");
+
+  const { data, error } = await supabaseAdmin()
+    .from("product_reviews")
+    .insert({
+      shop_id: shopId,
+      product_id: productId,
+      customer_id: visitor.customerId,
+      guest_token: visitor.customerId ? null : visitor.guestToken,
+      author_name,
+      author_email: String(input.author_email || "").trim().toLowerCase().slice(0, 160) || null,
+      rating,
+      title: String(input.title || "").trim().slice(0, 120) || null,
+      body,
+      status: "published",
+    })
+    .select("id, author_name, rating, title, body, created_at")
+    .single();
+  if (error) throw error;
+  return data as ReviewRow;
+}
+
+export async function createShopReview(
+  shopId: string,
+  visitor: StoreVisitor,
+  input: { author_name?: string; author_email?: string; rating?: unknown; title?: string; body?: string },
+) {
+  const rating = clampRating(input.rating);
+  const author_name = String(input.author_name || "").trim().slice(0, 80);
+  const body = String(input.body || "").trim().slice(0, 2000);
+  if (!rating) throw new Error("Pick a rating from 1 to 5");
+  if (!author_name) throw new Error("Enter your name");
+  if (body.length < 8) throw new Error("Write a short review");
+
+  const { data, error } = await supabaseAdmin()
+    .from("shop_reviews")
+    .insert({
+      shop_id: shopId,
+      customer_id: visitor.customerId,
+      guest_token: visitor.customerId ? null : visitor.guestToken,
+      author_name,
+      author_email: String(input.author_email || "").trim().toLowerCase().slice(0, 160) || null,
+      rating,
+      title: String(input.title || "").trim().slice(0, 120) || null,
+      body,
+      status: "published",
+    })
+    .select("id, author_name, rating, title, body, created_at")
+    .single();
+  if (error) throw error;
+  return data as ReviewRow;
+}
+
+export async function productEngagement(shopId: string, productId: string, visitor: StoreVisitor) {
+  const db = supabaseAdmin();
+  const filter = visitorFilter(visitor);
+  const [{ count: likeCount }, likedRes, savedRes, mediaRes] = await Promise.all([
+    db.from("product_likes").select("id", { count: "exact", head: true }).eq("product_id", productId),
+    db.from("product_likes").select("id").eq("shop_id", shopId).eq("product_id", productId).eq(filter.column, filter.value).maybeSingle(),
+    db.from("product_saves").select("id").eq("shop_id", shopId).eq("product_id", productId).eq(filter.column, filter.value).maybeSingle(),
+    db.from("media_saves").select("media_id").eq("shop_id", shopId).eq("product_id", productId).eq(filter.column, filter.value),
+  ]);
+  return {
+    like_count: likeCount ?? 0,
+    liked: Boolean(likedRes.data?.id),
+    saved: Boolean(savedRes.data?.id),
+    saved_media_ids: (mediaRes.data ?? []).map((row) => row.media_id as string),
+  };
+}
+
+export async function toggleProductLike(shopId: string, productId: string, visitor: StoreVisitor) {
+  const db = supabaseAdmin();
+  const filter = visitorFilter(visitor);
+  const { data: existing } = await db
+    .from("product_likes")
+    .select("id")
+    .eq("shop_id", shopId)
+    .eq("product_id", productId)
+    .eq(filter.column, filter.value)
+    .maybeSingle();
+
+  if (existing?.id) {
+    await db.from("product_likes").delete().eq("id", existing.id);
+  } else {
+    const { error } = await db.from("product_likes").insert({
+      shop_id: shopId,
+      product_id: productId,
+      customer_id: visitor.customerId,
+      guest_token: visitor.customerId ? null : visitor.guestToken,
+    });
+    if (error) throw error;
+  }
+  return productEngagement(shopId, productId, visitor);
+}
+
+export async function toggleProductSave(shopId: string, productId: string, visitor: StoreVisitor) {
+  const db = supabaseAdmin();
+  const filter = visitorFilter(visitor);
+  const { data: existing } = await db
+    .from("product_saves")
+    .select("id")
+    .eq("shop_id", shopId)
+    .eq("product_id", productId)
+    .eq(filter.column, filter.value)
+    .maybeSingle();
+
+  if (existing?.id) {
+    await db.from("product_saves").delete().eq("id", existing.id);
+  } else {
+    const { error } = await db.from("product_saves").insert({
+      shop_id: shopId,
+      product_id: productId,
+      customer_id: visitor.customerId,
+      guest_token: visitor.customerId ? null : visitor.guestToken,
+    });
+    if (error) throw error;
+  }
+  return productEngagement(shopId, productId, visitor);
+}
+
+export async function toggleMediaSave(shopId: string, mediaId: string, visitor: StoreVisitor) {
+  const db = supabaseAdmin();
+  const { data: media } = await db.from("product_media").select("id, product_id").eq("id", mediaId).maybeSingle();
+  if (!media?.product_id) throw new Error("Image not found");
+  const productId = media.product_id as string;
+  const { data: product } = await db.from("products").select("id").eq("id", productId).eq("shop_id", shopId).maybeSingle();
+  if (!product) throw new Error("Image not found");
+
+  const filter = visitorFilter(visitor);
+  const { data: existing } = await db
+    .from("media_saves")
+    .select("id")
+    .eq("shop_id", shopId)
+    .eq("media_id", mediaId)
+    .eq(filter.column, filter.value)
+    .maybeSingle();
+
+  if (existing?.id) {
+    await db.from("media_saves").delete().eq("id", existing.id);
+  } else {
+    const { error } = await db.from("media_saves").insert({
+      shop_id: shopId,
+      media_id: mediaId,
+      product_id: productId,
+      customer_id: visitor.customerId,
+      guest_token: visitor.customerId ? null : visitor.guestToken,
+    });
+    if (error) throw error;
+  }
+  return productEngagement(shopId, productId, visitor);
+}
+
+export async function listSavedProducts(shopId: string, visitor: StoreVisitor) {
+  const filter = visitorFilter(visitor);
+  const { data, error } = await supabaseAdmin()
+    .from("product_saves")
+    .select("product_id, created_at")
+    .eq("shop_id", shopId)
+    .eq(filter.column, filter.value)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function listSavedMedia(shopId: string, visitor: StoreVisitor) {
+  const filter = visitorFilter(visitor);
+  const { data, error } = await supabaseAdmin()
+    .from("media_saves")
+    .select("media_id, product_id, created_at, product_media(id, src, alt, position), products(handle, title)")
+    .eq("shop_id", shopId)
+    .eq(filter.column, filter.value)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}

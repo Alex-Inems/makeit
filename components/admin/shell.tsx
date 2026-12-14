@@ -24,7 +24,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const [shopDomain, setShopDomain] = useState("");
   const [websiteHref, setWebsiteHref] = useState("/store");
   const [initials, setInitials] = useState("•");
-  const [shops, setShops] = useState<Array<{ id: string; name: string; myshopify_domain: string }>>([]);
+  const [shops, setShops] = useState<Array<{ id: string; name: string; shop_domain: string }>>([]);
   const [switcher, setSwitcher] = useState(false);
   const [q, setQ] = useState("");
   const [results, setResults] = useState<{
@@ -42,9 +42,9 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           location.assign("/admin/setup");
           return;
         }
-        const shop = json.shop as { name?: string; myshopify_domain?: string; primary_domain?: string } | undefined;
+        const shop = json.shop as { name?: string; shop_domain?: string; primary_domain?: string } | undefined;
         if (shop?.name) setShopName(shop.name);
-        if (shop?.myshopify_domain || shop?.primary_domain) {
+        if (shop?.shop_domain || shop?.primary_domain) {
           setShopDomain(storefrontHost(shop));
           setWebsiteHref(storefrontPath(shop));
         }
@@ -54,7 +54,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       })
       .catch(() => undefined);
     void fetch("/api/shop/shops")
-      .then((res) => readJson(res, { shops: [] as Array<{ id: string; name: string; myshopify_domain: string }> }))
+      .then((res) => readJson(res, { shops: [] as Array<{ id: string; name: string; shop_domain: string }> }))
       .then((json) => setShops(json.shops ?? []));
   }, []);
 
@@ -182,7 +182,7 @@ function StoreMenu({
   websiteHref,
   onClose,
 }: {
-  shops: Array<{ id: string; name: string; myshopify_domain: string }>;
+  shops: Array<{ id: string; name: string; shop_domain: string }>;
   websiteHref: string;
   onClose: () => void;
 }) {

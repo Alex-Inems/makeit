@@ -618,7 +618,7 @@ const settings = [
     ["timezone", "Timezone"],
     ["unit_system", "Unit system"],
   ], "shop"],
-  ["plan", "Plan", "Current Shopify-equivalent plan", [], "plan"],
+  ["plan", "Plan", "Current store plan", [], "plan"],
   ["billing", "Billing", "Charges for this shop", [], "billing"],
   ["users", "Users and permissions", "Staff who can access admin", [], "staff"],
   ["payments", "Payments", "Manual capture and supported methods", [], "payments"],
@@ -654,7 +654,7 @@ import { Card, PageHeader } from "@/components/admin/ui";
 export default function SettingsIndex() {
   return (
     <div>
-      <PageHeader title="Settings" subtitle="Every Shopify settings group, wired to this shop" />
+      <PageHeader title="Settings" subtitle="Every settings group, wired to this shop" />
       <Card>
         <ul className="divide-y divide-line">
           {settingsNav.map((item) => (
@@ -732,7 +732,7 @@ export default function Page() {
       <PageHeader title="Plan" />
       <Card className="p-4 text-sm">
         <p className="text-lg font-semibold capitalize">{shop?.plan ?? "trial"}</p>
-        <p className="mt-2 text-muted">Trial, Basic, Grow, Advanced, and Plus are stored on the shop — same plan ladder as Shopify.</p>
+        <p className="mt-2 text-muted">Trial, Basic, Grow, Advanced, and Plus are stored on this store.</p>
       </Card>
     </div>
   );
@@ -744,7 +744,7 @@ export default function Page() {
   return (
     <div>
       <PageHeader title="Billing" />
-      <Card className="p-4 text-sm text-muted">No outstanding Shopify bill. App charges would list here next to the shop plan.</Card>
+      <Card className="p-4 text-sm text-muted">No outstanding MAKEIT bill. App charges would list here next to the store plan.</Card>
     </div>
   );
 }

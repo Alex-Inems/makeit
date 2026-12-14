@@ -72,7 +72,7 @@ export function WebsiteEditor() {
     setSaved("Saved");
   }
 
-  const website = shop ? storefrontPath(shop as { myshopify_domain?: string; primary_domain?: string }) : "";
+  const website = shop ? storefrontPath(shop as { shop_domain?: string; primary_domain?: string }) : "";
 
   if (!shop) return <p className="text-sm text-muted">Loading website…</p>;
 

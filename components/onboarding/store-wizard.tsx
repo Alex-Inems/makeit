@@ -59,7 +59,7 @@ export function StoreWizard() {
         brand_color: color,
       }),
     });
-    const json = await readJson<{ error?: string; shop?: { myshopify_domain?: string } }>(res, { error: "Could not create shop" });
+    const json = await readJson<{ error?: string; shop?: { shop_domain?: string } }>(res, { error: "Could not create shop" });
     if (!res.ok) {
       setBusy(false);
       setError(json.error || "Could not create shop");

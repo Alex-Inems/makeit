@@ -5,6 +5,7 @@ import { collectionHandles, sortedMedia, type StoreBrand, type StoreCollection, 
 import { StoreCloser, StoreHero } from "./hero";
 import { HomeVideo } from "./home-video";
 import { ProductCard, ProductCardSkeleton } from "./product-card";
+import { ShopReviews } from "./reviews";
 
 const SORTS = [
   { id: "newest", label: "Newest" },
@@ -183,6 +184,7 @@ export function ProductListing({
         </div>
       )}
       {hero ? <HomeVideo url={brand.video_url} poster={brand.video_poster_url || brand.banner_url} /> : null}
+      {hero ? <ShopReviews /> : null}
       {hero ? <StoreCloser brand={brand} /> : null}
     </main>
   );

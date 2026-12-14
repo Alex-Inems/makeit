@@ -30,14 +30,14 @@ export async function provisionShop(input: {
   const country = (input.country_code || "NG").toUpperCase().slice(0, 2);
   const phone = input.phone?.trim() || null;
 
-  const { data: existing } = await db.from("shops").select("id").eq("myshopify_domain", domain).maybeSingle();
+  const { data: existing } = await db.from("shops").select("id").eq("shop_domain", domain).maybeSingle();
   const uniqueDomain = existing ? storeHostname(handle, Date.now().toString().slice(-4), input.host) : domain;
 
   const { data: shop, error } = await db
     .from("shops")
     .insert({
       name: input.name.trim(),
-      myshopify_domain: uniqueDomain,
+      shop_domain: uniqueDomain,
       primary_domain: uniqueDomain,
       email,
       customer_email: email,

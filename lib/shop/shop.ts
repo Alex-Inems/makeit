@@ -8,7 +8,7 @@ import { hostsForSlug, shopSlugFromHost } from "./url";
 export type Shop = {
   id: string;
   name: string;
-  myshopify_domain: string;
+  shop_domain: string;
   primary_domain: string | null;
   email: string;
   customer_email: string | null;
@@ -33,13 +33,13 @@ export type Shop = {
   enabled_presentment_currencies: string[];
 };
 
-export type ShopListRow = Pick<Shop, "id" | "name" | "myshopify_domain" | "plan" | "city" | "currency" | "email"> & { created_at: string };
+export type ShopListRow = Pick<Shop, "id" | "name" | "shop_domain" | "plan" | "city" | "currency" | "email"> & { created_at: string };
 
 export function publicShop(shop: Shop) {
   return {
     id: shop.id,
     name: shop.name,
-    myshopify_domain: shop.myshopify_domain,
+    shop_domain: shop.shop_domain,
     primary_domain: shop.primary_domain,
     currency: shop.currency,
     money_format: shop.money_format,
@@ -58,7 +58,7 @@ export async function listShopsForAccount(accountId: string) {
   if (!ids.length) return [] as ShopListRow[];
   const { data, error } = await db
     .from("shops")
-    .select("id, name, myshopify_domain, plan, city, currency, email, created_at")
+    .select("id, name, shop_domain, plan, city, currency, email, created_at")
     .in("id", ids)
     .order("created_at");
   if (error) throw new Error(error.message);
@@ -76,7 +76,7 @@ export async function findShopBySlug(slug: string, host?: string | null) {
   if (!handle || handle.includes("/") || handle.includes(".")) return null;
   const db = supabaseAdmin();
   const hosts = hostsForSlug(handle, host);
-  const { data, error } = await db.from("shops").select("*").in("myshopify_domain", hosts).maybeSingle();
+  const { data, error } = await db.from("shops").select("*").in("shop_domain", hosts).maybeSingle();
   if (error) {
     if (isMissingRelation(error)) return null;
     throw new Error(error.message);
@@ -101,7 +101,7 @@ export async function findShopByHost(host: string) {
     const { data } = await db.from("shops").select("*").eq("id", domain.shop_id).maybeSingle();
     if (data) return data as Shop;
   }
-  const { data } = await db.from("shops").select("*").or(`myshopify_domain.eq.${hostname},primary_domain.eq.${hostname}`).maybeSingle();
+  const { data } = await db.from("shops").select("*").or(`shop_domain.eq.${hostname},primary_domain.eq.${hostname}`).maybeSingle();
   if (data) return data as Shop;
   const slug = shopSlugFromHost(hostname);
   if (slug) return findShopBySlug(slug, hostname);

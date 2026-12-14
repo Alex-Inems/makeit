@@ -1,4 +1,4 @@
--- MAKEIT commerce: Shopify-equivalent structures (multi-tenant shop).
+-- MAKEIT commerce: multi-tenant shop schema.
 -- Money is integer minor units (kobo for NGN).
 -- Safe to re-run: drops a previous partial apply, then recreates.
 
@@ -94,7 +94,7 @@ cascade;
 create type public.shop_plan as enum ('trial', 'basic', 'grow', 'advanced', 'plus');
 create type public.product_status as enum ('active', 'draft', 'archived');
 create type public.inventory_policy as enum ('deny', 'continue');
-create type public.inventory_tracking as enum ('shopify', 'not_tracked');
+create type public.inventory_tracking as enum ('tracked', 'not_tracked');
 create type public.weight_unit as enum ('kg', 'g', 'lb', 'oz');
 create type public.collection_sort as enum ('manual', 'best-selling', 'alpha-asc', 'alpha-desc', 'price-asc', 'price-desc', 'created-desc', 'created-asc');
 create type public.order_financial as enum ('pending', 'authorized', 'partially_paid', 'paid', 'partially_refunded', 'refunded', 'voided');
@@ -121,7 +121,7 @@ create type public.checkout_status as enum ('open', 'completed', 'expired');
 create table public.shops (
   id uuid primary key default gen_random_uuid(),
   name text not null,
-  myshopify_domain text not null unique,
+  shop_domain text not null unique,
   primary_domain text,
   email text not null,
   customer_email text,
@@ -243,7 +243,7 @@ create table public.product_variants (
   taxable boolean not null default true,
   tax_code text,
   inventory_policy public.inventory_policy not null default 'deny',
-  inventory_management public.inventory_tracking not null default 'shopify',
+  inventory_management public.inventory_tracking not null default 'tracked',
   fulfillment_service text not null default 'manual',
   grams integer not null default 0,
   weight numeric(12, 3) not null default 0,
@@ -938,10 +938,10 @@ alter table public.reports enable row level security;
 alter table public.shop_settings enable row level security;
 
 -- Seed one store so admin and storefront have data.
-insert into public.shops (name, myshopify_domain, primary_domain, email, customer_email, phone, city, country_code, address1)
+insert into public.shops (name, shop_domain, primary_domain, email, customer_email, phone, city, country_code, address1)
 values (
   'MAKEIT',
-  'makeit.myshopify.test',
+  'makeit.makeit.test',
   'localhost:3000',
   'owner@makeit.test',
   'support@makeit.test',
@@ -952,60 +952,60 @@ values (
 );
 
 insert into public.shop_staff (shop_id, email, first_name, last_name, role)
-select id, 'owner@makeit.test', 'Ada', 'Okeke', 'owner' from public.shops where myshopify_domain = 'makeit.myshopify.test';
+select id, 'owner@makeit.test', 'Ada', 'Okeke', 'owner' from public.shops where shop_domain = 'makeit.makeit.test';
 
 insert into public.locations (shop_id, name, address1, city, country_code, zip)
-select id, 'Lagos warehouse', '12 Adeola Odeku Street', 'Lagos', 'NG', '101241' from public.shops where myshopify_domain = 'makeit.myshopify.test';
+select id, 'Lagos warehouse', '12 Adeola Odeku Street', 'Lagos', 'NG', '101241' from public.shops where shop_domain = 'makeit.makeit.test';
 
 insert into public.shop_settings (shop_id, checkout, payments)
 select id,
   '{"guest":true,"tipping":false,"marketing_consent":true}'::jsonb,
   '{"provider":"manual","test_mode":true,"supported":["card","transfer","opay"]}'::jsonb
-from public.shops where myshopify_domain = 'makeit.myshopify.test';
+from public.shops where shop_domain = 'makeit.makeit.test';
 
 insert into public.markets (shop_id, name, handle, primary_market, currency)
-select id, 'Nigeria', 'ng', true, 'NGN' from public.shops where myshopify_domain = 'makeit.myshopify.test';
+select id, 'Nigeria', 'ng', true, 'NGN' from public.shops where shop_domain = 'makeit.makeit.test';
 
 insert into public.market_regions (market_id, country_code)
-select m.id, 'NG' from public.markets m join public.shops s on s.id = m.shop_id where s.myshopify_domain = 'makeit.myshopify.test';
+select m.id, 'NG' from public.markets m join public.shops s on s.id = m.shop_id where s.shop_domain = 'makeit.makeit.test';
 
 insert into public.shipping_zones (shop_id, name, countries)
-select id, 'Nigeria', '[{"code":"NG","name":"Nigeria"}]'::jsonb from public.shops where myshopify_domain = 'makeit.myshopify.test';
+select id, 'Nigeria', '[{"code":"NG","name":"Nigeria"}]'::jsonb from public.shops where shop_domain = 'makeit.makeit.test';
 
 insert into public.shipping_rates (zone_id, name, price, min_order_subtotal)
 select z.id, 'Standard (2–5 days)', 250000, 0 from public.shipping_zones z
-join public.shops s on s.id = z.shop_id where s.myshopify_domain = 'makeit.myshopify.test';
+join public.shops s on s.id = z.shop_id where s.shop_domain = 'makeit.makeit.test';
 
 insert into public.tax_rates (shop_id, country_code, name, rate)
-select id, 'NG', 'VAT', 0.075 from public.shops where myshopify_domain = 'makeit.myshopify.test';
+select id, 'NG', 'VAT', 0.075 from public.shops where shop_domain = 'makeit.makeit.test';
 
 insert into public.themes (shop_id, name, role)
-select id, 'Dawn (MAKEIT)', 'main' from public.shops where myshopify_domain = 'makeit.myshopify.test';
+select id, 'Dawn (MAKEIT)', 'main' from public.shops where shop_domain = 'makeit.makeit.test';
 
 insert into public.pages (shop_id, title, handle, body_html, published_at)
 select id, 'About', 'about', '<p>MAKEIT is a commerce platform for Nigerian businesses.</p>', now()
-from public.shops where myshopify_domain = 'makeit.myshopify.test';
+from public.shops where shop_domain = 'makeit.makeit.test';
 
 insert into public.pages (shop_id, title, handle, body_html, published_at)
 select id, 'Contact', 'contact', '<p>Email support@makeit.test</p>', now()
-from public.shops where myshopify_domain = 'makeit.myshopify.test';
+from public.shops where shop_domain = 'makeit.makeit.test';
 
 insert into public.blogs (shop_id, title, handle)
-select id, 'News', 'news' from public.shops where myshopify_domain = 'makeit.myshopify.test';
+select id, 'News', 'news' from public.shops where shop_domain = 'makeit.makeit.test';
 
 insert into public.articles (blog_id, shop_id, title, handle, author, body_html, published_at)
 select b.id, b.shop_id, 'Welcome to MAKEIT', 'welcome', 'Ada Okeke', '<p>Your store is live.</p>', now()
-from public.blogs b join public.shops s on s.id = b.shop_id where s.myshopify_domain = 'makeit.myshopify.test';
+from public.blogs b join public.shops s on s.id = b.shop_id where s.shop_domain = 'makeit.makeit.test';
 
 insert into public.menus (shop_id, handle, title)
-select id, 'main-menu', 'Main menu' from public.shops where myshopify_domain = 'makeit.myshopify.test';
+select id, 'main-menu', 'Main menu' from public.shops where shop_domain = 'makeit.makeit.test';
 insert into public.menus (shop_id, handle, title)
-select id, 'footer', 'Footer' from public.shops where myshopify_domain = 'makeit.myshopify.test';
+select id, 'footer', 'Footer' from public.shops where shop_domain = 'makeit.makeit.test';
 
 insert into public.menu_items (menu_id, title, url, position)
-select m.id, 'Catalog', '/collections/all', 1 from public.menus m join public.shops s on s.id = m.shop_id where m.handle = 'main-menu' and s.myshopify_domain = 'makeit.myshopify.test';
+select m.id, 'Catalog', '/collections/all', 1 from public.menus m join public.shops s on s.id = m.shop_id where m.handle = 'main-menu' and s.shop_domain = 'makeit.makeit.test';
 insert into public.menu_items (menu_id, title, url, position)
-select m.id, 'About', '/pages/about', 2 from public.menus m join public.shops s on s.id = m.shop_id where m.handle = 'main-menu' and s.myshopify_domain = 'makeit.myshopify.test';
+select m.id, 'About', '/pages/about', 2 from public.menus m join public.shops s on s.id = m.shop_id where m.handle = 'main-menu' and s.shop_domain = 'makeit.makeit.test';
 
 insert into public.policies (shop_id, handle, title, body)
 select shops.id, p.handle, p.title, p.body from public.shops
@@ -1015,10 +1015,10 @@ cross join (values
   ('terms-of-service', 'Terms of service', 'Use of this store is subject to Nigerian law.'),
   ('shipping-policy', 'Shipping policy', 'We ship within Nigeria in 2–5 business days.')
 ) as p(handle, title, body)
-where shops.myshopify_domain = 'makeit.myshopify.test';
+where shops.shop_domain = 'makeit.makeit.test';
 
 insert into public.domains (shop_id, host, kind)
-select id, 'makeit.myshopify.test', 'primary' from public.shops where myshopify_domain = 'makeit.myshopify.test';
+select id, 'makeit.makeit.test', 'primary' from public.shops where shop_domain = 'makeit.makeit.test';
 
 insert into public.notifications (shop_id, name, title, body_html)
 select shops.id, n.key, n.title, n.body from public.shops
@@ -1030,18 +1030,18 @@ cross join (values
   ('abandoned_checkout', 'Abandoned checkout', 'You left items in your cart'),
   ('gift_card_create', 'New gift card', 'Your gift card is ready')
 ) as n(key, title, body)
-where shops.myshopify_domain = 'makeit.myshopify.test';
+where shops.shop_domain = 'makeit.makeit.test';
 
 insert into public.apps (api_key, title, embedded)
 values
-  ('shopify-email', 'Email', true),
-  ('shopify-flow', 'Flow', true),
+  ('makeit-email', 'Email', true),
+  ('makeit-flow', 'Flow', true),
   ('inbox', 'Inbox', true),
   ('shop', 'Shop', true);
 
 insert into public.app_installations (shop_id, app_id)
 select s.id, a.id from public.shops s cross join public.apps a
-where s.myshopify_domain = 'makeit.myshopify.test';
+where s.shop_domain = 'makeit.makeit.test';
 
 insert into public.reports (shop_id, name, category)
 select shops.id, r.name, r.category from public.shops
@@ -1053,7 +1053,7 @@ cross join (values
   ('Returning customer rate', 'customers'),
   ('Fulfillment time', 'operations')
 ) as r(name, category)
-where shops.myshopify_domain = 'makeit.myshopify.test';
+where shops.shop_domain = 'makeit.makeit.test';
 
 insert into public.customer_segments (shop_id, name, query)
 select shops.id, seg.name, seg.query from public.shops
@@ -1062,7 +1062,7 @@ cross join (values
   ('Repeat customers', 'orders_count >= 2'),
   ('High spenders', 'total_spent >= 10000000')
 ) as seg(name, query)
-where shops.myshopify_domain = 'makeit.myshopify.test';
+where shops.shop_domain = 'makeit.makeit.test';
 
 -- Catalog seed
 insert into public.products (shop_id, title, handle, body_html, vendor, product_type, status, tags, published_at)
@@ -1073,12 +1073,12 @@ cross join (values
   ('Shea butter 250ml', 'shea-butter-250ml', '<p>Unrefined shea from Northern Nigeria.</p>', 'MAKEIT Goods', 'Beauty', array['beauty']),
   ('Canvas tote', 'canvas-tote', '<p>Heavy canvas tote for market runs.</p>', 'MAKEIT Studio', 'Accessories', array['bags'])
 ) as p(title, handle, body, vendor, ptype, tags)
-where shops.myshopify_domain = 'makeit.myshopify.test';
+where shops.shop_domain = 'makeit.makeit.test';
 
 insert into public.product_options (product_id, name, position)
 select p.id, 'Title', 1 from public.products p
 join public.shops s on s.id = p.shop_id
-where s.myshopify_domain = 'makeit.myshopify.test';
+where s.shop_domain = 'makeit.makeit.test';
 
 insert into public.product_variants (product_id, shop_id, title, sku, price, compare_at_price, inventory_management)
 select p.id, p.shop_id, 'Default Title', upper(replace(p.handle, '-', '')),
@@ -1088,23 +1088,23 @@ select p.id, p.shop_id, 'Default Title', upper(replace(p.handle, '-', '')),
     else 650000
   end,
   case p.handle when 'ankara-day-dress' then 2200000 else null end,
-  'shopify'
+  'tracked'
 from public.products p
 join public.shops s on s.id = p.shop_id
-where s.myshopify_domain = 'makeit.myshopify.test';
+where s.shop_domain = 'makeit.makeit.test';
 
 insert into public.inventory_items (shop_id, variant_id, sku, tracked, cost)
 select v.shop_id, v.id, v.sku, true, round(v.price * 0.45)
 from public.product_variants v
 join public.shops s on s.id = v.shop_id
-where s.myshopify_domain = 'makeit.myshopify.test';
+where s.shop_domain = 'makeit.makeit.test';
 
 insert into public.inventory_levels (inventory_item_id, location_id, available)
 select i.id, l.id, 24
 from public.inventory_items i
 join public.locations l on l.shop_id = i.shop_id
 join public.shops s on s.id = i.shop_id
-where s.myshopify_domain = 'makeit.myshopify.test';
+where s.shop_domain = 'makeit.makeit.test';
 
 insert into public.collections (shop_id, title, handle, body_html, published_at, sort_order)
 select shops.id, c.title, c.handle, c.body, now(), 'manual'
@@ -1113,30 +1113,30 @@ cross join (values
   ('All products', 'all', '<p>Everything in the catalog.</p>'),
   ('Apparel', 'apparel', '<p>Clothing for everyday wear.</p>')
 ) as c(title, handle, body)
-where shops.myshopify_domain = 'makeit.myshopify.test';
+where shops.shop_domain = 'makeit.makeit.test';
 
 insert into public.collection_products (collection_id, product_id, position)
 select c.id, p.id, 1
 from public.collections c
 join public.products p on p.shop_id = c.shop_id
 join public.shops s on s.id = c.shop_id
-where s.myshopify_domain = 'makeit.myshopify.test' and c.handle = 'all';
+where s.shop_domain = 'makeit.makeit.test' and c.handle = 'all';
 
 insert into public.collection_products (collection_id, product_id, position)
 select c.id, p.id, 1
 from public.collections c
 join public.products p on p.shop_id = c.shop_id and p.product_type = 'Apparel'
 join public.shops s on s.id = c.shop_id
-where s.myshopify_domain = 'makeit.myshopify.test' and c.handle = 'apparel';
+where s.shop_domain = 'makeit.makeit.test' and c.handle = 'apparel';
 
 insert into public.customers (shop_id, email, first_name, last_name, accepts_marketing, verified_email, orders_count, total_spent)
 select id, 'chioma@example.com', 'Chioma', 'Adeyemi', true, true, 1, 1850000
-from public.shops where myshopify_domain = 'makeit.myshopify.test';
+from public.shops where shop_domain = 'makeit.makeit.test';
 
 insert into public.customer_addresses (customer_id, first_name, last_name, address1, city, country_code, zip, default_address)
 select c.id, 'Chioma', 'Adeyemi', '4 Admiralty Road', 'Lekki', 'NG', '106104', true
 from public.customers c join public.shops s on s.id = c.shop_id
-where s.myshopify_domain = 'makeit.myshopify.test';
+where s.shop_domain = 'makeit.makeit.test';
 
 insert into public.orders (
   shop_id, order_number, name, email, customer_id, financial_status, fulfillment_status, status,
@@ -1147,7 +1147,7 @@ select s.id, 1001, '#1001', 'chioma@example.com', c.id, 'paid', 'unfulfilled', '
   '{"address1":"4 Admiralty Road","city":"Lekki","country":"NG"}'::jsonb
 from public.shops s
 join public.customers c on c.shop_id = s.id
-where s.myshopify_domain = 'makeit.myshopify.test';
+where s.shop_domain = 'makeit.makeit.test';
 
 insert into public.order_line_items (order_id, variant_id, product_id, title, quantity, price, sku)
 select o.id, v.id, p.id, p.title, 1, v.price, v.sku
@@ -1159,6 +1159,6 @@ insert into public.transactions (order_id, kind, status, amount, gateway)
 select id, 'sale', 'success', total_price, 'manual' from public.orders;
 
 insert into public.discounts (shop_id, title, value_type, value, starts_at)
-select id, 'WELCOME10', 'percentage', 10, now() from public.shops where myshopify_domain = 'makeit.myshopify.test';
+select id, 'WELCOME10', 'percentage', 10, now() from public.shops where shop_domain = 'makeit.makeit.test';
 insert into public.discount_codes (discount_id, code)
 select d.id, 'WELCOME10' from public.discounts d;

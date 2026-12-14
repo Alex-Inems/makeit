@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     if (!validPhone(phone)) return Response.json({ error: "Enter a valid phone number" }, { status: 400 });
     if (!address) return Response.json({ error: "Address is required" }, { status: 400 });
     const names = splitName(fullName);
-    const guestEmail = `${digitsOnly(phone)}@orders.${shop.myshopify_domain}`.toLowerCase();
+    const guestEmail = `${digitsOnly(phone)}@orders.${shop.shop_domain}`.toLowerCase();
     const email = String(body.email || "").trim().toLowerCase() || guestEmail;
     const order = await completeCheckout({
       shop,

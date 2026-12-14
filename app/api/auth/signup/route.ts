@@ -68,7 +68,7 @@ export async function POST(request: Request) {
       {
         ok: true,
         account: { id: account.id, email: account.email, first_name: account.first_name },
-        shop: { id: shop.id, name: shop.name, handle: shopSlug(shop), domain: shop.myshopify_domain },
+        shop: { id: shop.id, name: shop.name, handle: shopSlug(shop), domain: shop.shop_domain },
       },
       { status: 201 },
     );

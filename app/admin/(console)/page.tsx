@@ -9,7 +9,7 @@ import { formatMoney } from "@/lib/shop/money";
 import { storefrontPath } from "@/lib/shop/url";
 
 type Bootstrap = {
-  shop?: { name: string; plan: string; city: string | null; currency: string; myshopify_domain?: string; primary_domain?: string | null };
+  shop?: { name: string; plan: string; city: string | null; currency: string; shop_domain?: string; primary_domain?: string | null };
   account?: { first_name: string | null; email: string };
   stats?: {
     productCount: number;

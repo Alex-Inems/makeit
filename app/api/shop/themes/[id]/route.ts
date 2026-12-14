@@ -13,7 +13,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     if (!theme) return Response.json({ error: "Theme not found" }, { status: 404 });
     return Response.json({
       theme,
-      shop: { id: shop.id, name: shop.name, myshopify_domain: shop.myshopify_domain, primary_domain: shop.primary_domain },
+      shop: { id: shop.id, name: shop.name, shop_domain: shop.shop_domain, primary_domain: shop.primary_domain },
     });
   } catch (error) {
     return shopError(error as { message?: string });

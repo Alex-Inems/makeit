@@ -88,7 +88,7 @@ function CheckoutBody() {
             ? current
             : { ...current, payment_method: unique[0] },
         );
-        if (json.shop?.myshopify_domain) setDomain(String(json.shop.myshopify_domain));
+        if (json.shop?.shop_domain) setDomain(String(json.shop.shop_domain));
       });
   }, [pathname]);
 

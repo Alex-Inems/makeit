@@ -2,7 +2,7 @@
 
 ## Tenancy
 
-Every merchant is a row in `shops`. The public hostname is `{handle}.{apex}` (`myshopify_domain` / `primary_domain` on the shop). `proxy.ts`:
+Every merchant is a row in `shops`. The public hostname is `{handle}.{apex}` (`shop_domain` / `primary_domain` on the shop). `proxy.ts`:
 
 1. If the host has a store slug, rewrite into the storefront and set `x-makeit-store`.
 2. If the path is `/admin` or `/stores` on a store host, redirect to the platform host.

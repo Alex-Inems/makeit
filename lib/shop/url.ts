@@ -1,4 +1,4 @@
-const LEGACY_STORE_BASES = ["lvh.me", "makeit.test", "myshopify.test"];
+const LEGACY_STORE_BASES = ["lvh.me", "makeit.test"];
 const PAAS_SUFFIXES = ["vercel.app", "now.sh"];
 const LOCAL_STORE_DOMAIN = "lvh.me";
 
@@ -85,8 +85,8 @@ export function shopSlugFromHost(host: string | null | undefined) {
   return "";
 }
 
-export function shopSlug(shop: { myshopify_domain?: string | null; primary_domain?: string | null }) {
-  const host = shop.myshopify_domain || shop.primary_domain || "";
+export function shopSlug(shop: { shop_domain?: string | null; primary_domain?: string | null }) {
+  const host = shop.shop_domain || shop.primary_domain || "";
   return shopSlugFromHost(host) || hostnameOf(host).split(".")[0] || "";
 }
 
@@ -122,7 +122,7 @@ export function storefrontOrigin(slug: string, host?: string | null) {
   return originFromBase(slug, base, base === "localhost" ? "http:" : "https:", "");
 }
 
-export function storefrontHost(shop: { myshopify_domain?: string | null; primary_domain?: string | null } | string, host?: string | null) {
+export function storefrontHost(shop: { shop_domain?: string | null; primary_domain?: string | null } | string, host?: string | null) {
   const slug = typeof shop === "string" ? shop : shopSlug(shop);
   if (!slug) return "";
   const base = storeBase(currentPlatformBase(host));
@@ -130,7 +130,7 @@ export function storefrontHost(shop: { myshopify_domain?: string | null; primary
 }
 
 export function storefrontPath(
-  shop: { myshopify_domain?: string | null; primary_domain?: string | null } | string,
+  shop: { shop_domain?: string | null; primary_domain?: string | null } | string,
   rest = "",
   host?: string | null,
 ) {

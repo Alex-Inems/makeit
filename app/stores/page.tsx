@@ -9,7 +9,7 @@ import { storefrontHost, storefrontPath } from "@/lib/shop/url";
 type ShopRow = {
   id: string;
   name: string;
-  myshopify_domain: string;
+  shop_domain: string;
   plan: string;
   city: string | null;
   currency: string;

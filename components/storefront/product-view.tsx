@@ -15,7 +15,8 @@ import {
 } from "@/lib/storefront/model";
 import { storeFetch, storeHref } from "@/lib/storefront/client";
 import { ProductCard } from "./product-card";
-import { ProductImage, ProductPlaceholder } from "./placeholder";
+import { ProductGallery } from "./product-gallery";
+import { ProductReviews } from "./reviews";
 import { QuantityStepper } from "./quantity-stepper";
 
 function meaningfulVariants(product: StoreProduct) {
@@ -40,6 +41,10 @@ export function ProductView({
   const [expanded, setExpanded] = useState(false);
   const [shareLabel, setShareLabel] = useState("Share");
   const [sticky, setSticky] = useState(false);
+  const [liked, setLiked] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [likeCount, setLikeCount] = useState(0);
+  const [savedMediaIds, setSavedMediaIds] = useState<string[]>([]);
   const ctaRef = useRef<HTMLButtonElement>(null);
   const media = useMemo(() => {
     const all = sortedMedia(product);
@@ -66,6 +71,38 @@ export function ProductView({
     observer.observe(node);
     return () => observer.disconnect();
   }, [out]);
+
+  useEffect(() => {
+    if (!product.id) return;
+    void storeFetch(`/api/shop/engagement?product_id=${product.id}`, undefined, pathname)
+      .then((res) => res.json())
+      .then((json) => {
+        setLiked(Boolean(json.liked));
+        setSaved(Boolean(json.saved));
+        setLikeCount(Number(json.like_count || 0));
+        setSavedMediaIds(json.saved_media_ids ?? []);
+      })
+      .catch(() => undefined);
+  }, [pathname, product.id]);
+
+  async function engage(action: "like" | "save_product" | "save_media", extra?: { media_id?: string }) {
+    if (!product.id) return;
+    const res = await storeFetch(
+      "/api/shop/engagement",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, product_id: product.id, ...extra }),
+      },
+      pathname,
+    );
+    const json = await res.json();
+    if (!res.ok) return;
+    setLiked(Boolean(json.liked));
+    setSaved(Boolean(json.saved));
+    setLikeCount(Number(json.like_count || 0));
+    setSavedMediaIds(json.saved_media_ids ?? []);
+  }
 
   async function addToCart() {
     if (!variant?.id || out) return;
@@ -104,19 +141,12 @@ export function ProductView({
 
   return (
     <main className="sf-page sf-product">
-      <div className="sf-gallery" aria-label="Product images">
-        {media.length ? (
-          media.map((item, index) => (
-            <div className="sf-gallery-slide" key={`${item.src}-${index}`}>
-              <ProductImage src={item.src} alt={item.alt || product.title} lazy={index > 0} priority={index === 0} />
-            </div>
-          ))
-        ) : (
-          <div className="sf-gallery-slide">
-            <ProductPlaceholder label="Product image placeholder" />
-          </div>
-        )}
-      </div>
+      <ProductGallery
+        media={media}
+        title={product.title}
+        savedMediaIds={savedMediaIds}
+        onToggleSaveMedia={(mediaId) => void engage("save_media", { media_id: mediaId })}
+      />
       <h1 className="sf-title">{product.title}</h1>
       <p className={`sf-price${onSale ? " sf-price-sale" : ""}`}>
         {formatMoney(price, brand.currency)}
@@ -144,23 +174,34 @@ export function ProductView({
           </div>
         </div>
       ) : null}
-      {!out ? (
-        <QuantityStepper value={qty} max={maxQty} onChange={setQty} />
-      ) : null}
-      <button
-        ref={ctaRef}
-        type="button"
-        className="sf-cta"
-        disabled={out || adding}
-        onClick={() => void addToCart()}
-      >
+      {!out ? <QuantityStepper value={qty} max={maxQty} onChange={setQty} /> : null}
+      <button ref={ctaRef} type="button" className="sf-cta" disabled={out || adding} onClick={() => void addToCart()}>
         {out ? "Out of Stock" : adding ? "Adding…" : "Add to Cart"}
       </button>
       <p className="sf-meta">{out ? "Out of stock" : stock == null ? "In stock" : stock <= 5 ? `Only ${stock} left` : "In stock"}</p>
       <p className="sf-meta">Delivery arranged after you place your order.</p>
-      <button type="button" className="sf-btn-secondary" onClick={() => void share()} aria-label="Share">
-        {shareLabel}
-      </button>
+      <div className="sf-actions-row">
+        <button
+          type="button"
+          className={`sf-btn-secondary${liked ? " is-on" : ""}`}
+          onClick={() => void engage("like")}
+          aria-pressed={liked}
+        >
+          {liked ? "Liked" : "Like"}
+          {likeCount ? ` · ${likeCount}` : ""}
+        </button>
+        <button
+          type="button"
+          className={`sf-btn-secondary${saved ? " is-on" : ""}`}
+          onClick={() => void engage("save_product")}
+          aria-pressed={saved}
+        >
+          {saved ? "Saved" : "Save"}
+        </button>
+        <button type="button" className="sf-btn-secondary" onClick={() => void share()} aria-label="Share">
+          {shareLabel}
+        </button>
+      </div>
       {description ? (
         <div>
           <p className={`sf-desc${expanded || !longDescription ? "" : " is-collapsed"}`}>{description}</p>
@@ -171,15 +212,19 @@ export function ProductView({
           ) : null}
         </div>
       ) : null}
+      {product.id ? <ProductReviews productId={product.id} /> : null}
       {related.length ? (
         <section>
           <h2 className="sf-title" style={{ fontSize: 16 }}>
             Related products
           </h2>
           <div className="sf-related">
-            {related.filter((item) => sortedMedia(item).length).slice(0, 4).map((item) => (
-              <ProductCard key={item.handle} product={item} currency={brand.currency} />
-            ))}
+            {related
+              .filter((item) => sortedMedia(item).length)
+              .slice(0, 4)
+              .map((item) => (
+                <ProductCard key={item.handle} product={item} currency={brand.currency} />
+              ))}
           </div>
         </section>
       ) : null}

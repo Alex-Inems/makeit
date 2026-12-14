@@ -12,7 +12,7 @@ type Payload = {
   themes: ShopTheme[];
   presets: Array<{ id: ThemePresetId; name: string; description: string }>;
   currentId: string | null;
-  shop?: { name?: string; myshopify_domain?: string; primary_domain?: string | null };
+  shop?: { name?: string; shop_domain?: string; primary_domain?: string | null };
   error?: string;
 };
 

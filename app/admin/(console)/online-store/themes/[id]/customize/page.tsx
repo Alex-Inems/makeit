@@ -10,7 +10,7 @@ import { getThemePreset, type ShopTheme, type ThemeSection, type ThemeSettings }
 
 type ThemePayload = {
   theme?: ShopTheme | null;
-  shop?: { name?: string; myshopify_domain?: string; primary_domain?: string | null };
+  shop?: { name?: string; shop_domain?: string; primary_domain?: string | null };
   error?: string;
 };
 
@@ -25,7 +25,7 @@ export default function CustomizePage() {
 function CustomizeBody() {
   const params = useParams<{ id: string }>();
   const [theme, setTheme] = useState<ShopTheme | null>(null);
-  const [shop, setShop] = useState<{ name?: string; myshopify_domain?: string; primary_domain?: string | null } | null>(null);
+  const [shop, setShop] = useState<{ name?: string; shop_domain?: string; primary_domain?: string | null } | null>(null);
   const [settings, setSettings] = useState<ThemeSettings | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");

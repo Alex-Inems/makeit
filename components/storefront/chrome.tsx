@@ -93,10 +93,15 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
             )}
             <span className="sf-store-name">{shop.name}</span>
           </Link>
-          <Link href={href("/cart")} className="sf-icon-btn sf-cart-btn" aria-label="Cart">
-            <CartIcon />
-            {count > 0 ? <span className="sf-cart-badge">{count > 99 ? "99+" : count}</span> : null}
-          </Link>
+          <div className="sf-header-actions">
+            <Link href={href("/saved")} className="sf-icon-btn" aria-label="Saved">
+              <SaveIcon />
+            </Link>
+            <Link href={href("/cart")} className="sf-icon-btn sf-cart-btn" aria-label="Cart">
+              <CartIcon />
+              {count > 0 ? <span className="sf-cart-badge">{count > 99 ? "99+" : count}</span> : null}
+            </Link>
+          </div>
         </div>
       </header>
       {error ? (
@@ -140,6 +145,14 @@ function CartIcon() {
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
       <path d="M6 8h12l-1 12H7L6 8Z" />
       <path d="M9 8V7a3 3 0 0 1 6 0v1" />
+    </svg>
+  );
+}
+
+function SaveIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M7 4h10v16l-5-3.2L7 20V4Z" />
     </svg>
   );
 }
