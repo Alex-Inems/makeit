@@ -90,6 +90,7 @@ function ProductEditor() {
     }
     setProduct(json.product);
     setSaved("Saved");
+    router.push("/admin/products");
   }
 
   return (
