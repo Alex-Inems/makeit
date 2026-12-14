@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { type StoreVisitor, visitorFilter } from "@/lib/shop/guest";
+import { isMissingRelation } from "@/lib/shop/shop";
 
 export type ReviewRow = {
   id: string;
@@ -16,6 +17,14 @@ function clampRating(value: unknown) {
   return n;
 }
 
+function missingEngagement(error: { message?: string } | null) {
+  return isMissingRelation(error) || /schema cache|product_reviews|shop_reviews|product_likes|product_saves|media_saves/i.test(error?.message || "");
+}
+
+function engagementUnavailable() {
+  return new Error("Reviews are not set up yet. Run supabase/migrations/0007_engagement.sql in the SQL editor.");
+}
+
 export async function listProductReviews(shopId: string, productId: string, limit = 40) {
   const { data, error } = await supabaseAdmin()
     .from("product_reviews")
@@ -25,7 +34,10 @@ export async function listProductReviews(shopId: string, productId: string, limi
     .eq("status", "published")
     .order("created_at", { ascending: false })
     .limit(limit);
-  if (error) throw error;
+  if (error) {
+    if (missingEngagement(error)) return [] as ReviewRow[];
+    throw error;
+  }
   return (data ?? []) as ReviewRow[];
 }
 
@@ -37,7 +49,10 @@ export async function listShopReviews(shopId: string, limit = 40) {
     .eq("status", "published")
     .order("created_at", { ascending: false })
     .limit(limit);
-  if (error) throw error;
+  if (error) {
+    if (missingEngagement(error)) return [] as ReviewRow[];
+    throw error;
+  }
   return (data ?? []) as ReviewRow[];
 }
 
@@ -84,7 +99,10 @@ export async function createProductReview(
     })
     .select("id, author_name, rating, title, body, created_at")
     .single();
-  if (error) throw error;
+  if (error) {
+    if (missingEngagement(error)) throw engagementUnavailable();
+    throw error;
+  }
   return data as ReviewRow;
 }
 
@@ -115,21 +133,33 @@ export async function createShopReview(
     })
     .select("id, author_name, rating, title, body, created_at")
     .single();
-  if (error) throw error;
+  if (error) {
+    if (missingEngagement(error)) throw engagementUnavailable();
+    throw error;
+  }
   return data as ReviewRow;
 }
 
 export async function productEngagement(shopId: string, productId: string, visitor: StoreVisitor) {
+  const empty = { like_count: 0, liked: false, saved: false, saved_media_ids: [] as string[] };
   const db = supabaseAdmin();
   const filter = visitorFilter(visitor);
-  const [{ count: likeCount }, likedRes, savedRes, mediaRes] = await Promise.all([
+  const [likeCountRes, likedRes, savedRes, mediaRes] = await Promise.all([
     db.from("product_likes").select("id", { count: "exact", head: true }).eq("product_id", productId),
     db.from("product_likes").select("id").eq("shop_id", shopId).eq("product_id", productId).eq(filter.column, filter.value).maybeSingle(),
     db.from("product_saves").select("id").eq("shop_id", shopId).eq("product_id", productId).eq(filter.column, filter.value).maybeSingle(),
     db.from("media_saves").select("media_id").eq("shop_id", shopId).eq("product_id", productId).eq(filter.column, filter.value),
   ]);
+  if (
+    missingEngagement(likeCountRes.error) ||
+    missingEngagement(likedRes.error) ||
+    missingEngagement(savedRes.error) ||
+    missingEngagement(mediaRes.error)
+  ) {
+    return empty;
+  }
   return {
-    like_count: likeCount ?? 0,
+    like_count: likeCountRes.count ?? 0,
     liked: Boolean(likedRes.data?.id),
     saved: Boolean(savedRes.data?.id),
     saved_media_ids: (mediaRes.data ?? []).map((row) => row.media_id as string),
@@ -156,7 +186,10 @@ export async function toggleProductLike(shopId: string, productId: string, visit
       customer_id: visitor.customerId,
       guest_token: visitor.customerId ? null : visitor.guestToken,
     });
-    if (error) throw error;
+    if (error) {
+      if (missingEngagement(error)) throw engagementUnavailable();
+      throw error;
+    }
   }
   return productEngagement(shopId, productId, visitor);
 }
@@ -181,7 +214,10 @@ export async function toggleProductSave(shopId: string, productId: string, visit
       customer_id: visitor.customerId,
       guest_token: visitor.customerId ? null : visitor.guestToken,
     });
-    if (error) throw error;
+    if (error) {
+      if (missingEngagement(error)) throw engagementUnavailable();
+      throw error;
+    }
   }
   return productEngagement(shopId, productId, visitor);
 }
@@ -213,7 +249,10 @@ export async function toggleMediaSave(shopId: string, mediaId: string, visitor: 
       customer_id: visitor.customerId,
       guest_token: visitor.customerId ? null : visitor.guestToken,
     });
-    if (error) throw error;
+    if (error) {
+      if (missingEngagement(error)) throw engagementUnavailable();
+      throw error;
+    }
   }
   return productEngagement(shopId, productId, visitor);
 }
@@ -226,7 +265,10 @@ export async function listSavedProducts(shopId: string, visitor: StoreVisitor) {
     .eq("shop_id", shopId)
     .eq(filter.column, filter.value)
     .order("created_at", { ascending: false });
-  if (error) throw error;
+  if (error) {
+    if (missingEngagement(error)) return [];
+    throw error;
+  }
   return data ?? [];
 }
 
@@ -238,6 +280,9 @@ export async function listSavedMedia(shopId: string, visitor: StoreVisitor) {
     .eq("shop_id", shopId)
     .eq(filter.column, filter.value)
     .order("created_at", { ascending: false });
-  if (error) throw error;
+  if (error) {
+    if (missingEngagement(error)) return [];
+    throw error;
+  }
   return data ?? [];
 }

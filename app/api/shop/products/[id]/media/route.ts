@@ -52,7 +52,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       .select("*")
       .single();
     if (error) return shopError(error);
-    return Response.json({ media: data }, { status: 201 });
+    const bust = data?.src ? `${data.src}${String(data.src).includes("?") ? "&" : "?"}v=${Date.now()}` : data?.src;
+    return Response.json({ media: { ...data, src: bust } }, { status: 201 });
   } catch (error) {
     return shopError(error as { message?: string });
   }

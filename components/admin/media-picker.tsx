@@ -1,9 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export type ProductImage = { id: string; src: string; alt?: string | null };
 export type PendingMedia = { key: string; file?: File; url?: string; preview?: string };
+
+function withCacheBust(src: string) {
+  if (!src || src.startsWith("blob:") || src.startsWith("data:")) return src;
+  try {
+    const url = new URL(src, typeof window !== "undefined" ? window.location.origin : "http://localhost");
+    url.searchParams.set("v", String(Date.now()));
+    return url.toString();
+  } catch {
+    return `${src}${src.includes("?") ? "&" : "?"}v=${Date.now()}`;
+  }
+}
 
 export function MediaPicker({
   productId,
@@ -21,7 +32,13 @@ export function MediaPicker({
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [items, setItems] = useState(media);
+  const [uploading, setUploading] = useState<Array<{ key: string; preview: string }>>([]);
   const queued = pending ?? [];
+
+  useEffect(() => {
+    setItems(media);
+  }, [media]);
 
   async function uploadFile(file: File) {
     if (!productId) {
@@ -31,13 +48,29 @@ export function MediaPicker({
       ]);
       return;
     }
-    const body = new FormData();
-    body.set("file", file);
-    body.set("alt", file.name);
-    const res = await fetch(`/api/shop/products/${productId}/media`, { method: "POST", body });
-    const json = await res.json();
-    if (!res.ok) throw new Error(json.error || "Could not upload image");
-    onMedia?.([...media, json.media]);
+    const key = crypto.randomUUID();
+    const preview = URL.createObjectURL(file);
+    setUploading((current) => [...current, { key, preview }]);
+    try {
+      const body = new FormData();
+      body.set("file", file);
+      body.set("alt", file.name);
+      const res = await fetch(`/api/shop/products/${productId}/media`, { method: "POST", body });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Could not upload image");
+      const saved = json.media as ProductImage;
+      setItems((current) => {
+        const next = [
+          ...current.filter((item) => item.id !== saved.id),
+          { ...saved, src: withCacheBust(saved.src || preview) },
+        ];
+        onMedia?.(next);
+        return next;
+      });
+    } finally {
+      setUploading((current) => current.filter((item) => item.key !== key));
+      URL.revokeObjectURL(preview);
+    }
   }
 
   async function addFiles(list: FileList | File[]) {
@@ -73,7 +106,12 @@ export function MediaPicker({
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Could not add image");
-      onMedia?.([...media, json.media]);
+      const saved = json.media as ProductImage;
+      setItems((current) => {
+        const next = [...current, { ...saved, src: withCacheBust(saved.src || value) }];
+        onMedia?.(next);
+        return next;
+      });
       setUrl("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add image");
@@ -94,7 +132,11 @@ export function MediaPicker({
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Could not remove image");
-      onMedia?.(media.filter((item) => item.id !== id));
+      setItems((current) => {
+        const next = current.filter((item) => item.id !== id);
+        onMedia?.(next);
+        return next;
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not remove image");
     } finally {
@@ -110,9 +152,15 @@ export function MediaPicker({
       </div>
       {error ? <p className="text-[13px] text-danger">{error}</p> : null}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
-        {media.map((item, index) => (
+        {items.map((item, index) => (
           <figure key={item.id} className="relative overflow-hidden rounded-lg bg-[#f1f1f1]">
-            <img src={item.src} alt={item.alt || `Product image ${index + 1}`} className="aspect-square w-full object-cover" />
+            <img
+              src={item.src}
+              alt={item.alt || `Product image ${index + 1}`}
+              className="aspect-square w-full object-cover"
+              loading="eager"
+              decoding="async"
+            />
             <button
               type="button"
               className="absolute top-2 right-2 min-h-11 rounded-full bg-white/90 px-3 text-[12px] font-medium shadow"
@@ -120,6 +168,12 @@ export function MediaPicker({
             >
               Remove
             </button>
+          </figure>
+        ))}
+        {uploading.map((item) => (
+          <figure key={item.key} className="relative overflow-hidden rounded-lg bg-[#f1f1f1]">
+            <img src={item.preview} alt="" className="aspect-square w-full object-cover opacity-80" />
+            <span className="absolute inset-x-0 bottom-0 bg-black/50 px-2 py-1 text-center text-[11px] text-white">Uploading…</span>
           </figure>
         ))}
         {queued.map((item) => (
@@ -138,7 +192,7 @@ export function MediaPicker({
         ))}
         <label className="col-span-2 grid min-h-[132px] w-full cursor-pointer place-items-center rounded-lg border border-dashed border-[#8a8a8a] bg-[#fafafa] px-3 py-6 text-center text-[15px] sm:col-span-1 md:text-[13px]">
           <span>
-            <span className="block font-medium">{productId ? "Add a photo" : "Add a photo"}</span>
+            <span className="block font-medium">Add a photo</span>
             <span className="mt-1 block text-muted">Tap to pick from your phone</span>
           </span>
           <input

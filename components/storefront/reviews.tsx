@@ -14,21 +14,23 @@ export type ReviewItem = {
 };
 
 type Summary = { count: number; average: number };
+type ReviewPayload = { author_name: string; rating: number; body: string };
 
 function Stars({ value, onChange, label }: { value: number; onChange?: (n: number) => void; label?: string }) {
   return (
-    <div className="sf-stars" role={onChange ? "radiogroup" : "img"} aria-label={label || `${value} out of 5`}>
+    <div className={`sf-stars${onChange ? " is-picker" : ""}`} role={onChange ? "radiogroup" : "img"} aria-label={label || `${value} out of 5`}>
       {[1, 2, 3, 4, 5].map((n) =>
         onChange ? (
           <button
             key={n}
             type="button"
             className={`sf-star${n <= value ? " is-on" : ""}`}
+            aria-label={`${n} star${n === 1 ? "" : "s"}`}
             aria-checked={n === value}
             role="radio"
             onClick={() => onChange(n)}
           >
-            ★
+            <span aria-hidden="true">★</span>
           </button>
         ) : (
           <span key={n} className={`sf-star${n <= value ? " is-on" : ""}`} aria-hidden="true">
@@ -45,13 +47,12 @@ function ReviewForm({
   busy,
   error,
 }: {
-  onSubmit: (payload: { author_name: string; rating: number; title: string; body: string }) => Promise<void>;
+  onSubmit: (payload: ReviewPayload) => Promise<void>;
   busy: boolean;
   error: string;
 }) {
   const [name, setName] = useState("");
   const [rating, setRating] = useState(5);
-  const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
 
   return (
@@ -59,24 +60,28 @@ function ReviewForm({
       className="sf-review-form"
       onSubmit={(event) => {
         event.preventDefault();
-        void onSubmit({ author_name: name, rating, title, body });
+        void onSubmit({ author_name: name, rating, body });
       }}
     >
-      <label className="sf-field">
-        <span>Your name</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} />
-      </label>
-      <div className="sf-field">
-        <span>Rating</span>
-        <Stars value={rating} onChange={setRating} label="Rating" />
+      <div className="sf-field sf-rating-field">
+        <span>Your rating</span>
+        <Stars value={rating} onChange={setRating} label="Your rating" />
       </div>
       <label className="sf-field">
-        <span>Title (optional)</span>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
+        <span>Your name</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} placeholder="Name" />
       </label>
       <label className="sf-field">
-        <span>Review</span>
-        <textarea value={body} onChange={(e) => setBody(e.target.value)} required minLength={8} maxLength={2000} rows={4} />
+        <span>Your review</span>
+        <textarea
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          required
+          minLength={8}
+          maxLength={2000}
+          rows={3}
+          placeholder="What did you think?"
+        />
       </label>
       {error ? <p className="sf-note sf-review-error">{error}</p> : null}
       <button type="submit" className="sf-cta" disabled={busy}>
@@ -97,7 +102,6 @@ function ReviewList({ reviews }: { reviews: ReviewItem[] }) {
             <strong>{review.author_name}</strong>
             <time dateTime={review.created_at}>{new Date(review.created_at).toLocaleDateString()}</time>
           </div>
-          {review.title ? <p className="sf-review-title">{review.title}</p> : null}
           <p className="sf-review-body">{review.body}</p>
         </li>
       ))}
@@ -123,7 +127,7 @@ export function ProductReviews({ productId }: { productId: string }) {
       .catch(() => undefined);
   }, [pathname, productId]);
 
-  async function submit(payload: { author_name: string; rating: number; title: string; body: string }) {
+  async function submit(payload: ReviewPayload) {
     setBusy(true);
     setError("");
     try {
@@ -157,7 +161,7 @@ export function ProductReviews({ productId }: { productId: string }) {
         </h2>
         {summary.count ? (
           <p className="sf-meta">
-            {summary.average} ★ · {summary.count} review{summary.count === 1 ? "" : "s"}
+            {summary.average} ★ · {summary.count}
           </p>
         ) : null}
       </div>
@@ -191,7 +195,7 @@ export function ShopReviews() {
       .catch(() => undefined);
   }, [pathname]);
 
-  async function submit(payload: { author_name: string; rating: number; title: string; body: string }) {
+  async function submit(payload: ReviewPayload) {
     setBusy(true);
     setError("");
     try {
@@ -225,7 +229,7 @@ export function ShopReviews() {
         </h2>
         {summary.count ? (
           <p className="sf-meta">
-            {summary.average} ★ · {summary.count} review{summary.count === 1 ? "" : "s"}
+            {summary.average} ★ · {summary.count}
           </p>
         ) : null}
       </div>

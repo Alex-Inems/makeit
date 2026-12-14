@@ -130,7 +130,7 @@ function ProductEditor() {
           <MediaPicker
             productId={product.id}
             media={media}
-            onMedia={(next) => setProduct({ ...product, product_media: next })}
+            onMedia={(next) => setProduct((current) => (current ? { ...current, product_media: next } : current))}
           />
         </Card>
         <Card className="grid gap-3 p-4 sm:grid-cols-2">
