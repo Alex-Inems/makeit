@@ -5,14 +5,13 @@ import {
 } from "@/lib/shop/paystack";
 import { fulfillPaystackReference } from "@/lib/shop/paystack-fulfill";
 
-export const runtime = "nodejs";
-
 /**
  * Paystack dashboard webhook URL.
  * Paste https://{your-domain}/api/paystack/webhook under Developers → API configuration.
  *
  * Signing secret (whsec_) is optional. Without it we still accept events and
  * confirm each charge via Paystack's verify API (works with sk_ or rk_ keys).
+ * (No `runtime` export — Cache Components uses Node by default and rejects the segment config.)
  */
 export async function POST(request: Request) {
   const raw = Buffer.from(await request.arrayBuffer());
