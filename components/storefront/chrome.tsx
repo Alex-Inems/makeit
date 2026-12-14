@@ -67,6 +67,15 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
       .then((res) => res.json())
       .then((json) => setCount((json.lines ?? []).reduce((sum: number, line: { quantity: number }) => sum + line.quantity, 0)))
       .catch(() => undefined);
+    void storeFetch(
+      "/api/shop/visit",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: pathname || "/" }),
+      },
+      pathname,
+    ).catch(() => undefined);
     function onCart(event: Event) {
       const next = (event as CustomEvent<{ count?: number }>).detail?.count;
       if (typeof next === "number") setCount(next);
@@ -95,6 +104,9 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
             <span className="sf-store-name">{shop.name}</span>
           </Link>
           <div className="sf-header-actions">
+            <Link href={href("/account")} className="sf-icon-btn" aria-label="Account">
+              <AccountIcon />
+            </Link>
             <Link href={href("/saved")} className="sf-icon-btn" aria-label="Saved">
               <SaveIcon />
             </Link>
@@ -154,6 +166,15 @@ function SaveIcon() {
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
       <path d="M7 4h10v16l-5-3.2L7 20V4Z" />
+    </svg>
+  );
+}
+
+function AccountIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <circle cx="12" cy="8" r="3.2" />
+      <path d="M5.5 19c1.8-3.2 4-4.8 6.5-4.8S16.7 15.8 18.5 19" />
     </svg>
   );
 }

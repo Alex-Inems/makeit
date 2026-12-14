@@ -256,7 +256,6 @@ body:has(.store-app) {
 }
 
 .sf-sort-btn,
-.sf-chip,
 .sf-btn {
   display: inline-flex;
   min-height: 44px;
@@ -274,7 +273,8 @@ body:has(.store-app) {
   display: flex;
   min-width: 0;
   flex: 1 1 auto;
-  gap: 8px;
+  gap: 10px;
+  padding: 2px 2px 4px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -286,19 +286,45 @@ body:has(.store-app) {
 }
 
 .sf-chip {
+  display: inline-flex;
   flex: none;
+  min-height: 40px;
   max-width: 80%;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  border-radius: 99px;
+  border: 1px solid transparent;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 88%, var(--primary) 12%);
+  color: var(--text-secondary);
   font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.sf-chip:hover {
+  border-color: color-mix(in srgb, var(--primary) 28%, transparent);
+  color: var(--text);
 }
 
 .sf-chip.is-active {
-  border-color: var(--primary);
+  border-color: transparent;
   background: var(--primary);
   color: var(--on-primary);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--primary) 28%, transparent);
+}
+
+.sf-chip:active {
+  transform: scale(0.98);
 }
 
 .sf-hero {

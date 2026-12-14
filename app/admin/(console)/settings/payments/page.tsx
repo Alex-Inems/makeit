@@ -14,7 +14,7 @@ export default function Page() {
   return (
     <SettingsForm
       title="Get paid"
-      subtitle="How customers pay you. Transfer is enough to start."
+      subtitle="Offer pay on delivery, bank transfer, Paystack, or a payment link."
       build={(form, current) => {
         const pay = parsePayments(current.settings.payments);
         const supported = form.getAll("supported").map(String);
@@ -41,13 +41,20 @@ export default function Page() {
     >
       {(current) => {
         const pay = parsePayments(current.settings.payments);
+        const methods = ["cash", ...PAYMENT_METHOD_IDS.filter((id) => id !== "cash")] as typeof PAYMENT_METHOD_IDS[number][];
         return (
           <>
             <fieldset className="space-y-2">
               <legend className="mb-1 block text-[15px] font-medium md:text-[13px]">Accepted methods</legend>
-              {PAYMENT_METHOD_IDS.map((id) => (
+              {methods.map((id) => (
                 <label key={id} className="flex min-h-11 items-start gap-3 py-1 text-[15px] md:text-sm">
-                  <input type="checkbox" name="supported" value={id} defaultChecked={pay.supported.includes(id)} className="mt-1" />
+                  <input
+                    type="checkbox"
+                    name="supported"
+                    value={id}
+                    defaultChecked={pay.supported.includes(id) || (id === "cash" && pay.supported.length === 0)}
+                    className="mt-1"
+                  />
                   <span>
                     <span className="font-medium">{paymentLabel(id)}</span>
                     <span className="block text-[12px] text-muted">{paymentHint(id)}</span>

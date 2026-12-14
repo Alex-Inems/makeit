@@ -5,6 +5,8 @@ export const adminNav: NavItem[] = [
   { href: "/admin", label: "Home", exact: true },
   { href: "/admin/orders", label: "Orders" },
   { href: "/admin/products", label: "Products" },
+  { href: "/admin/collections", label: "Categories" },
+  { href: "/admin/analytics", label: "Analytics" },
   { href: "/admin/online-store", label: "Website" },
   { href: "/admin/settings", label: "Settings" },
 ];
@@ -13,13 +15,14 @@ export const bottomNav: NavItem[] = [
   { href: "/admin", label: "Home", exact: true },
   { href: "/admin/orders", label: "Orders" },
   { href: "/admin/products", label: "Products" },
-  { href: "/admin/online-store", label: "Website" },
+  { href: "/admin/analytics", label: "Analytics" },
   { href: "/admin/settings", label: "Settings" },
 ];
 
 export const settingsNav: NavChild[] = [
   { href: "/admin/settings/general", label: "Shop", hint: "Name, phone, and address" },
-  { href: "/admin/settings/payments", label: "Get paid", hint: "Transfer, Paystack, or a payment link" },
+  { href: "/admin/settings/payments", label: "Get paid", hint: "Pay on delivery, transfer, or Paystack" },
+  { href: "/admin/settings/customer-accounts", label: "Customer accounts", hint: "Let shoppers create accounts" },
   { href: "/admin/settings/shipping", label: "Delivery", hint: "How you send orders" },
   { href: "/admin/settings/domains", label: "Shop link", hint: "Your website address" },
   { href: "/admin/settings/notifications", label: "Alerts", hint: "When a new order comes in" },

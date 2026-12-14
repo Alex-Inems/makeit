@@ -77,7 +77,15 @@ export default function AdminHome() {
         </Link>
         <Link href="/admin/settings/payments" className="dash-action">
           <strong>Get paid</strong>
-          <span>Transfer, Paystack, or a link.</span>
+          <span>Pay on delivery, transfer, or Paystack.</span>
+        </Link>
+        <Link href="/admin/collections" className="dash-action">
+          <strong>Categories</strong>
+          <span>Group products for shop filters.</span>
+        </Link>
+        <Link href="/admin/analytics" className="dash-action">
+          <strong>Analytics</strong>
+          <span>Visits, shoppers, and sales.</span>
         </Link>
       </div>
 
