@@ -13,7 +13,7 @@ The repo also contains an optional **design-gallery pipeline** (discover public 
 ## Local setup
 
 1. Node 20+ (`nvm use` if you have nvm).
-2. Create a Supabase project and run the SQL in `supabase/migrations/` **in order** (`0001` … latest, including auth/visits/email-verify migrations).
+2. Create a Supabase project and run the SQL in `supabase/migrations/` **in order** (`0001` … latest, including auth, visits, email-verify, and digital products).
 3. Copy `.env.example` to `.env.local` and fill at least `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `ADMIN_SECRET`.
 4. For email/phone login: `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 5. Production apex: `NEXT_PUBLIC_APP_DOMAIN=yangaa.store` (or your domain).

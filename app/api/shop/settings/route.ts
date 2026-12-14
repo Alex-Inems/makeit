@@ -1,12 +1,25 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
 import { parsePayments, redactPaymentsForClient } from "@/lib/shop/payments";
+import { envPaystackWebhookSecrets, paystackDashboardUrls } from "@/lib/shop/paystack";
 import { getShop } from "@/lib/shop/shop";
 
 function settingsForClient(settings: Record<string, unknown> | null | undefined) {
   if (!settings) return settings;
   if (!("payments" in settings)) return settings;
   return { ...settings, payments: redactPaymentsForClient(settings.payments) };
+}
+
+function paystackDashboard() {
+  const urls = paystackDashboardUrls();
+  return {
+    ...urls,
+    webhook_secret_configured: envPaystackWebhookSecrets().length > 0,
+    platform_public_configured: Boolean(process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY?.trim()),
+    platform_secret_configured: Boolean(process.env.PAYSTACK_SECRET_KEY?.trim()),
+    developers_url: "https://dashboard.paystack.com/#/settings/developer",
+    developers_v2_url: "https://dashboard.paystack.com/v2/settings/developer",
+  };
 }
 
 export async function GET() {
@@ -16,7 +29,11 @@ export async function GET() {
     const shop = await getShop();
     const db = supabaseAdmin();
     const { data: settings } = await db.from("shop_settings").select("*").eq("shop_id", shop.id).maybeSingle();
-    return Response.json({ shop, settings: settingsForClient(settings as Record<string, unknown> | null) });
+    return Response.json({
+      shop,
+      settings: settingsForClient(settings as Record<string, unknown> | null),
+      paystack: paystackDashboard(),
+    });
   } catch (error) {
     return shopError(error as { message?: string });
   }

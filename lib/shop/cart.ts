@@ -42,15 +42,29 @@ export async function getOrCreateCheckout(shop?: Shop) {
   return data;
 }
 
-export async function totalsForLines(lines: Array<{ quantity: number; price: number }>, shop?: Shop) {
+export async function totalsForLines(
+  lines: Array<{ quantity: number; price: number; variant_id?: string | null }>,
+  shop?: Shop,
+  opts?: { digitalOnly?: boolean },
+) {
   const current = shop ?? (await getStorefrontShop());
   const db = supabaseAdmin();
   const subtotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
   const { data: rate } = await db.from("shipping_rates").select("price").limit(1).maybeSingle();
   const { data: tax } = await db.from("tax_rates").select("rate").eq("shop_id", current.id).limit(1).maybeSingle();
-  const shipping = lines.length ? (rate?.price ?? 0) : 0;
+  let digitalOnly = opts?.digitalOnly;
+  if (digitalOnly === undefined) {
+    const variantIds = lines.map((line) => line.variant_id).filter(Boolean) as string[];
+    if (variantIds.length) {
+      const { cartHasOnlyDigital } = await import("./digital");
+      digitalOnly = await cartHasOnlyDigital(variantIds);
+    } else {
+      digitalOnly = false;
+    }
+  }
+  const shipping = lines.length && !digitalOnly ? (rate?.price ?? 0) : 0;
   const taxAmount = current.taxes_included ? 0 : Math.round(subtotal * Number(tax?.rate ?? 0));
-  return { subtotal, shipping, tax: taxAmount, total: subtotal + shipping + taxAmount };
+  return { subtotal, shipping, tax: taxAmount, total: subtotal + shipping + taxAmount, digitalOnly: Boolean(digitalOnly) };
 }
 
 export async function addToCart(variantId: string, quantity: number, shop?: Shop) {

@@ -34,12 +34,21 @@ export default function ConfirmationPage() {
   );
 }
 
+type DownloadItem = {
+  product_id: string;
+  title: string;
+  filename: string | null;
+  ready: boolean;
+  download_path: string | null;
+};
+
 function ConfirmationBody() {
   const pathname = usePathname();
   const [order, setOrder] = useState<Order | null>(null);
   const [phone, setPhone] = useState("");
   const [pay, setPay] = useState<PublicPay>(emptyPay);
   const [error, setError] = useState("");
+  const [downloads, setDownloads] = useState<DownloadItem[]>([]);
 
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("order") || "";
@@ -57,6 +66,10 @@ function ConfirmationBody() {
         setOrder(json.order);
       })
       .catch(() => setError("Could not load this order. Check your connection and try again."));
+    void storeFetch(`/api/shop/orders/${id}/downloads`, undefined, pathname)
+      .then((res) => res.json())
+      .then((json) => setDownloads(Array.isArray(json.items) ? json.items : []))
+      .catch(() => undefined);
     void storeFetch("/api/shop/catalog", undefined, pathname)
       .then((res) => res.json())
       .then((json) => {
@@ -119,6 +132,32 @@ function ConfirmationBody() {
       <div style={{ textAlign: "left", marginTop: 20 }}>
         {paid ? <p className="sf-meta">Payment received.</p> : <PayDetails method={method} pay={pay} orderName={order.name} amount={order.total_price} payHref={method === "link" ? pay.payment_link : undefined} />}
       </div>
+      {downloads.length ? (
+        <div style={{ textAlign: "left", marginTop: 24 }}>
+          <h2 className="sf-meta" style={{ fontWeight: 600, marginBottom: 8 }}>
+            Your downloads
+          </h2>
+          <ul style={{ display: "grid", gap: 10 }}>
+            {downloads.map((item) => (
+              <li key={item.product_id} className="sf-line" style={{ alignItems: "center" }}>
+                <div className="sf-line-body">
+                  <p className="sf-line-name">{item.title}</p>
+                  <p className="sf-meta" style={{ margin: 0 }}>
+                    {item.filename || "Digital file"}
+                  </p>
+                </div>
+                {item.ready && item.download_path ? (
+                  <a className="sf-btn-secondary" href={item.download_path} style={{ width: "auto", flexShrink: 0 }}>
+                    Download
+                  </a>
+                ) : (
+                  <span className="sf-meta">Unlocks after payment</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <div style={{ display: "grid", gap: 12, marginTop: 24 }}>
         <Link href={storeHref(`/account/orders/${order.id}`, pathname)} className="sf-cta">
           View / print receipt

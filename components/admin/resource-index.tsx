@@ -164,30 +164,48 @@ export function ResourceIndex({
                 const showThumb = columns[0]?.key === "title";
                 const price = priceLabel(row);
                 const money = typeof row.total_price === "number" ? formatMoney(row.total_price) : "";
+                const isOrder = Boolean(row.financial_status || row.fulfillment_status) && !showThumb;
                 return (
                   <li key={String(row.id)}>
-                    <Link href={href} className="flex min-h-[72px] items-center gap-3 px-3 py-3">
+                    <Link
+                      href={href}
+                      className={`flex items-center gap-3 px-3 py-2.5 ${isOrder ? "min-h-[64px]" : "min-h-[64px]"}`}
+                    >
                       {showThumb ? (
                         src ? (
-                          <img src={src} alt="" className="h-14 w-14 shrink-0 rounded-md object-cover bg-[#f1f1f1]" />
+                          <img src={src} alt="" className="h-12 w-12 shrink-0 rounded-md object-cover bg-[#f1f1f1]" />
                         ) : (
-                          <span className="h-14 w-14 shrink-0 rounded-md bg-[#f1f1f1]" />
+                          <span className="h-12 w-12 shrink-0 rounded-md bg-[#f1f1f1]" />
                         )
                       ) : null}
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[16px] font-medium">{String(row.title ?? row.name ?? row.host ?? "Untitled")}</span>
-                        {row.email ? <span className="mt-0.5 block truncate text-[13px] text-muted">{String(row.email)}</span> : null}
-                        <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
-                          {row.status ? <Badge tone={statusTone(String(row.status))}>{prettyStatus(String(row.status))}</Badge> : null}
-                          {row.financial_status ? (
-                            <Badge tone={statusTone(String(row.financial_status))}>{prettyStatus(String(row.financial_status))}</Badge>
-                          ) : null}
-                          {row.fulfillment_status ? (
-                            <Badge tone={statusTone(String(row.fulfillment_status))}>{prettyStatus(String(row.fulfillment_status))}</Badge>
-                          ) : null}
-                          {price ? <span>{price}</span> : null}
-                          {money ? <span className="font-medium text-ink">{money}</span> : null}
+                        <span className="flex items-start justify-between gap-2">
+                          <span className="min-w-0 truncate text-[15px] font-medium leading-tight">
+                            {String(row.title ?? row.name ?? row.host ?? "Untitled")}
+                          </span>
+                          {money ? <span className="shrink-0 text-[15px] font-semibold text-ink">{money}</span> : null}
+                          {price && !money ? <span className="shrink-0 text-[14px] font-medium text-ink">{price}</span> : null}
                         </span>
+                        {row.email && !isOrder ? (
+                          <span className="mt-0.5 block truncate text-[12px] text-muted">{String(row.email)}</span>
+                        ) : null}
+                        {isOrder ? (
+                          <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                            {row.email ? (
+                              <span className="max-w-[55%] truncate text-[12px] text-muted">{String(row.email)}</span>
+                            ) : null}
+                            {row.financial_status ? (
+                              <Badge tone={statusTone(String(row.financial_status))}>{prettyStatus(String(row.financial_status))}</Badge>
+                            ) : null}
+                            {row.fulfillment_status ? (
+                              <Badge tone={statusTone(String(row.fulfillment_status))}>{prettyStatus(String(row.fulfillment_status))}</Badge>
+                            ) : null}
+                          </span>
+                        ) : (
+                          <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
+                            {row.status ? <Badge tone={statusTone(String(row.status))}>{prettyStatus(String(row.status))}</Badge> : null}
+                          </span>
+                        )}
                       </span>
                     </Link>
                   </li>

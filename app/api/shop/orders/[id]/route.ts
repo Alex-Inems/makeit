@@ -79,6 +79,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       } catch (error) {
         console.error("[notify] shipping", error);
       }
+    } else if (body.action === "mark_paid") {
+      const { markOrderPaid } = await import("@/lib/shop/digital");
+      await markOrderPaid(shop.id, id);
     } else if (body.action === "cancel") {
       await db
         .from("orders")

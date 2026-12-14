@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { prettyStatus } from "@/lib/admin/labels";
-import { Badge, Button, Card, PageHeader, statusTone } from "@/components/admin/ui";
+import { Badge, Button, Card, MobileSave, PageHeader, statusTone } from "@/components/admin/ui";
 import { formatMoney } from "@/lib/shop/money";
 
 type Order = {
@@ -59,16 +59,23 @@ function OrderDetail() {
 
   if (!order) return <p className="text-sm text-muted">Loading order…</p>;
   const toPack = order.fulfillment_status !== "fulfilled" && order.status === "open";
+  const unpaid = String(order.financial_status || "").toLowerCase() !== "paid" && order.status === "open";
+  const showMobileActions = unpaid || toPack || order.status === "open";
 
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader
         title={order.name}
-        subtitle={order.email}
+        subtitle={`${formatMoney(order.total_price)} · ${order.email}`}
         hideActionsOnMobile
         primary={toPack ? <Button onClick={() => void act("fulfill")}>Mark packed</Button> : null}
         secondary={
           <>
+            {unpaid ? (
+              <Button variant="secondary" onClick={() => void act("mark_paid")}>
+                Mark paid
+              </Button>
+            ) : null}
             <Button href={`/admin/orders/${order.id}/receipt`} variant="secondary">
               Receipt
             </Button>
@@ -80,21 +87,56 @@ function OrderDetail() {
           </>
         }
       />
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="mb-3 flex flex-wrap gap-2">
         <Badge tone={statusTone(order.financial_status)}>{prettyStatus(order.financial_status)}</Badge>
         <Badge tone={statusTone(order.fulfillment_status)}>{prettyStatus(order.fulfillment_status)}</Badge>
       </div>
-      <div className="mb-4 md:hidden">
-        <Button href={`/admin/orders/${order.id}/receipt`} variant="secondary">
-          View receipt
-        </Button>
-      </div>
-      <div className="space-y-4">
+
+      {showMobileActions ? (
+        <div className="mb-4 grid gap-2 md:hidden">
+          {unpaid ? (
+            <Button onClick={() => void act("mark_paid")}>Mark paid</Button>
+          ) : null}
+          {toPack ? (
+            <>
+              <input
+                value={tracking}
+                onChange={(e) => setTracking(e.target.value)}
+                placeholder="Tracking (optional)"
+                className="p-input"
+              />
+              <Button onClick={() => void act("fulfill")} variant={unpaid ? "secondary" : "primary"}>
+                Mark packed
+              </Button>
+            </>
+          ) : null}
+          <div className="grid grid-cols-2 gap-2">
+            <Button href={`/admin/orders/${order.id}/receipt`} variant="secondary">
+              Receipt
+            </Button>
+            {order.status === "open" ? (
+              <Button variant="secondary" onClick={() => void act("cancel")}>
+                Cancel
+              </Button>
+            ) : (
+              <span />
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="mb-4 md:hidden">
+          <Button href={`/admin/orders/${order.id}/receipt`} variant="secondary">
+            View receipt
+          </Button>
+        </div>
+      )}
+
+      <div className="space-y-3">
         <Card>
-          <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Items</h2>
+          <h2 className="border-b border-line px-3 py-2.5 text-[14px] font-semibold md:px-4 md:py-3 md:text-[15px]">Items</h2>
           <ul>
             {order.order_line_items?.map((line) => (
-              <li key={line.id} className="flex justify-between gap-3 px-4 py-3 text-[15px]">
+              <li key={line.id} className="flex justify-between gap-3 px-3 py-2.5 text-[14px] md:px-4 md:py-3 md:text-[15px]">
                 <span>
                   {line.title} × {line.quantity}
                 </span>
@@ -102,54 +144,45 @@ function OrderDetail() {
               </li>
             ))}
           </ul>
-          {toPack ? (
-            <div className="flex flex-col gap-2 border-t border-line p-4">
-              <input
-                value={tracking}
-                onChange={(e) => setTracking(e.target.value)}
-                placeholder="Tracking number (optional)"
-                className="p-input"
-              />
-              <Button onClick={() => void act("fulfill")}>Mark packed</Button>
-              {order.status === "open" ? (
-                <Button variant="secondary" onClick={() => void act("cancel")}>
-                  Cancel order
-                </Button>
-              ) : null}
-            </div>
-          ) : order.status === "open" ? (
-            <div className="border-t border-line p-4 md:hidden">
-              <Button variant="secondary" onClick={() => void act("cancel")}>
-                Cancel order
-              </Button>
-            </div>
-          ) : null}
         </Card>
         <Card>
-          <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Payment</h2>
-          <div className="space-y-2 px-4 py-3 text-[15px]">
+          <h2 className="border-b border-line px-3 py-2.5 text-[14px] font-semibold md:px-4 md:py-3 md:text-[15px]">Payment</h2>
+          <div className="space-y-2 px-3 py-2.5 text-[14px] md:px-4 md:py-3 md:text-[15px]">
             <Row label="Items" value={formatMoney(order.subtotal_price)} />
             <Row label="Delivery" value={formatMoney(order.total_shipping)} />
             <Row label="Tax" value={formatMoney(order.total_tax)} />
             <Row label="Total" value={formatMoney(order.total_price)} />
           </div>
         </Card>
-        <Card className="p-4 text-[15px]">
+        <Card className="p-3 text-[14px] md:p-4 md:text-[15px]">
           <h2 className="font-semibold">Customer</h2>
-          <p className="mt-2">
+          <p className="mt-1.5">
             {order.customers?.first_name} {order.customers?.last_name}
           </p>
           <p className="break-all text-muted">{order.email}</p>
         </Card>
-        <Card className="p-4 text-[15px]">
+        <Card className="p-3 text-[14px] md:p-4 md:text-[15px]">
           <h2 className="font-semibold">Deliver to</h2>
-          <p className="mt-2 whitespace-pre-line text-muted">
+          <p className="mt-1.5 whitespace-pre-line text-muted">
             {order.shipping_address
               ? `${order.shipping_address.address1 ?? ""}\n${order.shipping_address.city ?? ""} ${order.shipping_address.country ?? ""}`
               : "No address yet"}
           </p>
         </Card>
       </div>
+
+      {showMobileActions ? (
+        <MobileSave>
+          <div className="grid gap-2">
+            {unpaid ? <Button onClick={() => void act("mark_paid")}>Mark paid</Button> : null}
+            {toPack ? (
+              <Button onClick={() => void act("fulfill")} variant={unpaid ? "secondary" : "primary"}>
+                Mark packed
+              </Button>
+            ) : null}
+          </div>
+        </MobileSave>
+      ) : null}
     </div>
   );
 }

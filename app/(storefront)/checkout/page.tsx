@@ -60,7 +60,7 @@ function CheckoutBody() {
     phone: useId(),
     address: useId(),
   };
-  const [cart, setCart] = useState<{ total: number; subtotal: number; lines: unknown[] } | null>(null);
+  const [cart, setCart] = useState<{ total: number; subtotal: number; shipping?: number; lines: unknown[]; digitalOnly?: boolean } | null>(null);
   const [methods, setMethods] = useState<PaymentMethodId[]>(["transfer", "cash"]);
   const [pay, setPay] = useState<PublicPay>(emptyPay);
   const [domain, setDomain] = useState("store.local");
@@ -89,31 +89,40 @@ function CheckoutBody() {
       });
     void storeFetch("/api/shop/cart", undefined, pathname)
       .then((res) => res.json())
-      .then(setCart);
-    void storeFetch("/api/shop/catalog", undefined, pathname)
-      .then((res) => res.json())
       .then((json) => {
-        const details = (json.shop?.pay as PublicPay) || emptyPay;
-        if (json.shop?.pay) setPay(details);
-        const next = Array.isArray(json.shop?.payments)
-          ? (json.shop.payments as string[]).map(normalizeMethod).filter(Boolean)
-          : [];
-        const unique = checkoutMethods([...new Set(next)] as PaymentMethodId[], details);
-        setMethods(unique);
-        setForm((current) =>
-          unique.includes(current.payment_method as PaymentMethodId)
-            ? current
-            : { ...current, payment_method: unique[0] },
-        );
-        if (json.shop?.shop_domain) setDomain(String(json.shop.shop_domain));
-      });
+        setCart(json);
+        return json;
+      })
+      .then((cartJson) =>
+        storeFetch("/api/shop/catalog", undefined, pathname)
+          .then((res) => res.json())
+          .then((json) => {
+            const details = (json.shop?.pay as PublicPay) || emptyPay;
+            if (json.shop?.pay) setPay(details);
+            const next = Array.isArray(json.shop?.payments)
+              ? (json.shop.payments as string[]).map(normalizeMethod).filter(Boolean)
+              : [];
+            let unique = checkoutMethods([...new Set(next)] as PaymentMethodId[], details);
+            // Digital goods unlock only after payment — hide pay-on-delivery.
+            if (cartJson?.digitalOnly) unique = unique.filter((id) => id !== "cash");
+            if (!unique.length) unique = ["transfer", "paystack"].filter((id) => checkoutMethods([id as PaymentMethodId], details).length) as PaymentMethodId[];
+            if (!unique.length) unique = ["transfer"];
+            setMethods(unique);
+            setForm((current) =>
+              unique.includes(current.payment_method as PaymentMethodId)
+                ? current
+                : { ...current, payment_method: unique[0] },
+            );
+            if (json.shop?.shop_domain) setDomain(String(json.shop.shop_domain));
+          }),
+      );
   }, [pathname, router]);
 
   function validate(next = form) {
     const result: typeof errors = {};
     if (!next.full_name.trim()) result.full_name = "Name is required";
     if (!validPhone(next.phone)) result.phone = "Enter a valid phone number";
-    if (!next.address.trim()) result.address = "Address is required";
+    if (!cart?.digitalOnly && !next.address.trim()) result.address = "Address is required";
     setErrors(result);
     return result;
   }
@@ -249,24 +258,30 @@ function CheckoutBody() {
             </p>
           ) : null}
         </div>
-        <div className={`sf-field${errors.address ? " has-error" : ""}`}>
-          <label htmlFor={ids.address}>Delivery address</label>
-          <textarea
-            id={ids.address}
-            name="address"
-            autoComplete="street-address"
-            value={form.address}
-            aria-invalid={Boolean(errors.address)}
-            aria-describedby={errors.address ? `${ids.address}-error` : undefined}
-            onBlur={() => onBlur("address")}
-            onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))}
-          />
-          {errors.address ? (
-            <p id={`${ids.address}-error`} className="sf-field-error">
-              {errors.address}
-            </p>
-          ) : null}
-        </div>
+        {cart?.digitalOnly ? (
+          <p className="sf-meta" style={{ marginTop: 16 }}>
+            Digital order — no delivery address needed. Downloads unlock after payment.
+          </p>
+        ) : (
+          <div className={`sf-field${errors.address ? " has-error" : ""}`}>
+            <label htmlFor={ids.address}>Delivery address</label>
+            <textarea
+              id={ids.address}
+              name="address"
+              autoComplete="street-address"
+              value={form.address}
+              aria-invalid={Boolean(errors.address)}
+              aria-describedby={errors.address ? `${ids.address}-error` : undefined}
+              onBlur={() => onBlur("address")}
+              onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))}
+            />
+            {errors.address ? (
+              <p id={`${ids.address}-error`} className="sf-field-error">
+                {errors.address}
+              </p>
+            ) : null}
+          </div>
+        )}
         <fieldset className="sf-field" style={{ border: 0, padding: 0, marginTop: 20 }}>
           <legend style={{ fontSize: 14, fontWeight: 600 }}>Payment method</legend>
           {methods.map((item) => (

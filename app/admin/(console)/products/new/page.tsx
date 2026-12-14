@@ -41,10 +41,10 @@ export default function NewProductPage() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="mx-auto max-w-xl">
+    <form onSubmit={onSubmit} className="mx-auto max-w-xl product-form-mobile">
       <PageHeader
         title="Add product"
-        subtitle="Name, photo, and price. One save puts it in your shop."
+        subtitle="Photo, name, price — then save."
         hideActionsOnMobile
         primary={
           <Button type="submit" disabled={saving}>
@@ -53,30 +53,39 @@ export default function NewProductPage() {
         }
       />
       {error ? <p className="mb-3 text-sm text-danger">{error}</p> : null}
-      <Card className="space-y-3 p-4">
-        <Field label="Name">
-          <input name="title" required className={inputClass} placeholder="Red sneakers" autoFocus />
-        </Field>
+      <Card className="space-y-3 p-3 md:space-y-4 md:p-4">
         <div>
-          <p className="mb-2 text-[15px] font-medium md:text-[13px]">Photo</p>
-          <button type="button" className="onboard-photo" onClick={() => input.current?.click()}>
-            {preview ? <img src={preview} alt="" /> : <span>Tap to add a photo</span>}
+          <p className="mb-1.5 text-[13px] font-medium md:text-[13px] md:mb-2">Photo</p>
+          <button type="button" className="onboard-photo onboard-photo-compact" onClick={() => input.current?.click()}>
+            {preview ? <img src={preview} alt="" /> : <span>Tap to take or choose a photo</span>}
           </button>
-          <input ref={input} type="file" accept="image/*" className="onboard-sr-file" onChange={(event) => pick(event.target.files?.[0] || null)} />
+          <input
+            ref={input}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="onboard-sr-file"
+            onChange={(event) => pick(event.target.files?.[0] || null)}
+          />
         </div>
-        <Field label="Price (naira)">
-          <input name="price" type="number" step="0.01" inputMode="decimal" required className={inputClass} placeholder="5000" />
+        <Field label="Name">
+          <input name="title" required className={inputClass} placeholder="Red sneakers" autoFocus enterKeyHint="next" />
         </Field>
-        <Field label="How many in stock">
-          <input name="inventory" type="number" inputMode="numeric" defaultValue="10" className={inputClass} />
-        </Field>
-        <Field label="Short description (optional)">
-          <textarea name="body_html" className={areaClass} placeholder="What is it?" />
+        <div className="grid grid-cols-2 gap-2 md:gap-3">
+          <Field label="Price (₦)">
+            <input name="price" type="number" step="0.01" inputMode="decimal" required className={inputClass} placeholder="5000" enterKeyHint="next" />
+          </Field>
+          <Field label="In stock">
+            <input name="inventory" type="number" inputMode="numeric" defaultValue="10" className={inputClass} enterKeyHint="done" />
+          </Field>
+        </div>
+        <Field label="Description (optional)">
+          <textarea name="body_html" className={`${areaClass} min-h-[4.5rem] md:min-h-28`} placeholder="What is it?" rows={2} />
         </Field>
       </Card>
       <MobileSave>
         <Button type="submit" disabled={saving}>
-          {saving ? "Saving…" : "Save"}
+          {saving ? "Saving…" : "Save product"}
         </Button>
       </MobileSave>
     </form>

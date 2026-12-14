@@ -36,6 +36,11 @@ export type StoreProduct = {
   vendor?: string | null;
   product_type?: string | null;
   tags?: string[] | null;
+  is_digital?: boolean | null;
+  digital_filename?: string | null;
+  digital_content_type?: string | null;
+  digital_size_bytes?: number | null;
+  has_digital_file?: boolean | null;
   product_variants?: StoreVariant[] | null;
   product_media?: StoreMedia[] | null;
   product_options?: StoreOption[] | null;
@@ -116,6 +121,7 @@ export function productStock(product: StoreProduct): number | null {
 }
 
 export function productPurchasable(product: StoreProduct) {
+  if (product.is_digital) return (product.product_variants ?? []).length > 0;
   const stock = productStock(product);
   if (stock == null) return (product.product_variants ?? []).length > 0;
   return stock > 0;
@@ -182,4 +188,4 @@ export function whatsappHref(phone?: string | null, text?: string) {
 export { paymentLabel } from "@/lib/shop/payments";
 
 export const PRODUCT_SELECT =
-  "id, handle, title, body_html, created_at, vendor, product_type, tags, product_variants(id, title, price, compare_at_price, option1, option2, option3, image_id, position, inventory_items(inventory_levels(available))), product_media(id, src, alt, position), product_options(name, position, product_option_values(value, position))";
+  "id, handle, title, body_html, created_at, vendor, product_type, tags, is_digital, digital_filename, digital_content_type, digital_size_bytes, product_variants(id, title, price, compare_at_price, option1, option2, option3, image_id, position, requires_shipping, inventory_items(inventory_levels(available))), product_media(id, src, alt, position), product_options(name, position, product_option_values(value, position))";

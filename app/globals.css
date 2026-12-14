@@ -906,6 +906,39 @@ a.onboard-back {
   object-fit: cover;
 }
 
+.onboard-photo-compact {
+  min-height: 112px;
+  border-radius: 14px;
+  font-size: 14px;
+}
+
+.onboard-photo-compact img {
+  height: 112px;
+}
+
+@media (min-width: 768px) {
+  .onboard-photo-compact {
+    min-height: 140px;
+    border-radius: 20px;
+    font-size: 15px;
+  }
+
+  .onboard-photo-compact img {
+    height: 140px;
+  }
+}
+
+/* Keep product create fields compact on short phones */
+.product-form-mobile .p-input {
+  min-height: 42px;
+}
+
+@media (min-width: 768px) {
+  .product-form-mobile .p-input {
+    min-height: 36px;
+  }
+}
+
 .onboard-photo.is-banner {
   min-height: 180px;
 }

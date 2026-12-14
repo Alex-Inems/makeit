@@ -34,6 +34,14 @@ export async function assertProductCanGoLive(productId: string) {
   if (!(await productImageCount(productId))) {
     throw new Error("Add a photo before this product can go live.");
   }
+  const { data } = await supabaseAdmin()
+    .from("products")
+    .select("is_digital, digital_storage_path")
+    .eq("id", productId)
+    .maybeSingle();
+  if (data?.is_digital && !data.digital_storage_path) {
+    throw new Error("Upload the digital file (PDF, ZIP, etc.) before this product can go live.");
+  }
 }
 
 export async function publishProduct(productId: string) {

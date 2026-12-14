@@ -34,28 +34,41 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   } | null>(null);
 
   useEffect(() => {
-    void fetch("/api/shop/bootstrap")
-      .then((res) => readJson(res, {} as Record<string, unknown>))
-      .then((json) => {
-        const onboarding = json.onboarding as { needed?: boolean } | undefined;
-        if (onboarding?.needed) {
-          location.assign("/admin/setup");
-          return;
-        }
-        const shop = json.shop as { name?: string; shop_domain?: string; primary_domain?: string } | undefined;
-        if (shop?.name) setShopName(shop.name);
-        if (shop?.shop_domain || shop?.primary_domain) {
-          setShopDomain(storefrontHost(shop));
-          setWebsiteHref(storefrontPath(shop));
-        }
-        const account = json.account as { first_name?: string | null; email?: string } | undefined;
-        if (account?.first_name) setInitials(account.first_name.slice(0, 2).toUpperCase());
-        else if (account?.email) setInitials(account.email.slice(0, 2).toUpperCase());
-      })
-      .catch(() => undefined);
-    void fetch("/api/shop/shops")
-      .then((res) => readJson(res, { shops: [] as Array<{ id: string; name: string; shop_domain: string }> }))
-      .then((json) => setShops(json.shops ?? []));
+    async function boot() {
+      const shopFromUrl = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("shop") : null;
+      if (shopFromUrl) {
+        await fetch("/api/shop/shops", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: shopFromUrl }),
+        }).catch(() => undefined);
+        const url = new URL(window.location.href);
+        url.searchParams.delete("shop");
+        window.history.replaceState({}, "", url.pathname + url.search);
+      }
+      const json = await fetch("/api/shop/bootstrap")
+        .then((res) => readJson(res, {} as Record<string, unknown>))
+        .catch(() => ({} as Record<string, unknown>));
+      const onboarding = json.onboarding as { needed?: boolean } | undefined;
+      if (onboarding?.needed) {
+        location.assign("/admin/setup");
+        return;
+      }
+      const shop = json.shop as { name?: string; shop_domain?: string; primary_domain?: string } | undefined;
+      if (shop?.name) setShopName(shop.name);
+      if (shop?.shop_domain || shop?.primary_domain) {
+        setShopDomain(storefrontHost(shop));
+        setWebsiteHref(storefrontPath(shop));
+      }
+      const account = json.account as { first_name?: string | null; email?: string } | undefined;
+      if (account?.first_name) setInitials(account.first_name.slice(0, 2).toUpperCase());
+      else if (account?.email) setInitials(account.email.slice(0, 2).toUpperCase());
+      const shopsJson = await fetch("/api/shop/shops")
+        .then((res) => readJson(res, { shops: [] as Array<{ id: string; name: string; shop_domain: string }> }))
+        .catch(() => ({ shops: [] as Array<{ id: string; name: string; shop_domain: string }> }));
+      setShops(shopsJson.shops ?? []);
+    }
+    void boot();
   }, []);
 
   useEffect(() => {
@@ -140,9 +153,9 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[12px] ${active ? "font-semibold text-ink" : "text-muted"}`}
+              className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] leading-tight ${active ? "font-semibold text-ink" : "text-muted"}`}
             >
-              {icons[item.label]}
+              <span className={item.label === "Orders" ? "scale-110" : undefined}>{icons[item.label]}</span>
               {item.label}
             </Link>
           );

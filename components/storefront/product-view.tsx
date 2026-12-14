@@ -56,15 +56,16 @@ export function ProductView({
     if (!current?.src) return all;
     return [current, ...all.filter((item) => item.src !== current.src)];
   }, [product, variant]);
-  const stock = variantStock(variant);
-  const out = stock === 0 || !variant;
+  const digital = Boolean(product.is_digital);
+  const stock = digital ? null : variantStock(variant);
+  const out = digital ? !variant : stock === 0 || !variant;
   const price = variant?.price ?? 0;
   const compare = variant?.compare_at_price ?? null;
   const onSale = Boolean(compare && compare > price);
   const percent = discountPercent(price, compare);
   const description = stripHtml(product.body_html);
   const longDescription = description.length > 180;
-  const maxQty = stock == null ? undefined : Math.max(0, stock);
+  const maxQty = digital || stock == null ? undefined : Math.max(0, stock);
 
   useEffect(() => {
     const node = ctaRef.current;
@@ -171,6 +172,7 @@ export function ProductView({
         onToggleSaveMedia={(mediaId) => void engage("save_media", { media_id: mediaId })}
       />
       <h1 className="sf-title">{product.title}</h1>
+      {digital ? <p className="sf-meta">Digital download · unlocks after payment</p> : null}
       <p className={`sf-price${onSale ? " sf-price-sale" : ""}`}>
         {formatMoney(price, brand.currency)}
         {onSale ? <span className="sf-compare">{formatMoney(compare as number, brand.currency)}</span> : null}
@@ -199,10 +201,24 @@ export function ProductView({
       ) : null}
       {!out ? <QuantityStepper value={qty} max={maxQty} onChange={setQty} /> : null}
       <button ref={ctaRef} type="button" className="sf-cta" disabled={out || adding} onClick={() => void addToCart()}>
-        {out ? "Out of Stock" : adding ? "Adding…" : "Add to Cart"}
+        {out ? "Out of Stock" : adding ? "Adding…" : digital ? "Add download to cart" : "Add to Cart"}
       </button>
-      <p className="sf-meta">{out ? "Out of stock" : stock == null ? "In stock" : stock <= 5 ? `Only ${stock} left` : "In stock"}</p>
-      <p className="sf-meta">Delivery arranged after you place your order.</p>
+      <p className="sf-meta">
+        {out
+          ? "Out of stock"
+          : digital
+            ? product.digital_filename
+              ? `File: ${product.digital_filename}`
+              : "Instant download after payment"
+            : stock == null
+              ? "In stock"
+              : stock <= 5
+                ? `Only ${stock} left`
+                : "In stock"}
+      </p>
+      <p className="sf-meta">
+        {digital ? "No shipping — you’ll get a download link once this order is paid." : "Delivery arranged after you place your order."}
+      </p>
       <div className="sf-actions-row sf-actions-row-4">
         <button
           type="button"

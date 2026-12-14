@@ -190,14 +190,15 @@ export function MediaPicker({
             </button>
           </figure>
         ))}
-        <label className="col-span-2 grid min-h-[132px] w-full cursor-pointer place-items-center rounded-lg border border-dashed border-[#8a8a8a] bg-[#fafafa] px-3 py-6 text-center text-[15px] sm:col-span-1 md:text-[13px]">
+        <label className="col-span-2 grid min-h-[88px] w-full cursor-pointer place-items-center rounded-lg border border-dashed border-[#8a8a8a] bg-[#fafafa] px-3 py-4 text-center text-[14px] sm:col-span-1 sm:min-h-[132px] sm:py-6 md:text-[13px]">
           <span>
             <span className="block font-medium">Add a photo</span>
-            <span className="mt-1 block text-muted">Tap to pick from your phone</span>
+            <span className="mt-1 block text-[12px] text-muted">Camera or gallery</span>
           </span>
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp,image/gif,image/*"
+            capture="environment"
             multiple
             className="sr-only"
             onChange={(event) => {

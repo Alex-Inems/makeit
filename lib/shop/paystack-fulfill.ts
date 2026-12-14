@@ -1,0 +1,104 @@
+import "server-only";
+import { parsePayments } from "@/lib/shop/payments";
+import {
+  orderIdFromPaystackReference,
+  verifyPaystackReference,
+} from "@/lib/shop/paystack";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+
+export type FulfillResult =
+  | { ok: true; already_paid?: boolean; order_id: string; shop_id: string; shop_domain?: string }
+  | { ok: false; error: string; status: number };
+
+/** Mark an order paid after a verified Paystack charge (webhook or callback). */
+export async function fulfillPaystackReference(
+  reference: string,
+  hintOrderId?: string,
+): Promise<FulfillResult> {
+  const ref = reference.trim();
+  if (!ref) return { ok: false, error: "Missing payment reference", status: 400 };
+
+  const db = supabaseAdmin();
+  let orderId = String(hintOrderId || "").trim() || orderIdFromPaystackReference(ref);
+
+  let order: { id: string; shop_id: string; total_price: number; financial_status: string | null } | null = null;
+  if (orderId) {
+    const { data } = await db
+      .from("orders")
+      .select("id, shop_id, total_price, financial_status")
+      .eq("id", orderId)
+      .maybeSingle();
+    order = data;
+  }
+
+  const secret = await resolveSecretForOrder(order?.shop_id);
+  if (!secret) {
+    return { ok: false, error: "Paystack secret key is not configured", status: 503 };
+  }
+
+  const verified = await verifyPaystackReference(secret, ref);
+  if (!verified.ok) {
+    return { ok: false, error: verified.error, status: 400 };
+  }
+
+  const metaOrderId = String(verified.metadata?.order_id || "").trim();
+  if (metaOrderId && metaOrderId !== orderId) {
+    orderId = metaOrderId;
+    const { data } = await db
+      .from("orders")
+      .select("id, shop_id, total_price, financial_status")
+      .eq("id", orderId)
+      .maybeSingle();
+    order = data;
+  }
+
+  if (!order) return { ok: false, error: "Order not found for this payment", status: 404 };
+
+  if (String(order.financial_status || "").toLowerCase() === "paid") {
+    return {
+      ok: true,
+      already_paid: true,
+      order_id: order.id,
+      shop_id: order.shop_id,
+      shop_domain: await shopDomain(order.shop_id),
+    };
+  }
+
+  // Re-resolve secret if order shop differs from first attempt (metadata path).
+  const shopSecret = await resolveSecretForOrder(order.shop_id);
+  if (shopSecret && shopSecret !== secret) {
+    const again = await verifyPaystackReference(shopSecret, ref);
+    if (!again.ok) return { ok: false, error: again.error, status: 400 };
+    if (again.amount !== Number(order.total_price || 0)) {
+      return { ok: false, error: "Payment amount does not match this order", status: 400 };
+    }
+  } else if (verified.amount !== Number(order.total_price || 0)) {
+    return { ok: false, error: "Payment amount does not match this order", status: 400 };
+  }
+
+  const { markOrderPaid } = await import("@/lib/shop/digital");
+  await markOrderPaid(order.shop_id, order.id, `Payment: paystack ${verified.reference}`);
+  await db.from("transactions").update({ gateway: "paystack" }).eq("order_id", order.id);
+
+  return {
+    ok: true,
+    order_id: order.id,
+    shop_id: order.shop_id,
+    shop_domain: await shopDomain(order.shop_id),
+  };
+}
+
+async function resolveSecretForOrder(shopId?: string) {
+  const envSecret = process.env.PAYSTACK_SECRET_KEY?.trim() || "";
+  if (!shopId) return envSecret;
+  const db = supabaseAdmin();
+  const { data } = await db.from("shop_settings").select("payments").eq("shop_id", shopId).maybeSingle();
+  const pay = parsePayments(data?.payments);
+  return pay.paystack_secret_key || envSecret;
+}
+
+async function shopDomain(shopId: string) {
+  const db = supabaseAdmin();
+  const { data } = await db.from("shops").select("domain, primary_domain").eq("id", shopId).maybeSingle();
+  return String(data?.primary_domain || data?.domain || "").trim() || undefined;
+}

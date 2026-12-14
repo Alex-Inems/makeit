@@ -26,12 +26,20 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
   const [live, setLive] = useState<StoreBrand | null>(brand ?? null);
   const [count, setCount] = useState(0);
   const [error, setError] = useState("");
+  const [dashboardUrl, setDashboardUrl] = useState("");
   const href = (path: string) => storeHref(path, pathname);
   const shop = live ?? brand ?? emptyStoreBrand;
 
   const storeHandle = shop.handle || null;
 
   useEffect(() => {
+    void storeFetch("/api/shop/owner-access", undefined, pathname, storeHandle)
+      .then((res) => res.json())
+      .then((json) => {
+        if (json?.owner && json.dashboard_url) setDashboardUrl(String(json.dashboard_url));
+        else setDashboardUrl("");
+      })
+      .catch(() => setDashboardUrl(""));
     void storeFetch("/api/shop/catalog", undefined, pathname, storeHandle)
       .then(async (res) => {
         if (!res.ok) throw new Error("offline");
@@ -108,6 +116,11 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
             <span className="sf-store-name">{shop.name}</span>
           </Link>
           <div className="sf-header-actions">
+            {dashboardUrl ? (
+              <a href={dashboardUrl} className="sf-dash-link" aria-label="Dashboard">
+                Dashboard
+              </a>
+            ) : null}
             <Link href={href("/account")} className="sf-icon-btn" aria-label="Account">
               <AccountIcon />
             </Link>

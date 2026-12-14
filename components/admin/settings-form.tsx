@@ -5,6 +5,12 @@ import { Button, Card, MobileSave, PageHeader } from "./ui";
 
 type SettingsPayload = { shop?: Record<string, unknown>; settings?: Record<string, unknown> };
 
+type SettingsCurrent = {
+  shop: Record<string, unknown>;
+  settings: Record<string, unknown>;
+  paystack?: Record<string, unknown>;
+};
+
 export function SettingsForm({
   title,
   subtitle,
@@ -13,16 +19,22 @@ export function SettingsForm({
 }: {
   title: string;
   subtitle?: string;
-  children: ReactNode | ((current: { shop: Record<string, unknown>; settings: Record<string, unknown> }) => ReactNode);
-  build: (form: FormData, current: { shop: Record<string, unknown>; settings: Record<string, unknown> }) => SettingsPayload;
+  children: ReactNode | ((current: SettingsCurrent) => ReactNode);
+  build: (form: FormData, current: SettingsCurrent) => SettingsPayload;
 }) {
-  const [current, setCurrent] = useState<{ shop: Record<string, unknown>; settings: Record<string, unknown> } | null>(null);
+  const [current, setCurrent] = useState<SettingsCurrent | null>(null);
   const [saved, setSaved] = useState("");
 
   useEffect(() => {
     void fetch("/api/shop/settings")
       .then((res) => res.json())
-      .then((json) => setCurrent({ shop: json.shop ?? {}, settings: json.settings ?? {} }));
+      .then((json) =>
+        setCurrent({
+          shop: json.shop ?? {},
+          settings: json.settings ?? {},
+          paystack: json.paystack,
+        }),
+      );
   }, []);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {

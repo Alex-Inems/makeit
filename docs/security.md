@@ -20,7 +20,11 @@ Merchants add a host in **Settings → Shop link**. The API saves it and registe
 
 ## Paystack
 
-`/api/shop/checkout/paid` verifies the transaction with Paystack using the shop secret (or `PAYSTACK_SECRET_KEY`). Settings APIs redact `paystack_secret_key` before JSON reaches the admin UI.
+- Checkout Inline calls `/api/shop/checkout/paid`, which verifies with the shop secret or `PAYSTACK_SECRET_KEY` (`sk_` or restricted `rk_`).
+- Dashboard webhook: `POST /api/paystack/webhook` optionally verifies `Paystack-Signature` with `PAYSTACK_WEBHOOK_SECRET` (`whsec_`). If that secret isn’t set (common on some Paystack accounts), events are still accepted and each `charge.success` is confirmed via the verify API using `sk_` / `rk_`.
+- Callback URL: `/payment-success` → `/api/paystack/complete`.
+- Admin → Settings → Get paid shows copyable webhook/callback URLs and key status (same surface as Paystack Developers).
+- Settings APIs redact `paystack_secret_key` before JSON reaches the admin UI.
 
 ## Health
 

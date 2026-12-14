@@ -16,6 +16,11 @@ type Product = {
   tags: string[];
   seo_title: string | null;
   seo_description: string | null;
+  is_digital?: boolean | null;
+  digital_filename?: string | null;
+  digital_content_type?: string | null;
+  digital_size_bytes?: number | null;
+  digital_storage_path?: string | null;
   product_media?: Array<ProductImage & { position?: number }> | null;
   product_variants: Array<{
     id: string;
@@ -53,6 +58,7 @@ function ProductEditor() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
+  const [digitalBusy, setDigitalBusy] = useState(false);
 
   useEffect(() => {
     void fetch(`/api/shop/products/${id}`)
@@ -90,11 +96,14 @@ function ProductEditor() {
     }
     setProduct(json.product);
     setSaved("Saved");
-    router.push("/admin/products");
+    // Stay on the editor on phones so edits feel instant; desktop returns to the list.
+    if (typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches) {
+      router.push("/admin/products");
+    }
   }
 
   return (
-    <form onSubmit={onSubmit} className="mx-auto max-w-3xl">
+    <form onSubmit={onSubmit} className="mx-auto max-w-3xl product-form-mobile">
       <PageHeader
         title={product.title}
         hideActionsOnMobile
@@ -133,13 +142,115 @@ function ProductEditor() {
             onMedia={(next) => setProduct((current) => (current ? { ...current, product_media: next } : current))}
           />
         </Card>
+        <Card className="space-y-3 p-3 md:p-4">
+          <details className="group" open={Boolean(current.is_digital) || undefined}>
+            <summary className="cursor-pointer list-none text-[14px] font-semibold md:text-[15px] [&::-webkit-details-marker]:hidden">
+              Digital download
+              <span className="mt-0.5 block text-[12px] font-normal text-muted">Optional — PDF/ZIP after payment</span>
+            </summary>
+            <div className="mt-3 space-y-3">
+              <label className="flex min-h-11 items-start gap-3 text-[14px] md:text-[15px]">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={Boolean(current.is_digital)}
+                  disabled={digitalBusy}
+                  onChange={(event) => {
+                    const next = event.target.checked;
+                    setDigitalBusy(true);
+                    void fetch(`/api/shop/products/${id}/digital`, {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ is_digital: next }),
+                    })
+                      .then(async (res) => {
+                        const json = await res.json();
+                        if (!res.ok) throw new Error(json.error || "Could not update");
+                        setProduct(json.product);
+                      })
+                      .catch((err: Error) => setError(err.message))
+                      .finally(() => setDigitalBusy(false));
+                  }}
+                />
+                <span>
+                  <span className="font-medium">This is a digital product</span>
+                  <span className="block text-[12px] text-muted">No shipping. File unlocks after payment.</span>
+                </span>
+              </label>
+              {current.is_digital ? (
+                <div className="space-y-2 rounded-xl border border-line p-3">
+                  {current.digital_filename ? (
+                    <p className="text-[13px]">
+                      Current file: <span className="font-medium">{current.digital_filename}</span>
+                      {current.digital_size_bytes
+                        ? ` · ${Math.max(1, Math.round(current.digital_size_bytes / 1024))} KB`
+                        : ""}
+                    </p>
+                  ) : (
+                    <p className="text-[13px] text-muted">No file uploaded yet — required before going live.</p>
+                  )}
+                  <Field label="Upload file (max 40MB)">
+                    <input
+                      type="file"
+                      className={inputClass}
+                      accept=".pdf,.zip,.doc,.docx,.xls,.xlsx,.txt,.mp3,.m4a,.mp4,application/pdf,application/zip"
+                      disabled={digitalBusy}
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (!file) return;
+                        const body = new FormData();
+                        body.set("file", file);
+                        setDigitalBusy(true);
+                        setError("");
+                        void fetch(`/api/shop/products/${id}/digital`, { method: "POST", body })
+                          .then(async (res) => {
+                            const json = await res.json();
+                            if (!res.ok) throw new Error(json.error || "Upload failed");
+                            setProduct(json.product);
+                            setSaved("Digital file saved");
+                          })
+                          .catch((err: Error) => setError(err.message))
+                          .finally(() => {
+                            setDigitalBusy(false);
+                            event.target.value = "";
+                          });
+                      }}
+                    />
+                  </Field>
+                  {current.digital_filename ? (
+                    <Button
+                      variant="secondary"
+                      disabled={digitalBusy}
+                      onClick={() => {
+                        if (!window.confirm("Remove the digital file from this product?")) return;
+                        setDigitalBusy(true);
+                        void fetch(`/api/shop/products/${id}/digital`, { method: "DELETE" })
+                          .then(async (res) => {
+                            const json = await res.json();
+                            if (!res.ok) throw new Error(json.error || "Could not remove file");
+                            setProduct(json.product);
+                          })
+                          .catch((err: Error) => setError(err.message))
+                          .finally(() => setDigitalBusy(false));
+                      }}
+                    >
+                      Remove file
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          </details>
+        </Card>
         <Card className="grid gap-3 p-4 sm:grid-cols-2">
           <Field label="Price (naira)">
             <input name="price" type="number" step="0.01" inputMode="decimal" defaultValue={variant ? koboToNaira(variant.price) : 0} className={inputClass} />
           </Field>
-          <Field label="How many in stock">
-            <input name="inventory" type="number" inputMode="numeric" defaultValue={variantStock(product)} className={inputClass} />
-          </Field>
+          {!current.is_digital ? (
+            <Field label="How many in stock">
+              <input name="inventory" type="number" inputMode="numeric" defaultValue={variantStock(product)} className={inputClass} />
+            </Field>
+          ) : null}
           <Field label="Show in shop">
             <select name="status" defaultValue={product.status === "archived" ? "draft" : product.status} className={inputClass}>
               <option value="active">Yes, people can buy it</option>

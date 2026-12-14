@@ -83,6 +83,14 @@ export function paymentHint(id: PaymentMethodId) {
   return "Opens the Paystack payment link you paste below";
 }
 
+function envPaystackPublicKey() {
+  return process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY?.trim() || "";
+}
+
+function envPaystackSecretKey() {
+  return process.env.PAYSTACK_SECRET_KEY?.trim() || "";
+}
+
 export function parsePayments(raw: unknown): ShopPayments {
   const data = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   return {
@@ -93,8 +101,8 @@ export function parsePayments(raw: unknown): ShopPayments {
     account_name: String(data.account_name || "").trim(),
     account_number: String(data.account_number || "").trim(),
     bank_note: String(data.bank_note || "").trim() || DEFAULT_BANK_NOTE,
-    paystack_public_key: String(data.paystack_public_key || "").trim(),
-    paystack_secret_key: String(data.paystack_secret_key || "").trim(),
+    paystack_public_key: String(data.paystack_public_key || "").trim() || envPaystackPublicKey(),
+    paystack_secret_key: String(data.paystack_secret_key || "").trim() || envPaystackSecretKey(),
     payment_link: String(data.payment_link || data.link || "").trim(),
   };
 }
@@ -105,7 +113,7 @@ export function publicPay(pay: ShopPayments): PublicPay {
     account_name: pay.account_name,
     account_number: pay.account_number,
     bank_note: pay.bank_note,
-    paystack_public_key: pay.paystack_public_key,
+    paystack_public_key: pay.paystack_public_key || envPaystackPublicKey(),
     payment_link: pay.payment_link,
   };
 }
@@ -113,10 +121,14 @@ export function publicPay(pay: ShopPayments): PublicPay {
 /** Strip secrets before settings JSON reaches the browser. */
 export function redactPaymentsForClient(raw: unknown) {
   const pay = parsePayments(raw);
+  const shopSecret = String(
+    raw && typeof raw === "object" ? (raw as Record<string, unknown>).paystack_secret_key || "" : "",
+  ).trim();
   return {
     ...pay,
     paystack_secret_key: "",
-    paystack_secret_configured: Boolean(pay.paystack_secret_key),
+    // True if this shop saved a secret or the platform env secret is set.
+    paystack_secret_configured: Boolean(shopSecret || envPaystackSecretKey()),
   };
 }
 

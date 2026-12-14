@@ -128,13 +128,13 @@ export default function AdminHome() {
       </div>
 
       <div className="dash-actions">
+        <Link href="/admin/orders" className="dash-action">
+          <strong>Orders</strong>
+          <span>{toPack ? `${toPack} waiting to pack` : "Tap here when people buy."}</span>
+        </Link>
         <Link href="/admin/products/new" className="dash-action">
           <strong>Add product</strong>
           <span>Name, photo, price. One save.</span>
-        </Link>
-        <Link href="/admin/orders" className="dash-action">
-          <strong>Orders</strong>
-          <span>{toPack ? `${toPack} to pack` : "When people buy, they show here."}</span>
         </Link>
         <Link href="/admin/online-store" className="dash-action">
           <strong>Website</strong>

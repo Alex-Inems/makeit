@@ -26,6 +26,10 @@ Domain connect UI: **Settings → Shop link** → `app/api/shop/domains` → `li
 
 Prices, cart totals, and Paystack amounts are **integer kobo**. `completeCheckout` in `lib/shop/cart.ts` writes the order, lines, inventory decrement, and a pending transaction. Bank transfer / OPay details and Paystack keys live in `shop_settings.payments` (`lib/shop/payments.ts`). The secret key never leaves the server; paid confirmation verifies with Paystack (`lib/shop/paystack.ts`).
 
+## Digital products
+
+Products can be marked `is_digital` with a private file in the `digital-goods` storage bucket (`lib/shop/digital.ts`). Cover photos stay public; the downloadable file never gets a public URL. After `financial_status = paid`, the buyer downloads via a short-lived signed URL (`/api/shop/orders/[id]/digital/[productId]`). Pay-on-delivery is hidden for digital-only carts. Merchants can **Mark paid** on an order to unlock bank-transfer digital sales.
+
 ## Storefront chrome
 
 `app/(storefront)/layout.tsx` loads the shop + brand and wraps pages in `StoreChrome`. Brand JSON (`tagline`, `video_url`, WhatsApp) sits on `shop_settings.brand`. The WhatsApp FAB is omitted when the shop has no valid phone.

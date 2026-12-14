@@ -52,19 +52,9 @@ export async function POST(request: Request) {
       return Response.json({ error: "Payment amount does not match this order." }, { status: 400 });
     }
 
-    await db
-      .from("orders")
-      .update({
-        financial_status: "paid",
-        total_outstanding: 0,
-        note: `Payment: paystack ${verified.reference}`,
-      })
-      .eq("id", orderId)
-      .eq("shop_id", shop.id);
-    await db
-      .from("transactions")
-      .update({ status: "success", gateway: "paystack" })
-      .eq("order_id", orderId);
+    const { markOrderPaid } = await import("@/lib/shop/digital");
+    await markOrderPaid(shop.id, orderId, `Payment: paystack ${verified.reference}`);
+    await db.from("transactions").update({ gateway: "paystack" }).eq("order_id", orderId);
     return Response.json({ ok: true });
   } catch (error) {
     return shopError(error as { message?: string });
