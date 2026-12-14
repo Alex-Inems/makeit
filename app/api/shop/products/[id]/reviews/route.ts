@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { shopError } from "@/lib/shop/guard";
+import { publicShopError } from "@/lib/shop/guard";
 import { createProductReview, listProductReviews, reviewSummary } from "@/lib/shop/engagement";
 import { guestCookieOptions, resolveStoreVisitor } from "@/lib/shop/guest";
 import { peekStorefrontShop } from "@/lib/shop/shop";
@@ -14,14 +14,14 @@ export async function GET(request: Request, ctx: Ctx) {
     const reviews = await listProductReviews(shop.id, id);
     return Response.json({ reviews, summary: reviewSummary(reviews) });
   } catch (error) {
-    return shopError(error as { message?: string });
+    return publicShopError(error as { message?: string });
   }
 }
 
 export async function POST(request: Request, ctx: Ctx) {
   try {
     const shop = await peekStorefrontShop(request);
-    if (!shop) return Response.json({ error: "Store not found" }, { status: 404 });
+    if (!shop) return Response.json({ error: "This store could not be found." }, { status: 404 });
     const { id } = await ctx.params;
     const visitor = await resolveStoreVisitor(shop.id);
     const body = await request.json();
@@ -31,6 +31,6 @@ export async function POST(request: Request, ctx: Ctx) {
     if (visitor.setGuestCookie) res.cookies.set("makeit_guest", visitor.guestToken, guestCookieOptions());
     return res;
   } catch (error) {
-    return shopError(error as { message?: string });
+    return publicShopError(error as { message?: string });
   }
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { storeFetch } from "@/lib/storefront/client";
+import { friendlyStoreError } from "@/lib/storefront/errors";
 
 export type ReviewItem = {
   id: string;
@@ -85,7 +86,7 @@ function ReviewForm({
           autoComplete="off"
         />
       </label>
-      {error ? <p className="sf-note sf-review-error">{error}</p> : null}
+      {error ? <p className="sf-notice" role="status">{error}</p> : null}
       <button type="submit" className="sf-cta" disabled={busy}>
         {busy ? "Posting…" : "Post review"}
       </button>
@@ -144,12 +145,7 @@ export function ProductReviews({ productId }: { productId: string }) {
       );
       const json = await res.json();
       if (!res.ok) {
-        const msg = String(json.error || "");
-        setError(
-          /schema cache|product_reviews|not set up/i.test(msg)
-            ? "Reviews aren’t set up in the database yet. Run 0007_engagement.sql in Supabase."
-            : msg || "Could not post review",
-        );
+        setError(friendlyStoreError(json.error, "Couldn’t post your review. Please try again."));
         return;
       }
       setReviews(json.reviews ?? []);
@@ -217,12 +213,7 @@ export function ShopReviews() {
       );
       const json = await res.json();
       if (!res.ok) {
-        const msg = String(json.error || "");
-        setError(
-          /schema cache|shop_reviews|not set up/i.test(msg)
-            ? "Reviews aren’t set up in the database yet. Run 0007_engagement.sql in Supabase."
-            : msg || "Could not post review",
-        );
+        setError(friendlyStoreError(json.error, "Couldn’t post your review. Please try again."));
         return;
       }
       setReviews(json.reviews ?? []);

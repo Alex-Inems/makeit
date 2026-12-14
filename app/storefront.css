@@ -1730,8 +1730,14 @@ body:has(.store-app) {
   color: #f59e0b;
 }
 
-.sf-review-error {
-  color: #b91c1c;
+.sf-notice {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 14px;
+  line-height: 1.4;
 }
 
 .sf-saved-section {

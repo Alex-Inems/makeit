@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { shopError } from "@/lib/shop/guard";
+import { publicShopError } from "@/lib/shop/guard";
 import {
-  addProductDislike,
-  addProductLike,
   listSavedMedia,
   listSavedProducts,
   productEngagement,
   toggleMediaSave,
+  toggleProductDislike,
+  toggleProductLike,
   toggleProductSave,
 } from "@/lib/shop/engagement";
 import { guestCookieOptions, resolveStoreVisitor } from "@/lib/shop/guest";
@@ -22,7 +22,7 @@ function withGuestCookie(res: NextResponse, visitor: { setGuestCookie: boolean; 
 export async function GET(request: Request) {
   try {
     const shop = await peekStorefrontShop(request);
-    if (!shop) return Response.json({ error: "Store not found" }, { status: 404 });
+    if (!shop) return Response.json({ error: "This store could not be found." }, { status: 404 });
     const visitor = await resolveStoreVisitor(shop.id);
     const url = new URL(request.url);
     const productId = url.searchParams.get("product_id");
@@ -47,24 +47,24 @@ export async function GET(request: Request) {
     const media = await listSavedMedia(shop.id, visitor);
     return withGuestCookie(NextResponse.json({ products, media }), visitor);
   } catch (error) {
-    return shopError(error as { message?: string });
+    return publicShopError(error as { message?: string });
   }
 }
 
 export async function POST(request: Request) {
   try {
     const shop = await peekStorefrontShop(request);
-    if (!shop) return Response.json({ error: "Store not found" }, { status: 404 });
+    if (!shop) return Response.json({ error: "This store could not be found." }, { status: 404 });
     const visitor = await resolveStoreVisitor(shop.id);
     const body = (await request.json()) as { action?: string; product_id?: string; media_id?: string };
     const action = String(body.action || "");
 
     if (action === "like" && body.product_id) {
-      const engagement = await addProductLike(shop.id, body.product_id, visitor);
+      const engagement = await toggleProductLike(shop.id, body.product_id, visitor);
       return withGuestCookie(NextResponse.json(engagement), visitor);
     }
     if (action === "dislike" && body.product_id) {
-      const engagement = await addProductDislike(shop.id, body.product_id, visitor);
+      const engagement = await toggleProductDislike(shop.id, body.product_id, visitor);
       return withGuestCookie(NextResponse.json(engagement), visitor);
     }
     if (action === "save_product" && body.product_id) {
@@ -75,8 +75,8 @@ export async function POST(request: Request) {
       const engagement = await toggleMediaSave(shop.id, body.media_id, visitor);
       return withGuestCookie(NextResponse.json(engagement), visitor);
     }
-    return Response.json({ error: "Unknown action" }, { status: 400 });
+    return Response.json({ error: "Please try that again." }, { status: 400 });
   } catch (error) {
-    return shopError(error as { message?: string });
+    return publicShopError(error as { message?: string });
   }
 }

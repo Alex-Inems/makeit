@@ -50,7 +50,7 @@ export function ProductCard({
   async function like(event: MouseEvent<HTMLButtonElement>) {
     event.preventDefault();
     event.stopPropagation();
-    if (!product.id || liked) return;
+    if (!product.id) return;
     const res = await storeFetch(
       "/api/shop/engagement",
       {
@@ -101,7 +101,6 @@ export function ProductCard({
             className={`sf-card-heart${liked ? " is-on" : ""}`}
             aria-label={liked ? "Liked" : "Like"}
             aria-pressed={liked}
-            disabled={liked}
             onClick={(event) => void like(event)}
           >
             {liked ? "❤️" : "🤍"}

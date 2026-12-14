@@ -14,6 +14,7 @@ import {
   type StoreVariant,
 } from "@/lib/storefront/model";
 import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { friendlyStoreError } from "@/lib/storefront/errors";
 import { ProductCard } from "./product-card";
 import { ProductGallery } from "./product-gallery";
 import { ProductReviews } from "./reviews";
@@ -120,7 +121,7 @@ export function ProductView({
     );
     const json = await res.json();
     if (!res.ok) {
-      setReactError(json.error || "Could not save reaction");
+      setReactError(friendlyStoreError(json.error, "Couldn’t save that. Please try again."));
       return;
     }
     applyEngagement(json);
@@ -207,10 +208,8 @@ export function ProductView({
           type="button"
           className={`sf-btn-secondary${liked ? " is-on" : ""}`}
           onClick={() => void engage("like")}
-          disabled={liked || disliked}
           aria-pressed={liked}
-          aria-label="Like"
-          title={liked ? "Liked" : disliked ? "You already left a thumbs down" : "Like"}
+          aria-label={liked ? "Remove like" : "Like"}
         >
           {liked ? "❤️" : "🤍"} {likeCount}
         </button>
@@ -218,10 +217,8 @@ export function ProductView({
           type="button"
           className={`sf-btn-secondary${disliked ? " is-on" : ""}`}
           onClick={() => void engage("dislike")}
-          disabled={liked || disliked}
           aria-pressed={disliked}
-          aria-label="Thumbs down"
-          title={disliked ? "Thumbs down saved" : liked ? "You already liked this" : "Thumbs down"}
+          aria-label={disliked ? "Remove thumbs down" : "Thumbs down"}
         >
           👎 {dislikeCount}
         </button>
@@ -237,8 +234,7 @@ export function ProductView({
           {shareLabel}
         </button>
       </div>
-      {reactError ? <p className="sf-meta sf-review-error">{reactError}</p> : null}
-      <p className="sf-meta">Likes, thumbs downs, and reviews are public and stay on the product.</p>
+      {reactError ? <p className="sf-notice" role="status">{reactError}</p> : null}
       {description ? (
         <div>
           <p className={`sf-desc${expanded || !longDescription ? "" : " is-collapsed"}`}>{description}</p>
