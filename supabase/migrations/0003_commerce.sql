@@ -1,6 +1,10 @@
 -- MAKEIT commerce: multi-tenant shop schema.
 -- Money is integer minor units (kobo for NGN).
--- Safe to re-run: drops a previous partial apply, then recreates.
+--
+-- DANGER: This file DROPS public.shops and every commerce table, then recreates
+-- them with seed data. Re-running it deletes real merchant shops, products, and orders.
+-- Prefer additive migrations (0004+) for existing databases. Use this only for a
+-- fresh project or when you intentionally want a full reset.
 
 drop table if exists
   public.shop_settings,
