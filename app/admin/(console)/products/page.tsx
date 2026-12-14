@@ -5,17 +5,29 @@ import { ResourceIndex } from "@/components/admin/resource-index";
 
 export default function ProductsPage() {
   const [added, setAdded] = useState(false);
+  const [publishNote, setPublishNote] = useState("");
 
   useEffect(() => {
     setAdded(new URLSearchParams(window.location.search).get("added") === "1");
+    // Unhide drafts that already have photos (common when email verify blocked publish).
+    void fetch("/api/shop/products/publish-ready", { method: "POST" })
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.published > 0) {
+          setPublishNote(`${json.published} product${json.published === 1 ? "" : "s"} shown in your shop.`);
+          window.setTimeout(() => window.location.reload(), 600);
+        }
+      })
+      .catch(() => undefined);
   }, []);
 
   return (
     <>
       {added ? <p className="mb-3 rounded-xl bg-[#f3e6d2] px-3 py-2 text-[13px] text-[#6a4f2a]">Saved. It is in your shop.</p> : null}
+      {publishNote ? <p className="mb-3 rounded-xl bg-[#e8f5e9] px-3 py-2 text-[13px] text-[#1b5e20]">{publishNote}</p> : null}
       <ResourceIndex
         title="Products"
-        subtitle="Tap an item to change it."
+        subtitle="Only “In shop” items appear on your website. Hidden = draft."
         endpoint="/api/shop/products"
         createHref="/admin/products/new"
         createLabel="Add product"

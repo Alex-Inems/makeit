@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Field, inputClass, areaClass } from "@/components/admin/ui";
 import { SettingsForm } from "@/components/admin/settings-form";
 import {
@@ -17,9 +17,13 @@ type PaystackDash = {
   webhook_secret_configured?: boolean;
   platform_public_configured?: boolean;
   platform_secret_configured?: boolean;
+  marketplace_ready?: boolean;
+  platform_fee_percent?: number;
   developers_url?: string;
   developers_v2_url?: string;
 };
+
+type Bank = { name: string; code: string };
 
 function CopyField({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
@@ -49,16 +53,27 @@ function StatusDot({ ok, label }: { ok: boolean; label: string }) {
   return (
     <li className="flex items-center gap-2 text-[13px]">
       <span className={`inline-block size-2 rounded-full ${ok ? "bg-emerald-600" : "bg-amber-500"}`} />
-      {label}: {ok ? "configured" : "missing"}
+      {label}: {ok ? "ready" : "needed"}
     </li>
   );
 }
 
 export default function Page() {
+  const [banks, setBanks] = useState<Bank[]>([]);
+  const [resolving, setResolving] = useState(false);
+  const [resolveMsg, setResolveMsg] = useState("");
+
+  useEffect(() => {
+    void fetch("/api/shop/payments/banks")
+      .then((res) => res.json())
+      .then((json) => setBanks(Array.isArray(json.banks) ? json.banks : []))
+      .catch(() => setBanks([]));
+  }, []);
+
   return (
     <SettingsForm
       title="Get paid"
-      subtitle="Offer pay on delivery, bank transfer, Paystack, or a payment link."
+      subtitle="Customers pay by Card or OPay. Money settles to your bank — the platform keeps a small fee."
       build={(form, current) => {
         const pay = parsePayments(current.settings.payments);
         const supported = form.getAll("supported").map(String);
@@ -70,17 +85,18 @@ export default function Page() {
             ...current.settings,
             payments: {
               ...pay,
-              provider: publicKey || paymentLink ? "paystack" : "manual",
+              provider: "paystack",
               test_mode: form.get("test_mode") === "on",
-              supported: supported.length ? supported : ["transfer", "cash"],
+              supported: supported.length ? supported : ["card", "opay", "transfer", "cash"],
               bank_name: String(form.get("bank_name") || "").trim(),
               account_name: String(form.get("account_name") || "").trim(),
               account_number: String(form.get("account_number") || "").trim(),
+              settlement_bank_code: String(form.get("settlement_bank_code") || "").trim(),
               bank_note: String(form.get("bank_note") || "").trim() || DEFAULT_BANK_NOTE,
               paystack_public_key: publicKey,
-              // Blank keeps the existing secret on the server.
               paystack_secret_key: secretKey,
               payment_link: paymentLink,
+              paystack_subaccount_code: pay.paystack_subaccount_code,
             },
           },
         };
@@ -88,13 +104,31 @@ export default function Page() {
     >
       {(current) => {
         const pay = parsePayments(current.settings.payments);
-        const methods = ["cash", ...PAYMENT_METHOD_IDS.filter((id) => id !== "cash")] as (typeof PAYMENT_METHOD_IDS)[number][];
+        const methods = PAYMENT_METHOD_IDS.filter((id) => id !== "paystack" && id !== "link");
         const dash = current.paystack as PaystackDash | undefined;
-        const secretConfigured = Boolean(
-          (current.settings.payments as { paystack_secret_configured?: boolean } | undefined)?.paystack_secret_configured,
+        const fee = dash?.platform_fee_percent ?? 5;
+        const marketplaceReady = Boolean(
+          (current.settings.payments as { marketplace_ready?: boolean } | undefined)?.marketplace_ready,
         );
+        const secretConfigured = Boolean(
+          (current.settings.payments as { paystack_secret_configured?: boolean } | undefined)
+            ?.paystack_secret_configured,
+        );
+
         return (
           <>
+            <div className="rounded-md bg-black/[0.03] px-3 py-3 text-[13px]">
+              <p className="font-medium">How payouts work</p>
+              <p className="mt-1 text-muted">
+                Shoppers choose <strong>Card</strong> or <strong>OPay / bank apps</strong>. Paystack settles to your
+                account below. The platform keeps about <strong>{fee}%</strong> as a fee.
+              </p>
+              <ul className="mt-2 space-y-1">
+                <StatusDot ok={Boolean(dash?.marketplace_ready)} label="Platform Paystack" />
+                <StatusDot ok={marketplaceReady} label="Your payout account linked" />
+              </ul>
+            </div>
+
             <fieldset className="space-y-2">
               <legend className="mb-1 block text-[15px] font-medium md:text-[13px]">Accepted methods</legend>
               {methods.map((id) => (
@@ -103,7 +137,12 @@ export default function Page() {
                     type="checkbox"
                     name="supported"
                     value={id}
-                    defaultChecked={pay.supported.includes(id) || (id === "cash" && pay.supported.length === 0)}
+                    defaultChecked={
+                      pay.supported.includes(id) ||
+                      (id === "card" && pay.supported.includes("paystack")) ||
+                      (id === "opay" && pay.supported.includes("paystack")) ||
+                      (id === "cash" && pay.supported.length === 0)
+                    }
                     className="mt-1"
                   />
                   <span>
@@ -113,87 +152,130 @@ export default function Page() {
                 </label>
               ))}
             </fieldset>
-            <Field label="Bank or wallet name">
-              <input name="bank_name" defaultValue={pay.bank_name} className={inputClass} placeholder="OPay, GTBank, Moniepoint…" />
-            </Field>
-            <Field label="Account name">
-              <input name="account_name" defaultValue={pay.account_name} className={inputClass} />
-            </Field>
-            <Field label="Account number">
-              <input name="account_number" defaultValue={pay.account_number} inputMode="numeric" className={inputClass} />
-            </Field>
-            <Field label="Transfer note for customers">
-              <textarea name="bank_note" defaultValue={pay.bank_note} className={areaClass} />
-            </Field>
 
             <div className="space-y-3 border-t border-black/10 pt-4">
               <div>
-                <h2 className="text-[15px] font-medium md:text-[13px]">Paystack API configuration</h2>
+                <h2 className="text-[15px] font-medium md:text-[13px]">Your payout account</h2>
                 <p className="mt-1 text-[12px] text-muted">
-                  Same fields as Paystack → Developers. Paste keys here or in platform env. Restricted keys (
-                  <code className="text-[11px]">rk_</code>) work for verify when they include Transactions Write.
+                  Bank or wallet where Card / OPay sales should settle. Save to link it for splits.
                 </p>
               </div>
-              {dash ? (
-                <ul className="space-y-1.5 rounded-md bg-black/[0.03] px-3 py-3">
-                  <StatusDot ok={Boolean(pay.paystack_public_key) || Boolean(dash.platform_public_configured)} label="Public key" />
-                  <StatusDot ok={secretConfigured || Boolean(dash.platform_secret_configured)} label="Secret / restricted key" />
-                  <StatusDot
-                    ok={Boolean(dash.webhook_secret_configured) || secretConfigured || Boolean(dash.platform_secret_configured)}
-                    label={
-                      dash.webhook_secret_configured
-                        ? "Webhook signing secret"
-                        : "Webhook auth (verify API — whsec_ optional)"
-                    }
-                  />
-                </ul>
-              ) : null}
-              <Field label="Public key">
-                <input
-                  name="paystack_public_key"
-                  defaultValue={pay.paystack_public_key}
+              <Field label="Bank">
+                <select
+                  name="settlement_bank_code"
+                  defaultValue={pay.settlement_bank_code}
                   className={inputClass}
-                  placeholder="pk_live_… or pk_test_…"
-                  autoComplete="off"
-                />
-              </Field>
-              <Field label={secretConfigured ? "Secret key (saved — leave blank to keep)" : "Secret key"}>
-                <input
-                  name="paystack_secret_key"
-                  type="password"
-                  className={inputClass}
-                  placeholder="sk_… or rk_… (restricted)"
-                  autoComplete="new-password"
-                />
-              </Field>
-              {dash?.webhook_url ? <CopyField label="Webhook URL" value={dash.webhook_url} /> : null}
-              {dash?.callback_url ? <CopyField label="Callback URL" value={dash.callback_url} /> : null}
-              <p className="text-[12px] text-muted">
-                In Paystack, set these under{" "}
-                <a
-                  href={dash?.developers_v2_url || "https://dashboard.paystack.com/v2/settings/developer"}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-accent underline-offset-2 hover:underline"
+                  onChange={(event) => {
+                    const code = event.target.value;
+                    const bank = banks.find((row) => row.code === code);
+                    const nameInput = event.currentTarget.form?.elements.namedItem("bank_name");
+                    if (bank && nameInput && nameInput instanceof HTMLInputElement) nameInput.value = bank.name;
+                  }}
                 >
-                  Developers → API configuration
-                </a>
-                . A webhook signing secret (<code className="text-[11px]">whsec_</code>) is optional — leave{" "}
-                <code className="text-[11px]">PAYSTACK_WEBHOOK_SECRET</code> empty if Paystack doesn’t show one; we
-                confirm payments with your secret/restricted key instead.
-              </p>
-              <Field label="Paystack payment link">
+                  <option value="">Select bank…</option>
+                  {banks.map((bank) => (
+                    <option key={bank.code} value={bank.code}>
+                      {bank.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <input type="hidden" name="bank_name" defaultValue={pay.bank_name} />
+              <Field label="Account number">
                 <input
-                  name="payment_link"
-                  defaultValue={pay.payment_link}
+                  name="account_number"
+                  defaultValue={pay.account_number}
+                  inputMode="numeric"
                   className={inputClass}
-                  placeholder="https://paystack.com/pay/…"
+                  placeholder="0123456789"
                 />
               </Field>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="test_mode" defaultChecked={pay.test_mode} /> Test mode
-              </label>
+              <Field label="Account name">
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input name="account_name" defaultValue={pay.account_name} className={inputClass} placeholder="As on the account" />
+                  <button
+                    type="button"
+                    className="p-btn p-btn-secondary shrink-0"
+                    disabled={resolving}
+                    onClick={() => {
+                      const form = document.querySelector("form");
+                      if (!form) return;
+                      const data = new FormData(form);
+                      const account_number = String(data.get("account_number") || "").trim();
+                      const bank_code = String(data.get("settlement_bank_code") || "").trim();
+                      if (!account_number || !bank_code) {
+                        setResolveMsg("Pick a bank and enter the account number first.");
+                        return;
+                      }
+                      setResolving(true);
+                      setResolveMsg("");
+                      void fetch("/api/shop/payments/resolve-account", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ account_number, bank_code }),
+                      })
+                        .then(async (res) => {
+                          const json = await res.json();
+                          if (!res.ok) throw new Error(json.error || "Could not verify");
+                          const nameInput = form.elements.namedItem("account_name");
+                          if (nameInput && nameInput instanceof HTMLInputElement) {
+                            nameInput.value = String(json.account_name || "");
+                          }
+                          setResolveMsg(`Verified: ${json.account_name}`);
+                        })
+                        .catch((err: Error) => setResolveMsg(err.message))
+                        .finally(() => setResolving(false));
+                    }}
+                  >
+                    {resolving ? "Checking…" : "Verify"}
+                  </button>
+                </div>
+              </Field>
+              {resolveMsg ? <p className="text-[12px] text-muted">{resolveMsg}</p> : null}
+              {marketplaceReady ? (
+                <p className="text-[12px] text-accent">Payout account linked. Card and OPay will settle here.</p>
+              ) : (
+                <p className="text-[12px] text-muted">Save after verifying to link this account for Card / OPay.</p>
+              )}
+              <Field label="Note for manual bank transfers">
+                <textarea name="bank_note" defaultValue={pay.bank_note} className={areaClass} />
+              </Field>
             </div>
+
+            <details className="border-t border-black/10 pt-4">
+              <summary className="cursor-pointer text-[13px] font-medium text-muted">Advanced / legacy Paystack keys</summary>
+              <div className="mt-3 space-y-3">
+                <p className="text-[12px] text-muted">
+                  Marketplace Card/OPay uses platform keys. Only fill shop keys if you need a private Paystack setup.
+                </p>
+                {dash?.webhook_url ? <CopyField label="Webhook URL" value={dash.webhook_url} /> : null}
+                {dash?.callback_url ? <CopyField label="Callback URL" value={dash.callback_url} /> : null}
+                <Field label="Public key (optional override)">
+                  <input
+                    name="paystack_public_key"
+                    defaultValue={pay.paystack_public_key}
+                    className={inputClass}
+                    placeholder="Leave blank to use platform key"
+                    autoComplete="off"
+                  />
+                </Field>
+                <Field label={secretConfigured ? "Secret key (saved — leave blank to keep)" : "Secret key (optional)"}>
+                  <input
+                    name="paystack_secret_key"
+                    type="password"
+                    className={inputClass}
+                    placeholder="sk_… or rk_…"
+                    autoComplete="new-password"
+                  />
+                </Field>
+                <Field label="Payment link (optional)">
+                  <input name="payment_link" defaultValue={pay.payment_link} className={inputClass} placeholder="https://paystack.com/pay/…" />
+                </Field>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" name="test_mode" defaultChecked={pay.test_mode} /> Test mode
+                </label>
+              </div>
+            </details>
           </>
         );
       }}

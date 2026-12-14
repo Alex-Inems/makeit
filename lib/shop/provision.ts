@@ -74,12 +74,14 @@ export async function provisionShop(input: {
     payments: {
       provider: "paystack",
       test_mode: true,
-      supported: ["transfer", "cash", "paystack", "link"],
+      supported: ["card", "opay", "transfer", "cash"],
       bank_name: "",
       account_name: "",
       account_number: "",
       bank_note:
         "Send from any bank, OPay, Palmpay, Moniepoint, or Kuda. Use your order number as the transfer reference.",
+      settlement_bank_code: "",
+      paystack_subaccount_code: "",
       paystack_public_key: "",
       paystack_secret_key: "",
       payment_link: "",

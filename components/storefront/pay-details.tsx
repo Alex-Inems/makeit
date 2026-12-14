@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { formatMoney } from "@/lib/shop/money";
-import { type PublicPay, normalizeMethod } from "@/lib/shop/payments";
+import { type PublicPay, isPaystackCheckoutMethod, normalizeMethod, type PaymentMethodId } from "@/lib/shop/payments";
 
 export function PayDetails({
   method,
@@ -65,32 +65,59 @@ export function PayDetails({
     );
   }
 
-  if (id === "paystack") {
+  if (id && isPaystackCheckoutMethod(id as PaymentMethodId)) {
+    const masked =
+      pay.account_number && pay.account_number.length > 4
+        ? `••••${pay.account_number.slice(-4)}`
+        : pay.account_number;
     return (
       <div className="sf-pay-box">
-        <p className="sf-pay-lead">Paystack — card, bank, USSD, or wallet.</p>
+        <p className="sf-pay-lead">
+          {id === "card" ? "Pay with card" : id === "opay" ? "Pay with OPay or bank apps" : "Pay securely online"}
+        </p>
+        {pay.marketplace && (pay.account_name || pay.bank_name || masked) ? (
+          <dl className="sf-pay-dl">
+            <div>
+              <dt>Paid to store</dt>
+              <dd>{pay.account_name || pay.bank_name || "This store"}</dd>
+            </div>
+            {pay.bank_name ? (
+              <div>
+                <dt>Bank</dt>
+                <dd>{pay.bank_name}</dd>
+              </div>
+            ) : null}
+            {masked ? (
+              <div>
+                <dt>Account</dt>
+                <dd>{masked}</dd>
+              </div>
+            ) : null}
+          </dl>
+        ) : null}
+        {pay.marketplace && pay.platform_fee_percent > 0 ? (
+          <p className="sf-meta">A small platform fee ({pay.platform_fee_percent}%) is included in processing.</p>
+        ) : null}
         {payHref ? (
           <a className="sf-cta" href={payHref}>
             Pay now
           </a>
-        ) : null}
+        ) : (
+          <p>You’ll confirm payment on the next screen.</p>
+        )}
       </div>
     );
   }
 
   if (id === "link") {
-    const href = payHref || pay.payment_link;
     return (
       <div className="sf-pay-box">
-        <p className="sf-pay-lead">Pay with the store’s Paystack payment link.</p>
-        {amount ? <p>Amount due: {formatMoney(amount)}.</p> : null}
-        {href ? (
-          <a className="sf-cta" href={href} rel="noopener noreferrer">
-            Pay now
+        <p className="sf-pay-lead">You’ll open the store’s payment link to finish paying.</p>
+        {payHref ? (
+          <a className="sf-cta" href={payHref}>
+            Open payment link
           </a>
-        ) : (
-          <p>The store will send a payment link after you place the order.</p>
-        )}
+        ) : null}
       </div>
     );
   }
@@ -98,8 +125,8 @@ export function PayDetails({
   if (id === "cash") {
     return (
       <div className="sf-pay-box">
-        <p className="sf-pay-lead">Pay on delivery.</p>
-        <p>Pay the rider or store when your order arrives.</p>
+        <p className="sf-pay-lead">Pay when your order arrives.</p>
+        {amount ? <p>Have {formatMoney(amount)} ready for the rider or pickup.</p> : null}
       </div>
     );
   }

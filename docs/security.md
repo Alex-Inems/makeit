@@ -18,13 +18,13 @@
 
 Merchants add a host in **Settings → Shop link**. The API saves it and registers it on Vercel (`lib/hosting/vercel-domains.ts`). DNS instructions use Vercel’s CNAME / A targets. SSL completes after DNS propagates — no manual Vercel dashboard step when `VERCEL_TOKEN` + `VERCEL_PROJECT_ID` are set.
 
-## Paystack
+## Paystack (marketplace)
 
-- Checkout Inline calls `/api/shop/checkout/paid`, which verifies with the shop secret or `PAYSTACK_SECRET_KEY` (`sk_` or restricted `rk_`).
-- Dashboard webhook: `POST /api/paystack/webhook` optionally verifies `Paystack-Signature` with `PAYSTACK_WEBHOOK_SECRET` (`whsec_`). If that secret isn’t set (common on some Paystack accounts), events are still accepted and each `charge.success` is confirmed via the verify API using `sk_` / `rk_`.
-- Callback URL: `/payment-success` → `/api/paystack/complete`.
-- Admin → Settings → Get paid shows copyable webhook/callback URLs and key status (same surface as Paystack Developers).
-- Settings APIs redact `paystack_secret_key` before JSON reaches the admin UI.
+- Platform keys (`NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY`, `PAYSTACK_SECRET_KEY`) charge customers; `PAYSTACK_PLATFORM_FEE_PERCENT` (default 5) is what the main account keeps.
+- Each shop links a bank account under **Get paid**; we create/update a Paystack **subaccount** so Card / OPay settlements go to that store.
+- Checkout offers **Card** and **OPay / bank apps**; Inline passes `subaccount` + channel filters.
+- `/api/shop/checkout/paid` and webhooks verify with the platform (or shop) secret.
+- Settings APIs redact `paystack_secret_key`; subaccount codes are stored on `shop_settings.payments`.
 
 ## Health
 

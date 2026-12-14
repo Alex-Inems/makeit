@@ -1,17 +1,20 @@
-export const PAYMENT_METHOD_IDS = ["transfer", "cash", "paystack", "link"] as const;
+import { platformFeePercent, platformPaystackPublicKey } from "@/lib/shop/platform-fee";
+
+export const PAYMENT_METHOD_IDS = ["card", "opay", "transfer", "cash", "paystack", "link"] as const;
 export type PaymentMethodId = (typeof PAYMENT_METHOD_IDS)[number];
 
 const ALIAS: Record<string, PaymentMethodId> = {
   transfer: "transfer",
   bank: "transfer",
-  opay: "transfer",
   palmpay: "transfer",
   moniepoint: "transfer",
   kuda: "transfer",
   cash: "cash",
   cod: "cash",
   pod: "cash",
-  card: "paystack",
+  card: "card",
+  opay: "opay",
+  wallet: "opay",
   paystack: "paystack",
   link: "link",
   "payment-link": "link",
@@ -29,6 +32,10 @@ export type ShopPayments = {
   account_name: string;
   account_number: string;
   bank_note: string;
+  /** Paystack bank code for settlement (e.g. 057 for Zenith). */
+  settlement_bank_code: string;
+  /** Paystack subaccount code ACCT_… — settlements go here; platform keeps the fee %. */
+  paystack_subaccount_code: string;
   paystack_public_key: string;
   /** Server-only. Never send to the browser — use redactPaymentsForClient. */
   paystack_secret_key: string;
@@ -42,6 +49,11 @@ export type PublicPay = {
   bank_note: string;
   paystack_public_key: string;
   payment_link: string;
+  /** Marketplace split ready — charge with platform key + subaccount. */
+  marketplace: boolean;
+  paystack_subaccount_code: string;
+  platform_fee_percent: number;
+  settlement_bank_code: string;
 };
 
 export const emptyPay: PublicPay = {
@@ -51,6 +63,10 @@ export const emptyPay: PublicPay = {
   bank_note: "",
   paystack_public_key: "",
   payment_link: "",
+  marketplace: false,
+  paystack_subaccount_code: "",
+  platform_fee_percent: 5,
+  settlement_bank_code: "",
 };
 
 export function normalizeMethod(value: string): PaymentMethodId | "" {
@@ -64,27 +80,43 @@ export function normalizeMethods(values: unknown): PaymentMethodId[] {
     const id = normalizeMethod(String(value));
     if (id && !out.includes(id)) out.push(id);
   }
-  return out.length ? out : ["transfer", "cash"];
+  return out.length ? out : ["card", "opay", "transfer", "cash"];
 }
 
 export function paymentLabel(value: string) {
   const id = normalizeMethod(value) || value.toLowerCase();
   if (id === "transfer") return "Bank transfer";
   if (id === "cash") return "Pay on delivery";
-  if (id === "paystack") return "Paystack";
+  if (id === "card") return "Card";
+  if (id === "opay") return "OPay / bank apps";
+  if (id === "paystack") return "Card or OPay";
   if (id === "link") return "Payment link";
   return value;
 }
 
 export function paymentHint(id: PaymentMethodId) {
-  if (id === "transfer") return "Any Nigerian bank, OPay, Palmpay, Moniepoint, or Kuda";
+  if (id === "transfer") return "Manual transfer to the store account below";
   if (id === "cash") return "Pay when the order arrives";
-  if (id === "paystack") return "Card, bank, USSD, and wallets through Paystack";
+  if (id === "card") return "Visa, Mastercard, Verve — paid to this store";
+  if (id === "opay") return "OPay, bank transfer, USSD — paid to this store";
+  if (id === "paystack") return "Card, OPay, bank, or USSD";
   return "Opens the Paystack payment link you paste below";
 }
 
+/** Channels passed to Paystack Inline for card vs OPay/bank. */
+export function paystackChannelsForMethod(method: PaymentMethodId): string[] | undefined {
+  if (method === "card") return ["card"];
+  if (method === "opay") return ["bank", "bank_transfer", "ussd", "mobile_money"];
+  if (method === "paystack") return ["card", "bank", "bank_transfer", "ussd", "mobile_money"];
+  return undefined;
+}
+
+export function isPaystackCheckoutMethod(method: PaymentMethodId) {
+  return method === "card" || method === "opay" || method === "paystack";
+}
+
 function envPaystackPublicKey() {
-  return process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY?.trim() || "";
+  return platformPaystackPublicKey();
 }
 
 function envPaystackSecretKey() {
@@ -101,6 +133,8 @@ export function parsePayments(raw: unknown): ShopPayments {
     account_name: String(data.account_name || "").trim(),
     account_number: String(data.account_number || "").trim(),
     bank_note: String(data.bank_note || "").trim() || DEFAULT_BANK_NOTE,
+    settlement_bank_code: String(data.settlement_bank_code || "").trim(),
+    paystack_subaccount_code: String(data.paystack_subaccount_code || "").trim(),
     paystack_public_key: String(data.paystack_public_key || "").trim() || envPaystackPublicKey(),
     paystack_secret_key: String(data.paystack_secret_key || "").trim() || envPaystackSecretKey(),
     payment_link: String(data.payment_link || data.link || "").trim(),
@@ -108,13 +142,19 @@ export function parsePayments(raw: unknown): ShopPayments {
 }
 
 export function publicPay(pay: ShopPayments): PublicPay {
+  const marketplace = Boolean(pay.paystack_subaccount_code && envPaystackPublicKey());
   return {
     bank_name: pay.bank_name,
     account_name: pay.account_name,
     account_number: pay.account_number,
     bank_note: pay.bank_note,
-    paystack_public_key: pay.paystack_public_key || envPaystackPublicKey(),
+    // Marketplace charges must use the platform public key so the split hits the main account.
+    paystack_public_key: marketplace ? envPaystackPublicKey() : pay.paystack_public_key || envPaystackPublicKey(),
     payment_link: pay.payment_link,
+    marketplace,
+    paystack_subaccount_code: marketplace ? pay.paystack_subaccount_code : "",
+    platform_fee_percent: platformFeePercent(),
+    settlement_bank_code: pay.settlement_bank_code,
   };
 }
 
@@ -127,17 +167,26 @@ export function redactPaymentsForClient(raw: unknown) {
   return {
     ...pay,
     paystack_secret_key: "",
-    // True if this shop saved a secret or the platform env secret is set.
     paystack_secret_configured: Boolean(shopSecret || envPaystackSecretKey()),
+    marketplace_ready: Boolean(pay.paystack_subaccount_code),
+    platform_fee_percent: platformFeePercent(),
   };
 }
 
 export function checkoutMethods(supported: PaymentMethodId[], pay: PublicPay) {
   const next = supported.filter((id) => {
-    if (id === "paystack") return Boolean(pay.paystack_public_key || pay.payment_link);
+    if (id === "card" || id === "opay" || id === "paystack") {
+      if (pay.marketplace) return Boolean(pay.paystack_public_key && pay.paystack_subaccount_code);
+      return Boolean(pay.paystack_public_key || pay.payment_link);
+    }
     if (id === "link") return Boolean(pay.payment_link);
     return true;
   });
+  // Prefer card + OPay when marketplace is live.
+  if (pay.marketplace) {
+    const preferred = next.filter((id) => id !== "paystack");
+    if (preferred.some((id) => id === "card" || id === "opay")) return preferred.length ? preferred : next;
+  }
   return next.length ? next : (["transfer", "cash"] as PaymentMethodId[]);
 }
 

@@ -3,7 +3,17 @@
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useId, useState } from "react";
 import { formatMoney } from "@/lib/shop/money";
-import { checkoutMethods, emptyPay, type PaymentMethodId, type PublicPay, normalizeMethod, paymentHint, paymentLabel } from "@/lib/shop/payments";
+import {
+  checkoutMethods,
+  emptyPay,
+  isPaystackCheckoutMethod,
+  paystackChannelsForMethod,
+  type PaymentMethodId,
+  type PublicPay,
+  normalizeMethod,
+  paymentHint,
+  paymentLabel,
+} from "@/lib/shop/payments";
 import { digitsOnly, validPhone } from "@/lib/storefront/model";
 import { storeFetch, storeHref } from "@/lib/storefront/client";
 import { PayDetails } from "@/components/storefront/pay-details";
@@ -15,6 +25,9 @@ type PaystackPop = {
     amount: number;
     currency?: string;
     ref: string;
+    channels?: string[];
+    subaccount?: string;
+    bearer?: string;
     metadata?: Record<string, string>;
     callback: (response: { reference: string }) => void;
     onClose: () => void;
@@ -61,7 +74,7 @@ function CheckoutBody() {
     address: useId(),
   };
   const [cart, setCart] = useState<{ total: number; subtotal: number; shipping?: number; lines: unknown[]; digitalOnly?: boolean } | null>(null);
-  const [methods, setMethods] = useState<PaymentMethodId[]>(["transfer", "cash"]);
+  const [methods, setMethods] = useState<PaymentMethodId[]>(["card", "opay", "transfer", "cash"]);
   const [pay, setPay] = useState<PublicPay>(emptyPay);
   const [domain, setDomain] = useState("store.local");
   const [saving, setSaving] = useState(false);
@@ -105,7 +118,11 @@ function CheckoutBody() {
             let unique = checkoutMethods([...new Set(next)] as PaymentMethodId[], details);
             // Digital goods unlock only after payment — hide pay-on-delivery.
             if (cartJson?.digitalOnly) unique = unique.filter((id) => id !== "cash");
-            if (!unique.length) unique = ["transfer", "paystack"].filter((id) => checkoutMethods([id as PaymentMethodId], details).length) as PaymentMethodId[];
+            if (!unique.length) {
+              unique = (["card", "opay", "transfer"] as PaymentMethodId[]).filter(
+                (id) => checkoutMethods([id], details).length,
+              );
+            }
             if (!unique.length) unique = ["transfer"];
             setMethods(unique);
             setForm((current) =>
@@ -137,9 +154,15 @@ function CheckoutBody() {
     const result = validate();
     if (result.full_name || result.phone || result.address) return;
     const method = normalizeMethod(form.payment_method) || "transfer";
-    if (method === "paystack" && !pay.paystack_public_key && !pay.payment_link) {
-      setSubmitError("This store has not finished setting up Paystack.");
-      return;
+    if (isPaystackCheckoutMethod(method)) {
+      if (!pay.paystack_public_key && !pay.payment_link) {
+        setSubmitError("Online payments are not set up for this store yet.");
+        return;
+      }
+      if (pay.marketplace && !pay.paystack_subaccount_code) {
+        setSubmitError("This store has not finished linking a payout account.");
+        return;
+      }
     }
     if (method === "link" && !pay.payment_link) {
       setSubmitError("This store has not added a payment link yet.");
@@ -168,10 +191,11 @@ function CheckoutBody() {
     }
     const confirmation = storeHref(`/checkout/confirmation?order=${json.order.id}`, pathname);
 
-    if (method === "paystack" && pay.paystack_public_key) {
+    if (isPaystackCheckoutMethod(method) && pay.paystack_public_key) {
       try {
         const pop = await loadPaystack();
         const email = `${digitsOnly(form.phone)}@orders.${domain}`.toLowerCase();
+        const channels = paystackChannelsForMethod(method);
         pop
           .setup({
             key: pay.paystack_public_key,
@@ -179,7 +203,15 @@ function CheckoutBody() {
             amount: Number(json.order.total_price || cart?.total || 0),
             currency: "NGN",
             ref: `makeit-${json.order.id}`.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 100),
-            metadata: { order_id: String(json.order.id), order_name: String(json.order.name || "") },
+            ...(channels ? { channels } : {}),
+            ...(pay.marketplace && pay.paystack_subaccount_code
+              ? { subaccount: pay.paystack_subaccount_code, bearer: "account" }
+              : {}),
+            metadata: {
+              order_id: String(json.order.id),
+              order_name: String(json.order.name || ""),
+              payment_method: method,
+            },
             callback: (response) => {
               void storeFetch(
                 "/api/shop/checkout/paid",
@@ -198,7 +230,7 @@ function CheckoutBody() {
         return;
       } catch {
         setSaving(false);
-        setSubmitError("Could not open Paystack. You can pay from the order page.");
+        setSubmitError("Could not open payment. You can pay from the order page.");
         router.push(confirmation);
         return;
       }
@@ -215,7 +247,13 @@ function CheckoutBody() {
 
   const method = normalizeMethod(form.payment_method) || "transfer";
   const submitLabel =
-    method === "paystack" || method === "link" ? (saving ? "Opening payment…" : "Place order and pay") : saving ? "Placing order…" : "Place Order";
+    isPaystackCheckoutMethod(method) || method === "link"
+      ? saving
+        ? "Opening payment…"
+        : "Place order and pay"
+      : saving
+        ? "Placing order…"
+        : "Place Order";
 
   return (
     <main className="sf-page">

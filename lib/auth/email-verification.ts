@@ -29,8 +29,25 @@ export async function getAccountVerification(accountId: string) {
 export async function requireEmailVerifiedForSelling() {
   const account = await getAccount();
   if (!account) return { ok: false as const, status: 401, error: "Sign in required" };
+  // No Supabase Auth → nothing to verify; let merchants publish.
+  if (!supabaseAuthConfigured()) {
+    return {
+      ok: true as const,
+      account,
+      state: { verified: true, email: account.email, email_verified_at: null as string | null },
+    };
+  }
   const state = await getAccountVerification(account.id);
   if (state.verified) return { ok: true as const, account, state };
+  // Signed up before Auth was wired (no auth_user_id) — unblock and mark verified.
+  if (!state.auth_user_id) {
+    await markAccountEmailVerified(account.id);
+    return {
+      ok: true as const,
+      account,
+      state: { ...state, verified: true, email_verified_at: new Date().toISOString() },
+    };
+  }
   return {
     ok: false as const,
     status: 403,

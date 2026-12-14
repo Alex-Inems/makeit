@@ -34,7 +34,19 @@ export default function NewProductPage() {
     const json = await res.json();
     if (!res.ok) {
       setSaving(false);
+      if (json.email_verification_required) {
+        setError("Verify your email first — then your products will show in the shop.");
+        window.setTimeout(() => router.push("/admin/verify-email?from=/admin/products/new"), 1200);
+        return;
+      }
       setError(json.error || "Could not save");
+      return;
+    }
+    // Draft means it was saved but not published (e.g. missing photo path).
+    if (json.product?.status && json.product.status !== "active") {
+      setSaving(false);
+      setError("Saved as hidden. Open the product and set “Show in shop” to Yes after verifying email.");
+      router.push(`/admin/products/${json.product.id}`);
       return;
     }
     router.push("/admin/products?added=1");

@@ -72,10 +72,10 @@ export async function POST(request: Request) {
       }
     }
     const account = await createAccount({ email, password_hash: await hashPassword(password), first_name: firstName });
-    // Stay signed in; email_verified_at stays null until they confirm — required to sell.
+    // With Supabase Auth: verify before selling. Without it: treat as verified so products can go live.
     const linkPatch: Record<string, unknown> = { phone };
     if (authUserId) linkPatch.auth_user_id = authUserId;
-    linkPatch.email_verified_at = null;
+    linkPatch.email_verified_at = supabaseAuthConfigured() ? null : new Date().toISOString();
     const { error: linkError } = await supabaseAdmin().from("accounts").update(linkPatch).eq("id", account.id);
     if (linkError && /email_verified_at|schema cache|does not exist/i.test(linkError.message)) {
       await supabaseAdmin()
