@@ -87,7 +87,13 @@ export function proxy(request: NextRequest) {
 
   const gated = pathname.startsWith("/admin") || pathname.startsWith("/stores");
   if (!gated) return nextWithPreview(request);
-  if (pathname.startsWith("/admin/login") || pathname.startsWith("/admin/signup")) return nextWithPreview(request);
+  if (
+    pathname.startsWith("/admin/login") ||
+    pathname.startsWith("/admin/signup") ||
+    pathname.startsWith("/admin/verify-email")
+  ) {
+    return nextWithPreview(request);
+  }
 
   const cookie = request.cookies.get(ACCOUNT_COOKIE)?.value;
   if (!cookie) {

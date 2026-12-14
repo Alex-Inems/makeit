@@ -1,3 +1,4 @@
+import { requireEmailVerifiedForSelling } from "@/lib/auth/email-verification";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
 import { attachProductImages, createProduct, publishProduct } from "@/lib/shop/catalog";
 import { getShop, isMissingRelation } from "@/lib/shop/shop";
@@ -73,6 +74,13 @@ export async function POST(request: Request) {
     if (files.length) await attachProductImages(product.id, files);
     let status = product.status as string;
     if (wanted !== "draft" && wanted !== "archived") {
+      const gate = await requireEmailVerifiedForSelling();
+      if (!gate.ok) {
+        return Response.json(
+          { error: gate.error, email_verification_required: true, product: { ...product, status: "draft" } },
+          { status: gate.status },
+        );
+      }
       await publishProduct(product.id);
       status = "active";
     }

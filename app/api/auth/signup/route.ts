@@ -55,7 +55,13 @@ export async function POST(request: Request) {
     let authUserId: string | null = null;
     if (supabaseAuthConfigured()) {
       try {
-        const user = await createSupabaseAuthUser({ email, password, phone, fullName: firstName || name });
+        const user = await createSupabaseAuthUser({
+          email,
+          password,
+          phone,
+          fullName: firstName || name,
+          emailConfirm: false,
+        });
         authUserId = user?.id || null;
       } catch (error) {
         const message = error instanceof Error ? error.message : "Could not create auth user";
@@ -66,8 +72,24 @@ export async function POST(request: Request) {
       }
     }
     const account = await createAccount({ email, password_hash: await hashPassword(password), first_name: firstName });
-    if (authUserId) {
-      await supabaseAdmin().from("accounts").update({ auth_user_id: authUserId, phone }).eq("id", account.id);
+    // Stay signed in; email_verified_at stays null until they confirm — required to sell.
+    const linkPatch: Record<string, unknown> = { phone };
+    if (authUserId) linkPatch.auth_user_id = authUserId;
+    linkPatch.email_verified_at = null;
+    const { error: linkError } = await supabaseAdmin().from("accounts").update(linkPatch).eq("id", account.id);
+    if (linkError && /email_verified_at|schema cache|does not exist/i.test(linkError.message)) {
+      await supabaseAdmin()
+        .from("accounts")
+        .update({ auth_user_id: authUserId, phone })
+        .eq("id", account.id);
+    }
+    if (supabaseAuthConfigured()) {
+      try {
+        const { sendMerchantVerificationEmail } = await import("@/lib/auth/email-verification");
+        await sendMerchantVerificationEmail(email);
+      } catch (error) {
+        console.error("[signup] verification email", error);
+      }
     }
     const shop = await provisionShop({
       name,

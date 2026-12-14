@@ -160,13 +160,20 @@ export async function linkLegacyMerchantToAuth(email: string, password: string, 
   return findAccountById(account.id);
 }
 
-export async function createSupabaseAuthUser(input: { email: string; password: string; phone?: string; fullName?: string }) {
+export async function createSupabaseAuthUser(input: {
+  email: string;
+  password: string;
+  phone?: string;
+  fullName?: string;
+  /** New merchants verify email before selling; keep false. */
+  emailConfirm?: boolean;
+}) {
   const admin = supabaseAdmin();
   const { data, error } = await admin.auth.admin.createUser({
     email: input.email,
     password: input.password,
     phone: input.phone ? toE164Phone(input.phone) : undefined,
-    email_confirm: true,
+    email_confirm: input.emailConfirm === true,
     phone_confirm: Boolean(input.phone),
     user_metadata: { full_name: input.fullName || "", role: "merchant" },
   });

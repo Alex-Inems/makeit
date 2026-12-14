@@ -1,3 +1,4 @@
+import { requireEmailVerifiedForSelling } from "@/lib/auth/email-verification";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
 import { assertProductCanGoLive, defaultLocationId, productWithVariants } from "@/lib/shop/catalog";
@@ -34,6 +35,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       patch.tags = Array.isArray(body.tags) ? body.tags : String(body.tags).split(",").map((t: string) => t.trim()).filter(Boolean);
     }
     if (body.status === "active") {
+      const gate = await requireEmailVerifiedForSelling();
+      if (!gate.ok) {
+        return Response.json({ error: gate.error, email_verification_required: true }, { status: gate.status });
+      }
       await assertProductCanGoLive(id);
       patch.published_at = new Date().toISOString();
     }

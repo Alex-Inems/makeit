@@ -28,6 +28,7 @@ type Bootstrap = {
     fulfillment_status: string;
   }>;
   error?: string;
+  emailVerification?: { verified: boolean; email: string };
 };
 
 type VisitStats = {
@@ -77,6 +78,17 @@ export default function AdminHome() {
       </div>
 
       {data?.error ? <Card className="mb-4 p-4 text-[13px] text-danger">{data.error}</Card> : null}
+      {data?.emailVerification && !data.emailVerification.verified ? (
+        <Card className="mb-4 p-4">
+          <p className="text-[15px] font-semibold">Verify your email to start selling</p>
+          <p className="mt-1 text-[13px] text-muted">
+            Confirm {data.emailVerification.email || "your email"} so you can publish products. You stay signed in.
+          </p>
+          <div className="mt-3">
+            <Button href="/admin/verify-email?from=/admin">Verify email</Button>
+          </div>
+        </Card>
+      ) : null}
 
       <div className="dash-metrics">
         <Card className="dash-metric">
