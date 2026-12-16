@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { after, NextResponse } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { isValidEmail, normalizeEmail } from "@/lib/auth/email";
 import { hashPassword } from "@/lib/auth/password";
 import { ACCOUNT_COOKIE, ACCOUNT_HINT_COOKIE, SHOP_COOKIE } from "@/lib/auth/constants";
@@ -14,12 +14,13 @@ import { handleize } from "@/lib/shop/handle";
 import { incomingHost, shopSlug, storeHostname } from "@/lib/shop/url";
 import { digitsOnly } from "@/lib/storefront/model";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { createRouteSupabase } from "@/lib/supabase/route";
 
 export const maxDuration = 30;
 
 void import("@/lib/supabase/rest").then((m) => m.warmRest());
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   const started = Date.now();
   const body = (await request.json()) as {
     email?: string;
@@ -50,7 +51,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Store name is required" }, { status: 400 });
   }
   const phone = digitsOnly(body.phone || "");
-  // Expect international digits (country code + national), 10–15 total.
   if (phone.length < 10 || phone.length > 15 || phone.startsWith("0")) {
     return NextResponse.json({ error: "Enter a valid WhatsApp number with country code" }, { status: 400 });
   }
@@ -68,6 +68,43 @@ export async function POST(request: Request) {
   const pendingHash = `pending:${accountId}`;
   const host = incomingHost(request.headers);
   const domain = storeHostname(handleize(name), undefined, host);
+  const useSupabase = supabaseAuthConfigured();
+
+  // Cookie jar response — Supabase SSR writes session cookies here during sign-in.
+  const authJar = NextResponse.json({ ok: true });
+  let authUserId: string | null = null;
+
+  if (useSupabase) {
+    try {
+      // Email/password in Supabase Auth. Confirm so sign-in works now; selling still uses accounts.email_verified_at.
+      const user = await createSupabaseAuthUser({
+        email,
+        password,
+        fullName: firstName || name,
+        emailConfirm: true,
+      });
+      if (!user?.id) {
+        return NextResponse.json({ error: "Could not create login. Try again." }, { status: 400 });
+      }
+      authUserId = user.id;
+
+      const supabase = createRouteSupabase(request, authJar);
+      const signedIn = await supabase.auth.signInWithPassword({ email, password });
+      if (signedIn.error || !signedIn.data.user) {
+        return NextResponse.json(
+          { error: signedIn.error?.message || "Could not start your session. Try logging in." },
+          { status: 400 },
+        );
+      }
+      authUserId = signedIn.data.user.id;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not create login";
+      if (/already|registered|exists/i.test(message)) {
+        return NextResponse.json({ error: "That email is already registered. Log in instead." }, { status: 409 });
+      }
+      return NextResponse.json({ error: message }, { status: 400 });
+    }
+  }
 
   notePendingSignup({
     accountId,
@@ -79,7 +116,6 @@ export async function POST(request: Request) {
 
   let shop;
   try {
-    // Must finish account + shop rows before cookies — in-memory pending does not work across Vercel isolates.
     shop = await provisionShopFast({
       accountId,
       shopId,
@@ -87,7 +123,7 @@ export async function POST(request: Request) {
       email,
       firstName,
       phone,
-      emailVerifiedAt: supabaseAuthConfigured() ? null : new Date().toISOString(),
+      emailVerifiedAt: useSupabase ? null : new Date().toISOString(),
       name,
       city: body.city,
       currency: body.currency,
@@ -105,6 +141,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: message }, { status: 400 });
   }
 
+  if (authUserId) {
+    await supabaseAdmin().from("accounts").update({ auth_user_id: authUserId }).eq("id", accountId);
+  }
+
   after(() => {
     void (async () => {
       try {
@@ -115,24 +155,10 @@ export async function POST(request: Request) {
           console.error("[signup] password hash", error);
         }
         if (shop._critical) await finishShopCritical(shop._critical);
-        if (supabaseAuthConfigured()) {
-          try {
-            const user = await createSupabaseAuthUser({
-              email,
-              password,
-              phone,
-              fullName: firstName || name,
-              emailConfirm: false,
-            });
-            if (user?.id) {
-              await supabaseAdmin().from("accounts").update({ auth_user_id: user.id }).eq("id", accountId);
-            }
-            await import("@/lib/auth/email-verification")
-              .then(({ sendMerchantVerificationEmail }) => sendMerchantVerificationEmail(email))
-              .catch((error) => console.error("[signup] verification email", error));
-          } catch (error) {
-            console.error("[signup] deferred auth user", error);
-          }
+        if (useSupabase) {
+          await import("@/lib/auth/email-verification")
+            .then(({ sendMerchantVerificationEmail }) => sendMerchantVerificationEmail(email))
+            .catch((error) => console.error("[signup] verification email", error));
         }
         await finishShopExtras(shop._extras);
       } catch (error) {
@@ -151,9 +177,16 @@ export async function POST(request: Request) {
       account: { id: accountId, email, first_name: firstName },
       shop: { id: shop.id, name: shop.name, handle: shopSlug(shop), domain: shop.shop_domain },
       timing_ms: ms,
+      auth: useSupabase ? "supabase" : "cookie",
     },
     { status: 201 },
   );
+
+  // Mirror Supabase session cookies onto the final response.
+  for (const cookie of authJar.cookies.getAll()) {
+    response.cookies.set(cookie);
+  }
+
   response.cookies.set(ACCOUNT_COOKIE, signAccountId(accountId), accountCookie(host));
   response.cookies.set(ACCOUNT_HINT_COOKIE, signAccountHint(account), accountHintCookie(host));
   response.cookies.set(SHOP_COOKIE, shop.id, shopCookie(host));

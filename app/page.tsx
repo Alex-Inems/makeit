@@ -12,7 +12,9 @@ export default function Page() {
 }
 
 async function Gate() {
-  const cookie = (await cookies()).get(ACCOUNT_COOKIE)?.value;
-  redirect(cookie ? "/admin" : "/admin/login");
+  const jar = await cookies();
+  const makeit = jar.get(ACCOUNT_COOKIE)?.value;
+  const supabaseSession = jar.getAll().some((cookie) => cookie.name.includes("-auth-token") && Boolean(cookie.value));
+  redirect(makeit || supabaseSession ? "/admin" : "/admin/login");
   return null;
 }

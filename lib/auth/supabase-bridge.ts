@@ -173,12 +173,11 @@ export async function createSupabaseAuthUser(input: {
   emailConfirm?: boolean;
 }) {
   const admin = supabaseAdmin();
+  // Skip phone on Auth user — WhatsApp lives on the shop. Phone on Auth often collides ("already registered").
   const { data, error } = await admin.auth.admin.createUser({
     email: input.email,
     password: input.password,
-    phone: input.phone ? toE164Phone(input.phone) : undefined,
     email_confirm: input.emailConfirm === true,
-    phone_confirm: Boolean(input.phone),
     user_metadata: { full_name: input.fullName || "", role: "merchant" },
   });
   if (error) {

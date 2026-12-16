@@ -124,8 +124,11 @@ export async function proxy(request: NextRequest) {
     return nextWithPreview(request);
   }
 
-  const cookie = request.cookies.get(ACCOUNT_COOKIE)?.value;
-  if (!cookie) {
+  const makeit = request.cookies.get(ACCOUNT_COOKIE)?.value;
+  const supabaseSession = request.cookies
+    .getAll()
+    .some((cookie) => cookie.name.includes("-auth-token") && Boolean(cookie.value));
+  if (!makeit && !supabaseSession) {
     const login = new URL("/admin/login", request.url);
     login.searchParams.set("from", pathname);
     return NextResponse.redirect(login);

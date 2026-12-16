@@ -245,19 +245,19 @@ export function SignupWizard() {
       const json = provisionResultRef.current || (await startProvision());
       setWebsite(storefrontPath(json.shop?.handle || handle));
 
-      // Wait until the session cookie is actually accepted by the API (avoids Unauthorized on product save).
+      // Confirm Supabase (or cookie) session is readable before the product step.
       let authed = false;
-      for (let attempt = 0; attempt < 8; attempt++) {
+      for (let attempt = 0; attempt < 6; attempt++) {
         const probe = await fetch("/api/shop/onboarding", { credentials: "same-origin", cache: "no-store" });
         if (probe.ok) {
           authed = true;
           break;
         }
-        await new Promise((resolve) => setTimeout(resolve, 150 + attempt * 100));
+        await new Promise((resolve) => setTimeout(resolve, 120 + attempt * 80));
       }
       if (!authed) {
         setBusy(false);
-        setError("Signed up, but the session didn’t stick. Log in with your email and password.");
+        setError("Signed up, but you’re not signed in yet. Log in with your email and password.");
         return;
       }
 
