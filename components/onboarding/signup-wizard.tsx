@@ -221,27 +221,22 @@ export function SignupWizard() {
           </label>
           {shop.name.trim() ? <p className="onboard-url">Your link: {storefrontHost(handle)}</p> : null}
           <p className="onboard-label">What kind of shop?</p>
-          <div className="onboard-chips">
+          <div className="onboard-mode" role="group" aria-label="Shop type">
             <button
               type="button"
-              className={`onboard-chip${shop.sell_mode === "store" ? " is-on" : ""}`}
+              className={`onboard-mode-btn${shop.sell_mode === "store" ? " is-on" : ""}`}
               onClick={() => setShop((current) => ({ ...current, sell_mode: "store" }))}
             >
               Physical store
             </button>
             <button
               type="button"
-              className={`onboard-chip${shop.sell_mode === "digital" ? " is-on" : ""}`}
+              className={`onboard-mode-btn${shop.sell_mode === "digital" ? " is-on" : ""}`}
               onClick={() => setShop((current) => ({ ...current, sell_mode: "digital", industry: "Other" }))}
             >
               Digital products
             </button>
           </div>
-          <p className="onboard-note">
-            {shop.sell_mode === "digital"
-              ? "PDFs, ZIPs, and files — buyers download after they pay."
-              : "Things you pack and ship, or hand over in person."}
-          </p>
           {shop.sell_mode === "store" ? (
             <>
               <p className="onboard-label">What do you sell?</p>

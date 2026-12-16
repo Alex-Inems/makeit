@@ -1,7 +1,7 @@
 "use client";
 
 import { SHOP_COLORS } from "@/lib/onboarding/palette";
-import { onPrimaryColor, themeVars } from "@/lib/storefront/theme";
+import { themeVars } from "@/lib/storefront/theme";
 
 export function ColorStep({
   color,
@@ -45,11 +45,11 @@ export function ColorStep({
               role="option"
               aria-selected={selected}
               className={`onboard-swatch${selected ? " is-on" : ""}`}
-              style={{ background: item.hex, color: onPrimaryColor(item.hex) }}
+              style={{ background: item.hex }}
               onClick={() => onChange(item.hex)}
+              title={item.name}
             >
               <span className="onboard-sr">{item.name}</span>
-              {selected ? "✓" : ""}
             </button>
           );
         })}

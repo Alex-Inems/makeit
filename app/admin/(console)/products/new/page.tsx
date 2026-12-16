@@ -91,20 +91,20 @@ export default function NewProductPage() {
       <Card className="space-y-3 p-3 md:space-y-4 md:p-4">
         <div>
           <p className="mb-1.5 text-[13px] font-medium">Product type</p>
-          <div className="flex flex-wrap gap-2">
+          <div className="onboard-mode" role="group" aria-label="Product type">
             <button
               type="button"
-              className={`rounded-lg px-3 py-2 text-[13px] ${kind === "store" ? "bg-[#e3e3e3] font-medium" : "text-muted"}`}
+              className={`onboard-mode-btn${kind === "store" ? " is-on" : ""}`}
               onClick={() => setKind("store")}
             >
-              Physical store
+              Physical
             </button>
             <button
               type="button"
-              className={`rounded-lg px-3 py-2 text-[13px] ${kind === "digital" ? "bg-[#e3e3e3] font-medium" : "text-muted"}`}
+              className={`onboard-mode-btn${kind === "digital" ? " is-on" : ""}`}
               onClick={() => setKind("digital")}
             >
-              Digital download
+              Digital
             </button>
           </div>
         </div>
