@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { markLookSet, saveShopLook } from "@/components/admin/save-look";
 import { DoneStep } from "@/components/onboarding/done-step";
 import { LookStep } from "@/components/onboarding/look-step";
@@ -8,7 +9,8 @@ import { OnboardBack, OnboardNext, OnboardShell } from "@/components/onboarding/
 import { ProductStep } from "@/components/onboarding/product-step";
 import { readJson } from "@/lib/http/json";
 import { SELL_KINDS } from "@/lib/onboarding/palette";
-import { validPhone } from "@/lib/storefront/model";
+import { digitsOnly } from "@/lib/storefront/model";
+import type { SellMode } from "@/lib/shop/onboarding";
 import { storefrontHost, storefrontPath } from "@/lib/shop/url";
 
 function handlePreview(value: string) {
@@ -16,15 +18,35 @@ function handlePreview(value: string) {
 }
 
 export function StoreWizard() {
+  const params = useSearchParams();
   const [step, setStep] = useState(1);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sellMode, setSellMode] = useState<SellMode | null>(null);
+  const [blocked, setBlocked] = useState("");
   const [shop, setShop] = useState({ name: "", phone: "", industry: "Other", consent: false });
   const [color, setColor] = useState("#E87B45");
   const [look, setLook] = useState({ tagline: "", logo: null as File | null, hero: null as File | null, logoPreview: "", heroPreview: "" });
   const [website, setWebsite] = useState("/store");
   const [done, setDone] = useState(false);
   const handle = useMemo(() => handlePreview(shop.name), [shop.name]);
+  const digital = sellMode === "digital";
+
+  useEffect(() => {
+    const wanted = params.get("mode") === "digital" ? "digital" : params.get("mode") === "store" ? "store" : null;
+    void fetch("/api/shop/shops")
+      .then((res) => res.json())
+      .then((json) => {
+        const open = json.slots?.open as SellMode | null;
+        if (!open) {
+          setBlocked("You already have a physical store and a digital store on this account.");
+          return;
+        }
+        const wantedFree = wanted && !json.slots?.[wanted];
+        setSellMode(wantedFree ? wanted : open);
+      })
+      .catch(() => setSellMode(wanted || "store"));
+  }, [params]);
 
   function nextFromShop() {
     setError("");
@@ -32,8 +54,13 @@ export function StoreWizard() {
       setError("Give your shop a name.");
       return;
     }
-    if (!validPhone(shop.phone)) {
-      setError("Type a WhatsApp number, like 0803 000 0000.");
+    const digits = digitsOnly(shop.phone);
+    if (digits.length < 10 || digits.length > 15) {
+      setError("Type a WhatsApp number with country code digits.");
+      return;
+    }
+    if (!digital && !shop.industry.trim()) {
+      setError("Pick what you sell.");
       return;
     }
     if (!shop.consent) {
@@ -44,6 +71,7 @@ export function StoreWizard() {
   }
 
   async function createStore() {
+    if (!sellMode) return;
     setBusy(true);
     setError("");
     const res = await fetch("/api/shop/shops", {
@@ -52,7 +80,8 @@ export function StoreWizard() {
       body: JSON.stringify({
         name: shop.name.trim(),
         phone: shop.phone.trim(),
-        industry: shop.industry,
+        industry: digital ? "Other" : shop.industry,
+        sell_mode: sellMode,
         currency: "NGN",
         country_code: "NG",
         policies_consent: true,
@@ -98,6 +127,34 @@ export function StoreWizard() {
     void createStore();
   }
 
+  if (blocked) {
+    return (
+      <OnboardShell
+        step={1}
+        total={1}
+        title="You’re all set"
+        hint={blocked}
+        actions={
+          <a className="onboard-next" href="/stores">
+            Back to stores
+          </a>
+        }
+      >
+        <p className="onboard-note">Each login can run one physical shop and one digital shop.</p>
+      </OnboardShell>
+    );
+  }
+
+  if (!sellMode) {
+    return (
+      <main className="onboard">
+        <div className="onboard-card">
+          <p className="onboard-hint">Loading…</p>
+        </div>
+      </main>
+    );
+  }
+
   if (done) return <DoneStep storeName={shop.name} website={website} />;
 
   if (step === 1) {
@@ -105,38 +162,45 @@ export function StoreWizard() {
       <OnboardShell
         step={1}
         total={3}
-        title="What’s this shop called?"
-        hint="Each shop is its own business. Keep the name short."
+        title={digital ? "Name your digital shop" : "What’s this shop called?"}
+        hint={digital ? "This shop sells downloads only." : "This shop is for physical products."}
         error={error}
         onSubmit={nextFromShop}
         actions={<OnboardNext>Continue</OnboardNext>}
       >
         <div className="onboard-fields">
+          <p className="onboard-note m-0 rounded-xl bg-[#f4f4f4] px-3 py-2">
+            Creating a <strong>{digital ? "digital" : "physical"}</strong> store on this account.
+          </p>
           <label className="onboard-label">
             Shop name
             <input
               className="onboard-input"
               value={shop.name}
               onChange={(event) => setShop((current) => ({ ...current, name: event.target.value }))}
-              placeholder="Ada’s Kitchen"
+              placeholder={digital ? "Ada’s Downloads" : "Ada’s Kitchen"}
               autoFocus
             />
           </label>
           {shop.name.trim() ? <p className="onboard-url">Your link: {storefrontHost(handle)}</p> : null}
-          <p className="onboard-label">What do you sell?</p>
-          <div className="onboard-chips">
-            {SELL_KINDS.map((kind) => (
-              <button
-                key={kind.id}
-                type="button"
-                className={`onboard-chip${shop.industry === kind.id ? " is-on" : ""}`}
-                onClick={() => setShop((current) => ({ ...current, industry: kind.id }))}
-              >
-                <span aria-hidden="true">{kind.emoji} </span>
-                {kind.label}
-              </button>
-            ))}
-          </div>
+          {!digital ? (
+            <>
+              <p className="onboard-label">What do you sell?</p>
+              <div className="onboard-chips">
+                {SELL_KINDS.map((kind) => (
+                  <button
+                    key={kind.id}
+                    type="button"
+                    className={`onboard-chip${shop.industry === kind.id ? " is-on" : ""}`}
+                    onClick={() => setShop((current) => ({ ...current, industry: kind.id }))}
+                  >
+                    <span aria-hidden="true">{kind.emoji} </span>
+                    {kind.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : null}
           <label className="onboard-label">
             WhatsApp number
             <input
@@ -194,8 +258,15 @@ export function StoreWizard() {
   }
 
   return (
-    <OnboardShell step={3} total={3} title="Add one thing to sell" hint="A name, a price, and a photo. Every item in the shop needs a picture." actions={null}>
+    <OnboardShell
+      step={3}
+      total={3}
+      title={digital ? "Add your first download" : "Add one thing to sell"}
+      hint={digital ? "Cover, name, price, and the file." : "A name, a price, and a photo."}
+      actions={null}
+    >
       <ProductStep
+        mode={sellMode}
         busy={busy}
         error={error}
         onBusy={setBusy}
