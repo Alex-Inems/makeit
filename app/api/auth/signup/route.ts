@@ -4,7 +4,7 @@ import { isValidEmail, normalizeEmail } from "@/lib/auth/email";
 import { hashPassword } from "@/lib/auth/password";
 import { ACCOUNT_COOKIE, ACCOUNT_HINT_COOKIE, SHOP_COOKIE } from "@/lib/auth/constants";
 import { clearPendingSignup, notePendingSignup } from "@/lib/auth/pending-signup";
-import { accountCookie, accountHintCookie, shopCookie, signAccountHint, signAccountId } from "@/lib/auth/session";
+import { sessionClearVariants, shopCookie } from "@/lib/auth/session";
 import { findAccountByEmail } from "@/lib/auth/store";
 import { createSupabaseAuthUser } from "@/lib/auth/supabase-bridge";
 import { supabaseAuthConfigured } from "@/lib/env";
@@ -22,6 +22,13 @@ void import("@/lib/supabase/rest").then((m) => m.warmRest());
 
 export async function POST(request: NextRequest) {
   const started = Date.now();
+  if (!supabaseAuthConfigured()) {
+    return NextResponse.json(
+      { error: "Supabase Auth is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY." },
+      { status: 503 },
+    );
+  }
+
   const body = (await request.json()) as {
     email?: string;
     password?: string;
@@ -68,42 +75,36 @@ export async function POST(request: NextRequest) {
   const pendingHash = `pending:${accountId}`;
   const host = incomingHost(request.headers);
   const domain = storeHostname(handleize(name), undefined, host);
-  const useSupabase = supabaseAuthConfigured();
 
-  // Cookie jar response — Supabase SSR writes session cookies here during sign-in.
   const authJar = NextResponse.json({ ok: true });
-  let authUserId: string | null = null;
-
-  if (useSupabase) {
-    try {
-      // Email/password in Supabase Auth. Confirm so sign-in works now; selling still uses accounts.email_verified_at.
-      const user = await createSupabaseAuthUser({
-        email,
-        password,
-        fullName: firstName || name,
-        emailConfirm: true,
-      });
-      if (!user?.id) {
-        return NextResponse.json({ error: "Could not create login. Try again." }, { status: 400 });
-      }
-      authUserId = user.id;
-
-      const supabase = createRouteSupabase(request, authJar);
-      const signedIn = await supabase.auth.signInWithPassword({ email, password });
-      if (signedIn.error || !signedIn.data.user) {
-        return NextResponse.json(
-          { error: signedIn.error?.message || "Could not start your session. Try logging in." },
-          { status: 400 },
-        );
-      }
-      authUserId = signedIn.data.user.id;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not create login";
-      if (/already|registered|exists/i.test(message)) {
-        return NextResponse.json({ error: "That email is already registered. Log in instead." }, { status: 409 });
-      }
-      return NextResponse.json({ error: message }, { status: 400 });
+  let authUserId: string;
+  try {
+    const user = await createSupabaseAuthUser({
+      email,
+      password,
+      fullName: firstName || name,
+      emailConfirm: true,
+    });
+    if (!user?.id) {
+      return NextResponse.json({ error: "Could not create login. Try again." }, { status: 400 });
     }
+    authUserId = user.id;
+
+    const supabase = createRouteSupabase(request, authJar);
+    const signedIn = await supabase.auth.signInWithPassword({ email, password });
+    if (signedIn.error || !signedIn.data.user) {
+      return NextResponse.json(
+        { error: signedIn.error?.message || "Could not start your session. Try logging in." },
+        { status: 400 },
+      );
+    }
+    authUserId = signedIn.data.user.id;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Could not create login";
+    if (/already|registered|exists/i.test(message)) {
+      return NextResponse.json({ error: "That email is already registered. Log in instead." }, { status: 409 });
+    }
+    return NextResponse.json({ error: message }, { status: 400 });
   }
 
   notePendingSignup({
@@ -123,7 +124,7 @@ export async function POST(request: NextRequest) {
       email,
       firstName,
       phone,
-      emailVerifiedAt: useSupabase ? null : new Date().toISOString(),
+      emailVerifiedAt: null,
       name,
       city: body.city,
       currency: body.currency,
@@ -141,9 +142,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: message }, { status: 400 });
   }
 
-  if (authUserId) {
-    await supabaseAdmin().from("accounts").update({ auth_user_id: authUserId }).eq("id", accountId);
-  }
+  await supabaseAdmin().from("accounts").update({ auth_user_id: authUserId }).eq("id", accountId);
 
   after(() => {
     void (async () => {
@@ -155,11 +154,9 @@ export async function POST(request: NextRequest) {
           console.error("[signup] password hash", error);
         }
         if (shop._critical) await finishShopCritical(shop._critical);
-        if (useSupabase) {
-          await import("@/lib/auth/email-verification")
-            .then(({ sendMerchantVerificationEmail }) => sendMerchantVerificationEmail(email))
-            .catch((error) => console.error("[signup] verification email", error));
-        }
+        await import("@/lib/auth/email-verification")
+          .then(({ sendMerchantVerificationEmail }) => sendMerchantVerificationEmail(email))
+          .catch((error) => console.error("[signup] verification email", error));
         await finishShopExtras(shop._extras);
       } catch (error) {
         console.error("[signup] deferred provision", error);
@@ -170,25 +167,25 @@ export async function POST(request: NextRequest) {
   });
 
   const ms = Date.now() - started;
-  const account = { id: accountId, email, first_name: firstName, last_name: null as string | null };
   const response = NextResponse.json(
     {
       ok: true as const,
       account: { id: accountId, email, first_name: firstName },
       shop: { id: shop.id, name: shop.name, handle: shopSlug(shop), domain: shop.shop_domain },
       timing_ms: ms,
-      auth: useSupabase ? "supabase" : "cookie",
+      auth: "supabase",
     },
     { status: 201 },
   );
 
-  // Mirror Supabase session cookies onto the final response.
   for (const cookie of authJar.cookies.getAll()) {
     response.cookies.set(cookie);
   }
-
-  response.cookies.set(ACCOUNT_COOKIE, signAccountId(accountId), accountCookie(host));
-  response.cookies.set(ACCOUNT_HINT_COOKIE, signAccountHint(account), accountHintCookie(host));
+  // Drop any legacy merchant cookies from older clients.
+  for (const clear of sessionClearVariants(host)) {
+    response.cookies.set(ACCOUNT_COOKIE, "", clear);
+    response.cookies.set(ACCOUNT_HINT_COOKIE, "", clear);
+  }
   response.cookies.set(SHOP_COOKIE, shop.id, shopCookie(host));
   response.headers.set("Server-Timing", `signup;dur=${ms}`);
   return response;

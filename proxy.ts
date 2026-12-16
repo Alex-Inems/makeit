@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { ACCOUNT_COOKIE } from "@/lib/auth/constants";
+import { hasSupabaseAuthRequest } from "@/lib/auth/supabase-session";
 import { findShopByHost } from "@/lib/shop/shop";
 import {
   configuredAppDomain,
@@ -124,11 +124,7 @@ export async function proxy(request: NextRequest) {
     return nextWithPreview(request);
   }
 
-  const makeit = request.cookies.get(ACCOUNT_COOKIE)?.value;
-  const supabaseSession = request.cookies
-    .getAll()
-    .some((cookie) => cookie.name.includes("-auth-token") && Boolean(cookie.value));
-  if (!makeit && !supabaseSession) {
+  if (!hasSupabaseAuthRequest(request)) {
     const login = new URL("/admin/login", request.url);
     login.searchParams.set("from", pathname);
     return NextResponse.redirect(login);

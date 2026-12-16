@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { ACCOUNT_COOKIE } from "@/lib/auth/constants";
+import { hasSupabaseAuthCookie } from "@/lib/auth/supabase-session";
 
 export default function Page() {
   return (
@@ -13,8 +13,6 @@ export default function Page() {
 
 async function Gate() {
   const jar = await cookies();
-  const makeit = jar.get(ACCOUNT_COOKIE)?.value;
-  const supabaseSession = jar.getAll().some((cookie) => cookie.name.includes("-auth-token") && Boolean(cookie.value));
-  redirect(makeit || supabaseSession ? "/admin" : "/admin/login");
+  redirect(hasSupabaseAuthCookie(jar) ? "/admin" : "/admin/login");
   return null;
 }
