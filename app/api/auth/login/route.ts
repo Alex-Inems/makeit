@@ -1,11 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { normalizeEmail } from "@/lib/auth/account";
 import { verifyPassword } from "@/lib/auth/password";
-import { ACCOUNT_COOKIE, SHOP_COOKIE } from "@/lib/auth/constants";
-import { accountCookie, signAccountId } from "@/lib/auth/session";
+import { ACCOUNT_COOKIE, ACCOUNT_HINT_COOKIE, SHOP_COOKIE } from "@/lib/auth/constants";
+import { accountCookie, accountHintCookie, signAccountHint, signAccountId } from "@/lib/auth/session";
 import { findAccountByEmail } from "@/lib/auth/store";
 import { createSupabaseAuthUser, ensureMerchantAccount, toE164Phone } from "@/lib/auth/supabase-bridge";
 import { supabaseAuthConfigured } from "@/lib/env";
+import { incomingHost } from "@/lib/shop/url";
 import { createRouteSupabase } from "@/lib/supabase/route";
 
 type Body = {
@@ -16,13 +17,28 @@ type Body = {
   mode?: "password" | "email_otp" | "phone_otp" | "verify_email_otp" | "verify_phone_otp";
 };
 
-function withAccount(response: NextResponse, account: { id: string }) {
-  response.cookies.set(ACCOUNT_COOKIE, signAccountId(account.id), accountCookie());
+function withAccount(
+  response: NextResponse,
+  account: { id: string; email: string; first_name: string | null; last_name?: string | null },
+  host?: string | null,
+) {
+  response.cookies.set(ACCOUNT_COOKIE, signAccountId(account.id), accountCookie(host));
+  response.cookies.set(
+    ACCOUNT_HINT_COOKIE,
+    signAccountHint({
+      id: account.id,
+      email: account.email,
+      first_name: account.first_name,
+      last_name: account.last_name ?? null,
+    }),
+    accountHintCookie(host),
+  );
   response.cookies.set(SHOP_COOKIE, "", { path: "/", maxAge: 0 });
   return response;
 }
 
 export async function POST(request: NextRequest) {
+  const host = incomingHost(request.headers);
   const body = (await request.json()) as Body;
   const mode = body.mode || "password";
   const email = normalizeEmail(body.email || "");
@@ -42,6 +58,7 @@ export async function POST(request: NextRequest) {
       return withAccount(
         NextResponse.json({ ok: true, account: { id: account.id, email: account.email, first_name: account.first_name } }),
         account,
+        host,
       );
     }
 
@@ -89,6 +106,7 @@ export async function POST(request: NextRequest) {
       const finalResponse = withAccount(
         NextResponse.json({ ok: true, account: { id: account.id, email: account.email, first_name: account.first_name } }),
         account,
+        host,
       );
       for (const cookie of response.cookies.getAll()) {
         finalResponse.cookies.set(cookie);
@@ -113,6 +131,7 @@ export async function POST(request: NextRequest) {
       const finalResponse = withAccount(
         NextResponse.json({ ok: true, account: { id: account.id, email: account.email, first_name: account.first_name } }),
         account,
+        host,
       );
       for (const cookie of response.cookies.getAll()) {
         finalResponse.cookies.set(cookie);
@@ -134,6 +153,7 @@ export async function POST(request: NextRequest) {
           const finalResponse = withAccount(
             NextResponse.json({ ok: true, account: { id: account.id, email: account.email, first_name: account.first_name } }),
             account,
+            host,
           );
           for (const cookie of response.cookies.getAll()) {
             finalResponse.cookies.set(cookie);
@@ -146,6 +166,7 @@ export async function POST(request: NextRequest) {
       return withAccount(
         NextResponse.json({ ok: true, account: { id: legacy.id, email: legacy.email, first_name: legacy.first_name } }),
         legacy,
+        host,
       );
     }
 

@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { getAccount } from "@/lib/auth/account";
 import { deleteAccountCompletely } from "@/lib/auth/delete-account";
-import { ACCOUNT_COOKIE, ADMIN_COOKIE, SHOP_COOKIE } from "@/lib/auth/constants";
-import { clearedSessionCookies } from "@/lib/auth/session";
+import { ACCOUNT_COOKIE, ACCOUNT_HINT_COOKIE, ADMIN_COOKIE, SHOP_COOKIE } from "@/lib/auth/constants";
+import { sessionClearVariants } from "@/lib/auth/session";
 import { CUSTOMER_EMAIL_COOKIE } from "@/lib/shop/guest";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
+import { incomingHost } from "@/lib/shop/url";
 
 export async function DELETE(request: Request) {
   const denied = await requireAdmin();
@@ -23,12 +24,14 @@ export async function DELETE(request: Request) {
 
     await deleteAccountCompletely(account.id);
 
-    const clear = clearedSessionCookies();
     const res = NextResponse.json({ ok: true });
-    res.cookies.set(ACCOUNT_COOKIE, "", clear);
-    res.cookies.set(ADMIN_COOKIE, "", clear);
-    res.cookies.set(SHOP_COOKIE, "", clear);
-    res.cookies.set(CUSTOMER_EMAIL_COOKIE, "", clear);
+    for (const clear of sessionClearVariants(incomingHost(request.headers))) {
+      res.cookies.set(ACCOUNT_COOKIE, "", clear);
+      res.cookies.set(ACCOUNT_HINT_COOKIE, "", clear);
+      res.cookies.set(ADMIN_COOKIE, "", clear);
+      res.cookies.set(SHOP_COOKIE, "", clear);
+      res.cookies.set(CUSTOMER_EMAIL_COOKIE, "", clear);
+    }
     return res;
   } catch (error) {
     return shopError(error as { message?: string });

@@ -95,8 +95,9 @@ export async function POST(request: Request) {
       policiesConsent: true,
       brand_color: body.brand_color,
     });
+    const host = incomingHost(request.headers);
     const res = NextResponse.json({ shop, sell_mode: requested }, { status: 201 });
-    res.cookies.set(SHOP_COOKIE, shop.id, shopCookie());
+    res.cookies.set(SHOP_COOKIE, shop.id, shopCookie(host));
     return res;
   } catch (error) {
     return shopError(error as { message?: string });
@@ -115,8 +116,9 @@ export async function PATCH(request: Request) {
   if (!shops.some((shop) => shop.id === id)) {
     return Response.json({ error: "Store not found" }, { status: 404 });
   }
+  const host = incomingHost(request.headers);
   const res = NextResponse.json({ ok: true, id });
-  res.cookies.set(SHOP_COOKIE, id, shopCookie());
+  res.cookies.set(SHOP_COOKIE, id, shopCookie(host));
   return res;
 }
 
@@ -157,10 +159,11 @@ export async function DELETE(request: Request) {
       deleted_shop_id: shopId,
       remaining: remainingShopIds.length,
     });
+    const host = incomingHost(request.headers);
     if (remainingShopIds[0]) {
-      res.cookies.set(SHOP_COOKIE, remainingShopIds[0], shopCookie());
+      res.cookies.set(SHOP_COOKIE, remainingShopIds[0], shopCookie(host));
     } else {
-      const cleared = clearShopCookie();
+      const cleared = clearShopCookie(host);
       res.cookies.set(cleared.name, cleared.value, cleared.options);
     }
     return res;

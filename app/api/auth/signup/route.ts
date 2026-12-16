@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { after, NextResponse } from "next/server";
 import { isValidEmail, normalizeEmail } from "@/lib/auth/email";
 import { hashPassword } from "@/lib/auth/password";
-import { ACCOUNT_COOKIE, SHOP_COOKIE } from "@/lib/auth/constants";
+import { ACCOUNT_COOKIE, ACCOUNT_HINT_COOKIE, SHOP_COOKIE } from "@/lib/auth/constants";
 import { clearPendingSignup, notePendingSignup } from "@/lib/auth/pending-signup";
-import { accountCookie, shopCookie, signAccountId } from "@/lib/auth/session";
+import { accountCookie, accountHintCookie, shopCookie, signAccountHint, signAccountId } from "@/lib/auth/session";
 import { findAccountByEmail } from "@/lib/auth/store";
 import { createSupabaseAuthUser } from "@/lib/auth/supabase-bridge";
 import { supabaseAuthConfigured } from "@/lib/env";
@@ -66,7 +66,8 @@ export async function POST(request: Request) {
   const accountId = randomUUID();
   const shopId = randomUUID();
   const pendingHash = `pending:${accountId}`;
-  const domain = storeHostname(handleize(name), undefined, incomingHost(request.headers));
+  const host = incomingHost(request.headers);
+  const domain = storeHostname(handleize(name), undefined, host);
 
   notePendingSignup({
     accountId,
@@ -76,30 +77,37 @@ export async function POST(request: Request) {
     shop: { id: shopId, name: name.trim(), shop_domain: domain, email },
   });
 
-  const work = provisionShopFast({
-    accountId,
-    shopId,
-    passwordHash: pendingHash,
-    email,
-    firstName,
-    phone,
-    emailVerifiedAt: supabaseAuthConfigured() ? null : new Date().toISOString(),
-    name,
-    city: body.city,
-    currency: body.currency,
-    country_code: body.country_code,
-    industry: body.industry,
-    sell_mode: body.sell_mode === "digital" ? "digital" : "store",
-    host: incomingHost(request.headers),
-    policiesConsent: true,
-    brand_color: body.brand_color,
-    tagline: body.tagline,
-  });
+  let shop;
+  try {
+    // Must finish account + shop rows before cookies — in-memory pending does not work across Vercel isolates.
+    shop = await provisionShopFast({
+      accountId,
+      shopId,
+      passwordHash: pendingHash,
+      email,
+      firstName,
+      phone,
+      emailVerifiedAt: supabaseAuthConfigured() ? null : new Date().toISOString(),
+      name,
+      city: body.city,
+      currency: body.currency,
+      country_code: body.country_code,
+      industry: body.industry,
+      sell_mode: body.sell_mode === "digital" ? "digital" : "store",
+      host,
+      policiesConsent: true,
+      brand_color: body.brand_color,
+      tagline: body.tagline,
+    });
+  } catch (error) {
+    clearPendingSignup(accountId);
+    const message = error instanceof Error ? error.message : "Could not create shop";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
 
   after(() => {
     void (async () => {
       try {
-        const shop = await work;
         try {
           const passwordHash = await hashPassword(password);
           await supabaseAdmin().from("accounts").update({ password_hash: passwordHash }).eq("id", accountId);
@@ -135,33 +143,20 @@ export async function POST(request: Request) {
     })();
   });
 
-  // Cap wait so signup never blocks past ~0.5s; pending bridge covers the rest.
-  const BUDGET_MS = Math.max(50, 480 - (Date.now() - started));
-  const shop = await Promise.race([
-    work,
-    new Promise<null>((resolve) => setTimeout(() => resolve(null), BUDGET_MS)),
-  ]);
-
   const ms = Date.now() - started;
-  const payload =
-    shop === null
-      ? {
-          ok: true as const,
-          account: { id: accountId, email, first_name: firstName },
-          shop: { id: shopId, name: name.trim(), handle: handleize(name), domain },
-          timing_ms: ms,
-          deferred: true,
-        }
-      : {
-          ok: true as const,
-          account: { id: accountId, email, first_name: firstName },
-          shop: { id: shop.id, name: shop.name, handle: shopSlug(shop), domain: shop.shop_domain },
-          timing_ms: ms,
-        };
-
-  const response = NextResponse.json(payload, { status: 201 });
-  response.cookies.set(ACCOUNT_COOKIE, signAccountId(accountId), accountCookie());
-  response.cookies.set(SHOP_COOKIE, shop === null ? shopId : shop.id, shopCookie());
+  const account = { id: accountId, email, first_name: firstName, last_name: null as string | null };
+  const response = NextResponse.json(
+    {
+      ok: true as const,
+      account: { id: accountId, email, first_name: firstName },
+      shop: { id: shop.id, name: shop.name, handle: shopSlug(shop), domain: shop.shop_domain },
+      timing_ms: ms,
+    },
+    { status: 201 },
+  );
+  response.cookies.set(ACCOUNT_COOKIE, signAccountId(accountId), accountCookie(host));
+  response.cookies.set(ACCOUNT_HINT_COOKIE, signAccountHint(account), accountHintCookie(host));
+  response.cookies.set(SHOP_COOKIE, shop.id, shopCookie(host));
   response.headers.set("Server-Timing", `signup;dur=${ms}`);
   return response;
 }
