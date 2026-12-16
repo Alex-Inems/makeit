@@ -2,7 +2,30 @@
 
 import { useRef, useState } from "react";
 import { readJson } from "@/lib/http/json";
+import { compactImageFile } from "@/lib/media/compact-image";
 import type { SellMode } from "@/lib/shop/onboarding";
+
+async function uploadMediaInBackground(productId: string, photos: File[], digitalFile: File | null) {
+  try {
+    for (const photo of photos) {
+      const body = new FormData();
+      body.set("file", photo);
+      await fetch(`/api/shop/products/${productId}/media`, { method: "POST", body });
+    }
+    if (digitalFile) {
+      const body = new FormData();
+      body.set("file", digitalFile);
+      await fetch(`/api/shop/products/${productId}/digital`, { method: "POST", body });
+    }
+    await fetch(`/api/shop/products/${productId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "active" }),
+    });
+  } catch (error) {
+    console.error("[onboard] background media", error);
+  }
+}
 
 export function ProductStep({
   mode = "store",
@@ -28,8 +51,9 @@ export function ProductStep({
   const photoInput = useRef<HTMLInputElement>(null);
   const digitalInput = useRef<HTMLInputElement>(null);
 
-  function pickPhotos(list: FileList | null) {
-    const next = list ? [...list].filter((file) => file.type.startsWith("image/") && file.size > 0) : [];
+  async function pickPhotos(list: FileList | null) {
+    const raw = list ? [...list].filter((file) => file.type.startsWith("image/") && file.size > 0) : [];
+    const next = await Promise.all(raw.slice(0, digital ? 1 : 8).map((file) => compactImageFile(file)));
     previews.forEach((url) => URL.revokeObjectURL(url));
     setPhotos(next);
     setPreviews(next.map((file) => URL.createObjectURL(file)));
@@ -54,31 +78,49 @@ export function ProductStep({
       onError("Upload the file buyers will download (PDF, ZIP, etc.).");
       return;
     }
+
     onBusy(true);
     onError("");
-    const body = new FormData();
-    body.set("title", name);
-    body.set("price", String(amount));
-    body.set("inventory", digital ? "0" : "10");
-    body.set("status", "active");
-    if (digital) body.set("is_digital", "1");
-    for (const photo of photos) body.append("images", photo);
-    if (digitalFile) body.set("digital", digitalFile);
-    const res = await fetch("/api/shop/products", { method: "POST", body });
-    const json = await readJson<{ error?: string; product?: { id: string } }>(res, { error: "Could not save item" });
-    if (!res.ok || !json.product?.id) {
+    try {
+      // Fast path: JSON only — photos upload after the item exists.
+      const res = await fetch("/api/shop/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: name,
+          price: amount,
+          inventory: digital ? 0 : 10,
+          status: "draft",
+          is_digital: digital ? "1" : undefined,
+        }),
+      });
+      const json = await readJson<{ error?: string; product?: { id: string }; email_verification_required?: boolean }>(
+        res,
+        { error: "Could not save item" },
+      );
+      if (!res.ok || !json.product?.id) {
+        onBusy(false);
+        if (json.email_verification_required) {
+          onError("Verify your email first — then your products will show in the shop.");
+          return;
+        }
+        onError(json.error || "Could not save item");
+        return;
+      }
+
+      const productId = String(json.product.id);
+      void uploadMediaInBackground(productId, photos, digitalFile);
+      void fetch("/api/shop/onboarding", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ complete: true }),
+      });
       onBusy(false);
-      onError(json.error || "Could not save item");
-      return;
+      onDone();
+    } catch {
+      onBusy(false);
+      onError("Could not save item. Check your connection and try again.");
     }
-    // Don't block UI on onboarding flag or media uploads.
-    void fetch("/api/shop/onboarding", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ complete: true }),
-    });
-    onBusy(false);
-    onDone();
   }
 
   async function skip() {
@@ -102,7 +144,7 @@ export function ProductStep({
       }}
     >
       <label className="onboard-label">
-        {digital ? "What are you selling?" : "What are you selling?"}
+        What are you selling?
         <input
           className="onboard-input"
           value={title}
@@ -140,7 +182,7 @@ export function ProductStep({
         accept="image/*"
         multiple={!digital}
         className="onboard-sr-file"
-        onChange={(event) => pickPhotos(event.target.files)}
+        onChange={(event) => void pickPhotos(event.target.files)}
       />
       {photos.length > 1 ? <p className="onboard-note">{photos.length} photos selected</p> : null}
 
@@ -161,7 +203,7 @@ export function ProductStep({
 
       {error ? <p className="onboard-error">{error}</p> : null}
       <button type="submit" className="onboard-next" disabled={busy}>
-        {busy ? "Saving…" : digital ? "Put it in my shop" : "Put it in my shop"}
+        {busy ? "Saving…" : "Put it in my shop"}
       </button>
       <button type="button" className="onboard-back" disabled={busy} onClick={() => void skip()}>
         Skip for now

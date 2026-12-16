@@ -122,11 +122,30 @@ export async function POST(request: Request) {
 
     const insertPromise = supabaseAdmin().from("products").insert(row);
 
+    const BUDGET_MS = Math.max(80, 900 - (Date.now() - started));
+    const inserted = await Promise.race([
+      insertPromise,
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), BUDGET_MS)),
+    ]);
+
+    if (inserted?.error) {
+      const message = String(inserted.error.message || "");
+      if (/foreign key|shops_pkey|shop_id/i.test(message)) {
+        return Response.json(
+          { error: "Your shop is still finishing setup. Wait a second and try again." },
+          { status: 409 },
+        );
+      }
+      return shopError(inserted.error);
+    }
+
     after(() => {
       void (async () => {
         try {
-          const inserted = await insertPromise;
-          if (inserted.error) throw new Error(inserted.error.message);
+          if (!inserted) {
+            const late = await insertPromise;
+            if (late.error) throw new Error(late.error.message);
+          }
           await finishProductBootstrap(
             { id: productId, shop_id: shop.id, title },
             { price, compare_at_price: compareAt, sku, inventory, vendor: String(row.vendor) },
@@ -150,12 +169,6 @@ export async function POST(request: Request) {
         }
       })();
     });
-
-    const BUDGET_MS = Math.max(40, 480 - (Date.now() - started));
-    await Promise.race([
-      insertPromise,
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), BUDGET_MS)),
-    ]);
 
     const ms = Date.now() - started;
     return Response.json(

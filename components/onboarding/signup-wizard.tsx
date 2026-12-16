@@ -174,13 +174,21 @@ export function SignupWizard() {
       setError(message);
       return;
     }
-    const emailError = await ensureEmailAvailable();
-    if (emailError) {
-      setError(emailError);
+    const email = normalizeEmail(you.email);
+    // Already confirmed this email — move on immediately.
+    if (checkedEmailRef.current === email) {
+      setError("");
+      setStep(2);
       return;
     }
+    // Advance first; verify email in the background so Continue feels instant.
     setError("");
     setStep(2);
+    const emailError = await ensureEmailAvailable(email);
+    if (emailError) {
+      setStep(1);
+      setError(emailError);
+    }
   }
 
   function nextFromShop() {
