@@ -10,21 +10,32 @@ async function uploadMediaInBackground(productId: string, photos: File[], digita
     for (const photo of photos) {
       const body = new FormData();
       body.set("file", photo);
-      await fetch(`/api/shop/products/${productId}/media`, { method: "POST", body });
+      await fetch(`/api/shop/products/${productId}/media`, { method: "POST", body, credentials: "same-origin" });
     }
     if (digitalFile) {
       const body = new FormData();
       body.set("file", digitalFile);
-      await fetch(`/api/shop/products/${productId}/digital`, { method: "POST", body });
+      await fetch(`/api/shop/products/${productId}/digital`, { method: "POST", body, credentials: "same-origin" });
     }
     await fetch(`/api/shop/products/${productId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
       body: JSON.stringify({ status: "active" }),
     });
   } catch (error) {
     console.error("[onboard] background media", error);
   }
+}
+
+async function createProduct(payload: Record<string, unknown>) {
+  return fetch("/api/shop/products", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    cache: "no-store",
+    body: JSON.stringify(payload),
+  });
 }
 
 export function ProductStep({
@@ -81,23 +92,31 @@ export function ProductStep({
 
     onBusy(true);
     onError("");
+    const payload = {
+      title: name,
+      price: amount,
+      inventory: digital ? 0 : 10,
+      status: "draft",
+      is_digital: digital ? "1" : undefined,
+    };
+
     try {
-      // Fast path: JSON only — photos upload after the item exists.
-      const res = await fetch("/api/shop/products", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: name,
-          price: amount,
-          inventory: digital ? 0 : 10,
-          status: "draft",
-          is_digital: digital ? "1" : undefined,
-        }),
-      });
+      let res = await createProduct(payload);
+      // Session cookie can lag one tick after signup — retry once before failing.
+      if (res.status === 401) {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        res = await createProduct(payload);
+      }
       const json = await readJson<{ error?: string; product?: { id: string }; email_verification_required?: boolean }>(
         res,
         { error: "Could not save item" },
       );
+      if (res.status === 401) {
+        onBusy(false);
+        onError("Session expired. Log in again, then add your product.");
+        window.setTimeout(() => window.location.assign("/admin/login?from=/admin/products/new"), 900);
+        return;
+      }
       if (!res.ok || !json.product?.id) {
         onBusy(false);
         if (json.email_verification_required) {
@@ -113,6 +132,7 @@ export function ProductStep({
       void fetch("/api/shop/onboarding", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({ complete: true }),
       });
       onBusy(false);
@@ -129,6 +149,7 @@ export function ProductStep({
     void fetch("/api/shop/onboarding", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
       body: JSON.stringify({ complete: true }),
     });
     onBusy(false);

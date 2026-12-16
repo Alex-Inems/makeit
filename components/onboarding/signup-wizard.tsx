@@ -108,11 +108,11 @@ export function SignupWizard() {
     return "";
   }
 
-  async function ensureEmailAvailable(rawEmail = you.email) {
+  async function ensureEmailAvailable(rawEmail = you.email, opts?: { quiet?: boolean }) {
     const email = normalizeEmail(rawEmail);
     if (!isValidEmail(email)) return "Type a full email, like you@email.com.";
     if (checkedEmailRef.current === email) return "";
-    setEmailBusy(true);
+    if (!opts?.quiet) setEmailBusy(true);
     try {
       const res = await fetch("/api/auth/check-email", {
         method: "POST",
@@ -130,8 +130,15 @@ export function SignupWizard() {
     } catch {
       return "Could not check email. Try again.";
     } finally {
-      setEmailBusy(false);
+      if (!opts?.quiet) setEmailBusy(false);
     }
+  }
+
+  function tryAdvanceFromYou() {
+    if (validateYou()) return;
+    if (checkedEmailRef.current !== normalizeEmail(you.email)) return;
+    setError("");
+    setStep(2);
   }
 
   function startProvision() {
@@ -175,31 +182,31 @@ export function SignupWizard() {
       return;
     }
     const email = normalizeEmail(you.email);
-    // Already confirmed this email — move on immediately.
     if (checkedEmailRef.current === email) {
       setError("");
       setStep(2);
       return;
     }
-    // Advance first; verify email in the background so Continue feels instant.
-    setError("");
-    setStep(2);
+    // One tap: check email, then advance — never bounce back requiring a second tap.
     const emailError = await ensureEmailAvailable(email);
     if (emailError) {
-      setStep(1);
       setError(emailError);
+      return;
     }
+    setError("");
+    setStep(2);
   }
 
-  function nextFromShop() {
+  async function nextFromShop() {
     const youError = validateYou();
     if (youError) {
       setError(youError);
       setStep(1);
       return;
     }
-    if (checkedEmailRef.current !== normalizeEmail(you.email)) {
-      setError("Check your email again before continuing.");
+    const emailError = await ensureEmailAvailable(you.email, { quiet: true });
+    if (emailError) {
+      setError(emailError);
       setStep(1);
       return;
     }
@@ -237,6 +244,23 @@ export function SignupWizard() {
     try {
       const json = provisionResultRef.current || (await startProvision());
       setWebsite(storefrontPath(json.shop?.handle || handle));
+
+      // Wait until the session cookie is actually accepted by the API (avoids Unauthorized on product save).
+      let authed = false;
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const probe = await fetch("/api/shop/onboarding", { credentials: "same-origin", cache: "no-store" });
+        if (probe.ok) {
+          authed = true;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 150 + attempt * 100));
+      }
+      if (!authed) {
+        setBusy(false);
+        setError("Signed up, but the session didn’t stick. Log in with your email and password.");
+        return;
+      }
+
       setBusy(false);
       setStep(4);
       void (async () => {
@@ -346,9 +370,14 @@ export function SignupWizard() {
                     return;
                   }
                   setYou((current) => ({ ...current, email: trimmed }));
-                  const emailError = await ensureEmailAvailable(trimmed);
-                  if (emailError) setError(emailError);
-                  else setError((current) => (current.toLowerCase().includes("email") ? "" : current));
+                  // Quiet check — do not disable Continue (that forced a second tap).
+                  const emailError = await ensureEmailAvailable(trimmed, { quiet: true });
+                  if (emailError) {
+                    setError(emailError);
+                    return;
+                  }
+                  setError((current) => (current.toLowerCase().includes("email") ? "" : current));
+                  tryAdvanceFromYou();
                 })();
               }}
               autoComplete="email"
@@ -363,6 +392,7 @@ export function SignupWizard() {
               type="password"
               value={you.password}
               onChange={(event) => setYou((current) => ({ ...current, password: event.target.value }))}
+              onBlur={() => tryAdvanceFromYou()}
               autoComplete="new-password"
               placeholder="8 or more characters"
             />
@@ -380,7 +410,7 @@ export function SignupWizard() {
         title="What’s your shop called?"
         hint="Pick a name people can say out loud."
         error={error}
-        onSubmit={nextFromShop}
+        onSubmit={() => void nextFromShop()}
         actions={
           <>
             <OnboardNext>Continue</OnboardNext>
