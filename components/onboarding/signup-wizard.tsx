@@ -23,7 +23,13 @@ export function SignupWizard() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [you, setYou] = useState({ first_name: "", email: "", password: "" });
-  const [shop, setShop] = useState({ name: "", phone: "", industry: "Other", consent: false });
+  const [shop, setShop] = useState({
+    name: "",
+    phone: "",
+    industry: "Other",
+    sell_mode: "store" as "digital" | "store",
+    consent: false,
+  });
   const [color, setColor] = useState("#E87B45");
   const [look, setLook] = useState({ tagline: "", logo: null as File | null, hero: null as File | null, logoPreview: "", heroPreview: "" });
   const [website, setWebsite] = useState("");
@@ -77,6 +83,7 @@ export function SignupWizard() {
         name: shop.name.trim(),
         phone: shop.phone.trim(),
         industry: shop.industry,
+        sell_mode: shop.sell_mode,
         currency: "NGN",
         country_code: "NG",
         policies_consent: true,
@@ -213,20 +220,46 @@ export function SignupWizard() {
             />
           </label>
           {shop.name.trim() ? <p className="onboard-url">Your link: {storefrontHost(handle)}</p> : null}
-          <p className="onboard-label">What do you sell?</p>
+          <p className="onboard-label">What kind of shop?</p>
           <div className="onboard-chips">
-            {SELL_KINDS.map((kind) => (
-              <button
-                key={kind.id}
-                type="button"
-                className={`onboard-chip${shop.industry === kind.id ? " is-on" : ""}`}
-                onClick={() => setShop((current) => ({ ...current, industry: kind.id }))}
-              >
-                <span aria-hidden="true">{kind.emoji} </span>
-                {kind.label}
-              </button>
-            ))}
+            <button
+              type="button"
+              className={`onboard-chip${shop.sell_mode === "store" ? " is-on" : ""}`}
+              onClick={() => setShop((current) => ({ ...current, sell_mode: "store" }))}
+            >
+              Physical store
+            </button>
+            <button
+              type="button"
+              className={`onboard-chip${shop.sell_mode === "digital" ? " is-on" : ""}`}
+              onClick={() => setShop((current) => ({ ...current, sell_mode: "digital", industry: "Other" }))}
+            >
+              Digital products
+            </button>
           </div>
+          <p className="onboard-note">
+            {shop.sell_mode === "digital"
+              ? "PDFs, ZIPs, and files — buyers download after they pay."
+              : "Things you pack and ship, or hand over in person."}
+          </p>
+          {shop.sell_mode === "store" ? (
+            <>
+              <p className="onboard-label">What do you sell?</p>
+              <div className="onboard-chips">
+                {SELL_KINDS.map((kind) => (
+                  <button
+                    key={kind.id}
+                    type="button"
+                    className={`onboard-chip${shop.industry === kind.id ? " is-on" : ""}`}
+                    onClick={() => setShop((current) => ({ ...current, industry: kind.id }))}
+                  >
+                    <span aria-hidden="true">{kind.emoji} </span>
+                    {kind.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : null}
           <label className="onboard-label">
             WhatsApp number
             <input
@@ -288,11 +321,22 @@ export function SignupWizard() {
     <OnboardShell
       step={4}
       total={TOTAL}
-      title="Add one thing to sell"
-      hint="A name, a price, and a photo. Every item in the shop needs a picture."
+      title={shop.sell_mode === "digital" ? "Add your first download" : "Add one thing to sell"}
+      hint={
+        shop.sell_mode === "digital"
+          ? "Name, price, a cover photo, and the file buyers get after payment."
+          : "A name, a price, and photos. You can pick several pictures at once."
+      }
       actions={null}
     >
-      <ProductStep busy={busy} error={error} onBusy={setBusy} onError={setError} onDone={() => setDone(true)} />
+      <ProductStep
+        mode={shop.sell_mode}
+        busy={busy}
+        error={error}
+        onBusy={setBusy}
+        onError={setError}
+        onDone={() => setDone(true)}
+      />
     </OnboardShell>
   );
 }

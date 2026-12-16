@@ -90,9 +90,12 @@ export async function markInboxRead(shopId: string, id?: string) {
 export async function notifyOrderPlaced(
   shop: Shop,
   order: { id: string; name: string; email: string; phone?: string | null; total_price: number },
+  opts?: { digitalOnly?: boolean },
 ) {
   const total = formatMoney(order.total_price, shop.currency);
-  const merchantBody = `${order.name} for ${total} from ${order.email}${order.phone ? ` (${order.phone})` : ""}. Open Orders to fulfill it.`;
+  const merchantBody = opts?.digitalOnly
+    ? `${order.name} for ${total} from ${order.email}${order.phone ? ` (${order.phone})` : ""}. Digital order — unlocks when paid.`
+    : `${order.name} for ${total} from ${order.email}${order.phone ? ` (${order.phone})` : ""}. Open Orders to fulfill it.`;
   await dispatchNotification({
     shopId: shop.id,
     name: "merchant_new_order",
@@ -101,12 +104,30 @@ export async function notifyOrderPlaced(
     body: merchantBody,
     orderId: order.id,
   });
+  const buyerBody = opts?.digitalOnly
+    ? `Thanks for ordering from ${shop.name}. ${order.name} totals ${total}. Your download unlocks as soon as payment is confirmed.`
+    : `Thanks for ordering from ${shop.name}. ${order.name} totals ${total}. We will contact you to confirm delivery.`;
   await dispatchNotification({
     shopId: shop.id,
     name: "order_confirmation",
     to: order.email,
     title: `Order ${order.name} confirmed`,
-    body: `Thanks for ordering from ${shop.name}. ${order.name} totals ${total}. We will contact you to confirm delivery.`,
+    body: buyerBody,
+    orderId: order.id,
+  });
+}
+
+export async function notifyDigitalReady(
+  shop: Shop,
+  order: { id: string; name: string; email: string },
+  downloadUrl: string,
+) {
+  await dispatchNotification({
+    shopId: shop.id,
+    name: "digital_ready",
+    to: order.email,
+    title: `Your downloads from ${shop.name}`,
+    body: `Payment received for ${order.name}. Open this link to get your files (use the same email you checked out with):\n\n${downloadUrl}`,
     orderId: order.id,
   });
 }

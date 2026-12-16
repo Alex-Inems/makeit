@@ -179,6 +179,11 @@ function ConfirmationBody() {
           <h2 className="sf-meta" style={{ fontWeight: 600, marginBottom: 8 }}>
             Your downloads
           </h2>
+          {!paid ? (
+            <p className="sf-meta" style={{ marginBottom: 10 }}>
+              Waiting for payment… Downloads unlock automatically when Paystack confirms.
+            </p>
+          ) : null}
           <ul style={{ display: "grid", gap: 10 }}>
             {downloads.map((item) => (
               <li key={item.product_id} className="sf-line" style={{ alignItems: "center" }}>
@@ -198,7 +203,20 @@ function ConfirmationBody() {
               </li>
             ))}
           </ul>
+          <p className="sf-meta" style={{ marginTop: 12 }}>
+            Lost this page?{" "}
+            <Link href={storeHref(`/account/downloads?order=${order.id}`, pathname)} className="sf-link">
+              Get downloads with your email
+            </Link>
+          </p>
         </div>
+      ) : paid ? (
+        <p className="sf-meta" style={{ marginTop: 20 }}>
+          Bought a download?{" "}
+          <Link href={storeHref(`/account/downloads?order=${order.id}`, pathname)} className="sf-link">
+            Open downloads
+          </Link>
+        </p>
       ) : null}
       <div style={{ display: "grid", gap: 12, marginTop: 24 }}>
         <Link href={storeHref(`/account/orders/${order.id}`, pathname)} className="sf-cta">

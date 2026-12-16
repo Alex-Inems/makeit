@@ -290,13 +290,17 @@ export async function completeCheckout(input: {
 
   try {
     const { notifyOrderPlaced } = await import("./notify");
-    await notifyOrderPlaced(shop, {
-      id: order.id,
-      name: order.name,
-      email: input.email,
-      phone: input.phone ?? null,
-      total_price: order.total_price,
-    });
+    await notifyOrderPlaced(
+      shop,
+      {
+        id: order.id,
+        name: order.name,
+        email: input.email,
+        phone: input.phone ?? null,
+        total_price: order.total_price,
+      },
+      { digitalOnly: Boolean(totals.digitalOnly) },
+    );
   } catch (error) {
     console.error("[notify] order", error);
   }

@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { publicShopError } from "@/lib/shop/guard";
 import { signedDigitalDownload } from "@/lib/shop/digital";
+import { CUSTOMER_EMAIL_COOKIE } from "@/lib/shop/guest";
 import { peekStorefrontShop } from "@/lib/shop/shop";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string; productId: string }> }) {
@@ -8,7 +9,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const shop = await peekStorefrontShop(request);
     if (!shop) return Response.json({ error: "Store not found" }, { status: 404 });
     const { id, productId } = await params;
-    const email = (await cookies()).get("makeit_customer_email")?.value || "";
+    const email = (await cookies()).get(CUSTOMER_EMAIL_COOKIE)?.value || "";
     if (!email) return Response.json({ error: "Sign in to download." }, { status: 401 });
 
     const signed = await signedDigitalDownload({

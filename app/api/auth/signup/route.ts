@@ -24,6 +24,7 @@ export async function POST(request: Request) {
     currency?: string;
     country_code?: string;
     industry?: string;
+    sell_mode?: string;
     phone?: string;
     policies_consent?: boolean | string;
     brand_color?: string;
@@ -98,6 +99,7 @@ export async function POST(request: Request) {
       currency: body.currency,
       country_code: body.country_code,
       industry: body.industry,
+      sell_mode: body.sell_mode === "digital" ? "digital" : "store",
       accountId: account.id,
       firstName,
       host: incomingHost(request.headers),

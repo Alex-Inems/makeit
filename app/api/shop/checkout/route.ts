@@ -4,6 +4,8 @@ import { cartCookieName, CART_COOKIE, completeCheckout } from "@/lib/shop/cart";
 import { peekStorefrontShop } from "@/lib/shop/shop";
 import { digitsOnly, validPhone } from "@/lib/storefront/model";
 import { requireCheckoutCustomer } from "@/lib/shop/checkout-auth";
+import { CUSTOMER_EMAIL_COOKIE, guestCookieOptions } from "@/lib/shop/guest";
+import { normalizeEmail } from "@/lib/shop/customer-auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 function splitName(fullName: string) {
@@ -77,11 +79,9 @@ export async function POST(request: Request) {
     const res = NextResponse.json({ order });
     res.cookies.set(CART_COOKIE, "", { path: "/", maxAge: 0 });
     res.cookies.set(cartCookieName(shop.id), "", { path: "/", maxAge: 0 });
-    res.cookies.set("makeit_customer_email", email, {
-      path: "/",
+    res.cookies.set(CUSTOMER_EMAIL_COOKIE, normalizeEmail(email), {
+      ...guestCookieOptions(60 * 60 * 24 * 30),
       httpOnly: true,
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 30,
     });
     return res;
   } catch (error) {

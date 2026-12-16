@@ -250,17 +250,17 @@ export default function DomainsPage() {
 
           {dns?.apex ? (
             <div className="dns-tip">
-              <p className="font-medium">Why this uses an A record</p>
+              <p className="font-medium">Why this uses A record(s)</p>
               <p className="mt-1">
-                Root domains (like <span className="font-medium">{dns.host}</span>) can’t use a CNAME. Point an{" "}
-                <strong>A</strong> record at <code>76.76.21.21</code> (or the IP shown below). Name is{" "}
-                <code>@</code> or blank — not the full domain, and not <code>www</code>.
+                Root domains (like <span className="font-medium">{dns.host}</span>) can’t use a CNAME. Add each{" "}
+                <strong>A</strong> record below separately — same Name (<code>@</code> or blank), one IP per row.
+                Never paste comma-separated IPs into a single value.
               </p>
               <ul className="mt-2 list-disc space-y-1 pl-4">
-                <li>Wrong: A name set to your full domain (yourbrand.com)</li>
+                <li>Wrong: one value like <code>216.198.79.1,64.29.17.1</code></li>
                 <li>Wrong: CNAME on the root / @</li>
                 <li>Wrong: old parking IP still pointing elsewhere</li>
-                <li>Right: Type A · Name @ · Value the IP below</li>
+                <li>Right: two A rows if two IPs are listed — copy each IP on its own</li>
               </ul>
             </div>
           ) : dns?.host ? (

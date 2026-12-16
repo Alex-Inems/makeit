@@ -7,13 +7,14 @@ import { LookStep } from "@/components/onboarding/look-step";
 import { OnboardNext, OnboardShell } from "@/components/onboarding/shell";
 import { ProductStep } from "@/components/onboarding/product-step";
 import { readJson } from "@/lib/http/json";
-import { parseOnboarding } from "@/lib/shop/onboarding";
+import { parseOnboarding, type SellMode } from "@/lib/shop/onboarding";
 
 export function SetupWizard() {
   const [ready, setReady] = useState(false);
   const [name, setName] = useState("My shop");
   const [website, setWebsite] = useState("/store");
   const [color, setColor] = useState("#E87B45");
+  const [sellMode, setSellMode] = useState<SellMode>("store");
   const [look, setLook] = useState({ tagline: "", logo: null as File | null, hero: null as File | null, logoPreview: "", heroPreview: "" });
   const [needLook, setNeedLook] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -33,6 +34,7 @@ export function SetupWizard() {
         setName(shop?.name || "My shop");
         setWebsite(shop?.website || "/store");
         setColor(shop?.brand_color || "#E87B45");
+        setSellMode(state.sell_mode);
         setNeedLook(!state.look_set);
         setReady(true);
       })
@@ -117,8 +119,25 @@ export function SetupWizard() {
   }
 
   return (
-    <OnboardShell step={2} total={2} title="Add one thing to sell" hint="A name, a price, and a photo. Every item in the shop needs a picture." actions={null}>
-      <ProductStep busy={busy} error={error} onBusy={setBusy} onError={setError} onDone={() => setDone(true)} />
+    <OnboardShell
+      step={2}
+      total={2}
+      title={sellMode === "digital" ? "Add your first download" : "Add one thing to sell"}
+      hint={
+        sellMode === "digital"
+          ? "Name, price, a cover photo, and the file buyers get after payment."
+          : "A name, a price, and photos. You can pick several pictures at once."
+      }
+      actions={null}
+    >
+      <ProductStep
+        mode={sellMode}
+        busy={busy}
+        error={error}
+        onBusy={setBusy}
+        onError={setError}
+        onDone={() => setDone(true)}
+      />
     </OnboardShell>
   );
 }

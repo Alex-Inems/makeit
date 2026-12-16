@@ -1,5 +1,5 @@
 import { requireAdmin, shopError } from "@/lib/shop/guard";
-import { parseOnboarding } from "@/lib/shop/onboarding";
+import { parseOnboarding, parseSellMode } from "@/lib/shop/onboarding";
 import { getShop } from "@/lib/shop/shop";
 import { sanitizeHex } from "@/lib/storefront/theme";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -33,7 +33,13 @@ export async function POST(request: Request) {
   if (denied) return denied;
   try {
     const shop = await getShop();
-    const body = (await request.json()) as { brand_color?: string; complete?: boolean; color_set?: boolean; look_set?: boolean };
+    const body = (await request.json()) as {
+      brand_color?: string;
+      complete?: boolean;
+      color_set?: boolean;
+      look_set?: boolean;
+      sell_mode?: string;
+    };
     const db = supabaseAdmin();
     const { data: existing } = await db.from("shop_settings").select("*").eq("shop_id", shop.id).maybeSingle();
     const current = parseOnboarding(existing?.onboarding);
@@ -42,6 +48,7 @@ export async function POST(request: Request) {
       color_set: current.color_set || Boolean(body.brand_color) || Boolean(body.color_set),
       look_set: current.look_set || Boolean(body.look_set),
       complete: current.complete || Boolean(body.complete),
+      sell_mode: body.sell_mode ? parseSellMode(body.sell_mode) : current.sell_mode,
     };
     if (body.brand_color) {
       const color = sanitizeHex(body.brand_color);

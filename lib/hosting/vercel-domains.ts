@@ -1,8 +1,41 @@
 import "server-only";
 
-import { dnsHostLabel, isApexHost, vercelDefaultDns, type VercelDnsHint } from "@/lib/hosting/vercel-dns";
+import {
+  apexARecordHint,
+  dnsHostLabel,
+  isApexHost,
+  splitDnsValues,
+  vercelDefaultDns,
+  type DnsRecord,
+  type VercelDnsHint,
+} from "@/lib/hosting/vercel-dns";
 
 export { vercelDefaultDns } from "@/lib/hosting/vercel-dns";
+
+function pickRankedValues(
+  rows: Array<string | { value?: string | string[]; rank?: number }> | undefined,
+): string[] {
+  if (!rows?.length) return [];
+  const ranked = [...rows].sort((a, b) => {
+    const ra = typeof a === "object" && a ? Number(a.rank ?? 99) : 99;
+    const rb = typeof b === "object" && b ? Number(b.rank ?? 99) : 99;
+    return ra - rb;
+  });
+  const out: string[] = [];
+  for (const row of ranked) {
+    if (typeof row === "string") {
+      out.push(...splitDnsValues(row));
+      continue;
+    }
+    const value = row?.value;
+    if (Array.isArray(value)) {
+      for (const item of value) out.push(...splitDnsValues(String(item || "")));
+    } else if (value) {
+      out.push(...splitDnsValues(String(value)));
+    }
+  }
+  return [...new Set(out.filter(Boolean))];
+}
 
 type VercelVerification = { domain: string; reason?: string; type: string; value: string };
 
@@ -59,25 +92,33 @@ export async function getVercelDnsHints(host: string): Promise<VercelDnsHint> {
   const fallback = vercelDefaultDns(host);
   if (!vercelDomainsConfigured()) return fallback;
   try {
-    const { res, json } = await vercelFetch(`/v6/domains/${encodeURIComponent(host)}/config`);
+    const project = encodeURIComponent(projectId());
+    const { res, json } = await vercelFetch(
+      `/v6/domains/${encodeURIComponent(host)}/config?projectIdOrName=${project}`,
+    );
     if (!res.ok) return fallback;
-    const cnames = (json.recommendedCNAME || json.cnames) as Array<string | { value?: string; rank?: number }> | undefined;
-    const aValues = (json.recommendedIPv4 || json.aValues) as Array<string | { value?: string }> | undefined;
-    const cnameValue =
-      (typeof cnames?.[0] === "string" ? cnames[0] : cnames?.[0]?.value) || "cname.vercel-dns.com";
-    const aValue =
-      (typeof aValues?.[0] === "string" ? aValues[0] : aValues?.[0]?.value) || "76.76.21.21";
+
+    const cnameValues = pickRankedValues(
+      (json.recommendedCNAME || json.cnames) as Array<string | { value?: string | string[]; rank?: number }> | undefined,
+    );
+    const ipv4Values = pickRankedValues(
+      (json.recommendedIPv4 || json.aValues) as Array<string | { value?: string | string[]; rank?: number }> | undefined,
+    );
+    const cnameValue = cnameValues[0] || "cname.vercel-dns.com";
+    const ips = ipv4Values.length ? ipv4Values : fallback.records.filter((r) => r.type === "A").map((r) => r.value);
+
     if (isApexHost(host)) {
+      const aRecords: DnsRecord[] = ips.map((value) => ({
+        type: "A",
+        name: "@",
+        value,
+        hint: apexARecordHint(ips.length > 1),
+      }));
       return {
-        target: aValue,
+        target: ips[0] || fallback.target,
         apex: true,
         records: [
-          {
-            type: "A",
-            name: "@",
-            value: aValue,
-            hint: "Root domain only. Name is usually @ or left blank — not your full domain. Value must be this IP, not a hostname.",
-          },
+          ...aRecords,
           {
             type: "CNAME",
             name: "www",

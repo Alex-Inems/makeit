@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dnsHostLabel, isApexHost, vercelDefaultDns } from "./vercel-dns";
+import { dnsHostLabel, isApexHost, splitDnsValues, vercelDefaultDns } from "./vercel-dns";
 
 describe("isApexHost", () => {
   it("treats simple two-label hosts as apex", () => {
@@ -29,6 +29,12 @@ describe("dnsHostLabel", () => {
   });
 });
 
+describe("splitDnsValues", () => {
+  it("splits comma-joined IPs into separate values", () => {
+    expect(splitDnsValues("216.198.79.1,64.29.17.1")).toEqual(["216.198.79.1", "64.29.17.1"]);
+  });
+});
+
 describe("vercelDefaultDns", () => {
   it("uses CNAME for subdomains", () => {
     expect(vercelDefaultDns("shop.brand.com")).toMatchObject({
@@ -38,20 +44,20 @@ describe("vercelDefaultDns", () => {
     });
   });
 
-  it("uses A + www CNAME for apex domains", () => {
-    expect(vercelDefaultDns("brand.com")).toMatchObject({
-      target: "76.76.21.21",
-      apex: true,
-      records: [
-        { type: "A", name: "@", value: "76.76.21.21" },
-        { type: "CNAME", name: "www", value: "cname.vercel-dns.com" },
-      ],
-    });
+  it("uses separate A records for apex domains", () => {
+    const dns = vercelDefaultDns("brand.com");
+    expect(dns.apex).toBe(true);
+    expect(dns.records.filter((r) => r.type === "A").map((r) => r.value)).toEqual([
+      "216.198.79.1",
+      "64.29.17.1",
+    ]);
+    expect(dns.records.some((r) => r.type === "CNAME" && r.name === "www")).toBe(true);
   });
 
   it("uses A for multi-part TLD apex (not CNAME)", () => {
     const dns = vercelDefaultDns("brand.co.uk");
     expect(dns.apex).toBe(true);
-    expect(dns.records[0]).toMatchObject({ type: "A", name: "@", value: "76.76.21.21" });
+    expect(dns.records[0]?.type).toBe("A");
+    expect(dns.records[0]?.name).toBe("@");
   });
 });

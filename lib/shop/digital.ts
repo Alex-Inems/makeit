@@ -247,11 +247,13 @@ export async function markOrderPaid(shopId: string, orderId: string, note?: stri
   const db = supabaseAdmin();
   const { data: order } = await db
     .from("orders")
-    .select("id, note, order_line_items(product_id)")
+    .select("id, name, email, note, financial_status, order_line_items(product_id)")
     .eq("id", orderId)
     .eq("shop_id", shopId)
     .maybeSingle();
   if (!order) throw new Error("Order not found");
+
+  const alreadyPaid = String(order.financial_status || "").toLowerCase() === "paid";
 
   await db
     .from("orders")
@@ -267,8 +269,26 @@ export async function markOrderPaid(shopId: string, orderId: string, note?: stri
   const productIds = [...new Set((order.order_line_items ?? []).map((line) => line.product_id).filter(Boolean))] as string[];
   if (!productIds.length) return;
   const { data: products } = await db.from("products").select("id, is_digital").in("id", productIds);
-  const allDigital = (products ?? []).length > 0 && (products ?? []).every((row) => row.is_digital);
+  const digitalIds = (products ?? []).filter((row) => row.is_digital).map((row) => row.id);
+  const allDigital = (products ?? []).length > 0 && digitalIds.length === (products ?? []).length;
   if (allDigital) {
     await db.from("orders").update({ fulfillment_status: "fulfilled" }).eq("id", orderId);
+  }
+
+  if (!alreadyPaid && digitalIds.length && order.email) {
+    try {
+      const { preferredStorefrontUrl } = await import("@/lib/shop/domains");
+      const { notifyDigitalReady } = await import("@/lib/shop/notify");
+      const { normalizeShopRow } = await import("@/lib/shop/domain-column");
+      const { data: shopRow } = await db.from("shops").select("*").eq("id", shopId).maybeSingle();
+      if (shopRow) {
+        const shop = normalizeShopRow(shopRow) as import("@/lib/shop/shop").Shop;
+        const base = preferredStorefrontUrl(shop).replace(/\/$/, "");
+        const downloadUrl = `${base}/account/downloads?order=${orderId}`;
+        await notifyDigitalReady(shop, { id: orderId, name: order.name || "Your order", email: order.email }, downloadUrl);
+      }
+    } catch (error) {
+      console.error("[notify] digital ready", error);
+    }
   }
 }

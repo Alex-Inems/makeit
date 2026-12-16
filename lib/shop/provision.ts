@@ -15,6 +15,7 @@ export async function provisionShop(input: {
   currency?: string;
   country_code?: string;
   industry?: string;
+  sell_mode?: "digital" | "store";
   accountId?: string;
   firstName?: string | null;
   host?: string | null;
@@ -92,7 +93,13 @@ export async function provisionShop(input: {
     },
     notifications: { inbox: [] },
     customer_accounts: { type: "optional" },
-    onboarding: { started: true, complete: false, color_set: Boolean(input.brand_color), look_set: false },
+    onboarding: {
+      started: true,
+      complete: false,
+      color_set: Boolean(input.brand_color),
+      look_set: false,
+      sell_mode: input.sell_mode === "digital" ? "digital" : "store",
+    },
     brand: {
       industry: input.industry || "",
       tagline: input.tagline || "",
@@ -100,10 +107,11 @@ export async function provisionShop(input: {
       banner_url: "",
       video_url: "",
       video_poster_url: "",
-      cta_label: "Shop products",
+      cta_label: input.sell_mode === "digital" ? "See downloads" : "Shop products",
       cta_url: "#products",
       hero_style: "classic",
       whatsapp: phone || "",
+      sell_mode: input.sell_mode === "digital" ? "digital" : "store",
     },
   });
   const { data: market } = await db

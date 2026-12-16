@@ -31,26 +31,40 @@ export async function GET(request: Request) {
   }
 }
 
-async function readCreateInput(request: Request): Promise<{ fields: Record<string, unknown>; files: File[] }> {
+async function readCreateInput(
+  request: Request,
+): Promise<{ fields: Record<string, unknown>; files: File[]; digitalFile: File | null }> {
   const type = request.headers.get("content-type") || "";
   if (type.includes("multipart/form-data")) {
     const form = await request.formData();
-    const files = [...form.getAll("images"), ...form.getAll("file")].filter((item): item is File => item instanceof File && item.size > 0);
+    const digitalRaw = form.get("digital");
+    const digitalFile = digitalRaw instanceof File && digitalRaw.size > 0 ? digitalRaw : null;
+    const files = [...form.getAll("images")].filter((item): item is File => item instanceof File && item.size > 0);
+    // Legacy single `file` field = cover image unless `digital` is present.
+    if (!files.length && !digitalFile) {
+      const legacy = form.get("file");
+      if (legacy instanceof File && legacy.size > 0) files.push(legacy);
+    } else {
+      for (const item of form.getAll("file")) {
+        if (item instanceof File && item.size > 0 && item !== digitalFile) files.push(item);
+      }
+    }
     const fields: Record<string, unknown> = {};
     for (const [key, value] of form.entries()) {
       if (typeof value === "string") fields[key] = value;
     }
-    return { fields, files };
+    return { fields, files, digitalFile };
   }
-  return { fields: (await request.json()) as Record<string, unknown>, files: [] };
+  return { fields: (await request.json()) as Record<string, unknown>, files: [], digitalFile: null };
 }
 
 export async function POST(request: Request) {
   const denied = await requireAdmin();
   if (denied) return denied;
   try {
-    const { fields, files } = await readCreateInput(request);
+    const { fields, files, digitalFile } = await readCreateInput(request);
     const wanted = String(fields.status || "active");
+    const isDigital = String(fields.is_digital || "") === "1" || String(fields.is_digital || "").toLowerCase() === "true";
     const tags = Array.isArray(fields.tags)
       ? fields.tags.map(String)
       : String(fields.tags || "")
@@ -67,11 +81,20 @@ export async function POST(request: Request) {
       price: nairaToKobo(Number(fields.price || 0)),
       compare_at_price: fields.compare_at_price ? nairaToKobo(Number(fields.compare_at_price)) : null,
       sku: fields.sku ? String(fields.sku) : undefined,
-      inventory: Number(fields.inventory || 0),
+      inventory: isDigital ? 0 : Number(fields.inventory || 0),
       seo_title: fields.seo_title ? String(fields.seo_title) : undefined,
       seo_description: fields.seo_description ? String(fields.seo_description) : undefined,
     });
     if (files.length) await attachProductImages(product.id, files);
+    if (isDigital || digitalFile) {
+      const shop = await getShop();
+      const { setProductDigitalFlag, uploadDigitalFile } = await import("@/lib/shop/digital");
+      if (digitalFile) {
+        await uploadDigitalFile(shop.id, product.id, digitalFile);
+      } else {
+        await setProductDigitalFlag(shop.id, product.id, true);
+      }
+    }
     let status = product.status as string;
     if (wanted !== "draft" && wanted !== "archived") {
       // Soft email reminder only — never leave a photo-ready product stuck as draft.

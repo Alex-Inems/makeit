@@ -63,20 +63,42 @@ export function dnsHostLabel(host: string) {
   return labels.slice(0, Math.max(1, labels.length - drop - 1)).join(".") || labels[0] || "www";
 }
 
+/** Split API quirks like "216.198.79.1,64.29.17.1" into one value per record. */
+export function splitDnsValues(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  return [
+    ...new Set(
+      raw
+        .split(/[\s,;]+/)
+        .map((part) => part.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+
+export function apexARecordHint(multi: boolean) {
+  if (multi) {
+    return "Add each IP as its own A record (same Name @). Do not paste both IPs into one value.";
+  }
+  return "Root domain only. Name is usually @ or left blank — not your full domain. Value must be this IP, not a hostname.";
+}
+
 /** Standard Vercel DNS when the Domains config API is unavailable. */
 export function vercelDefaultDns(host: string): VercelDnsHint {
   const apex = isApexHost(host);
   if (apex) {
+    // Current Vercel apex targets (project may return different IPs via the Domains API).
+    const ips = ["216.198.79.1", "64.29.17.1"];
     return {
-      target: "76.76.21.21",
+      target: ips[0],
       apex: true,
       records: [
-        {
+        ...ips.map((value) => ({
           type: "A",
           name: "@",
-          value: "76.76.21.21",
-          hint: "Root domain only. Name is usually @ or left blank — not your full domain. Value must be this IP, not a hostname.",
-        },
+          value,
+          hint: apexARecordHint(true),
+        })),
         {
           type: "CNAME",
           name: "www",
