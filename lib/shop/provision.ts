@@ -94,7 +94,7 @@ export async function finishShopExtras(input: {
 }
 
 function settingsPayload(input: {
-  phone: string | null;
+  phone?: string | null;
   policiesConsent?: boolean;
   brand_color?: string | null;
   industry?: string;
