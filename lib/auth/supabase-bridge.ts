@@ -5,10 +5,14 @@ import { hashPassword } from "@/lib/auth/password";
 
 function digitsPhone(value: string) {
   const digits = value.replace(/\D/g, "");
+  if (!digits) return value.trim();
+  // Already E.164-ish international (onboarding sends dial+national).
+  if (value.trim().startsWith("+") && digits.length >= 10 && digits.length <= 15) return `+${digits}`;
+  if (digits.length >= 11 && digits.length <= 15 && !digits.startsWith("0")) return `+${digits}`;
+  // Legacy Nigeria local formats.
   if (digits.length === 11 && digits.startsWith("0")) return `+234${digits.slice(1)}`;
   if (digits.length === 13 && digits.startsWith("234")) return `+${digits}`;
   if (digits.length === 10) return `+234${digits}`;
-  if (value.trim().startsWith("+") && digits.length >= 10) return `+${digits}`;
   return value.trim();
 }
 

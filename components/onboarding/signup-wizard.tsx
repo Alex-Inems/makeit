@@ -9,8 +9,14 @@ import { OnboardBack, OnboardNext, OnboardShell } from "@/components/onboarding/
 import { ProductStep } from "@/components/onboarding/product-step";
 import { readJson } from "@/lib/http/json";
 import { isValidEmail, normalizeEmail } from "@/lib/auth/email";
+import {
+  PHONE_COUNTRIES,
+  phoneCountryByCode,
+  validWhatsAppForCountry,
+  whatsappDigitsForCountry,
+} from "@/lib/onboarding/phone-countries";
+import { FIRST_NAME_SUGGESTIONS, shopNameSuggestions, taglineSuggestions } from "@/lib/onboarding/suggestions";
 import { SELL_KINDS } from "@/lib/onboarding/palette";
-import { validPhone } from "@/lib/storefront/model";
 import { storefrontHost, storefrontPath } from "@/lib/shop/url";
 
 const TOTAL = 4;
@@ -21,14 +27,40 @@ function handlePreview(value: string) {
 
 type SignupOk = { error?: string; shop?: { domain?: string; handle?: string }; timing_ms?: number };
 
+function SuggestRow({
+  label,
+  items,
+  onPick,
+}: {
+  label: string;
+  items: string[];
+  onPick: (value: string) => void;
+}) {
+  if (!items.length) return null;
+  return (
+    <div className="onboard-suggest" aria-label={label}>
+      <span className="onboard-suggest-label">{label}</span>
+      <div className="onboard-suggest-row">
+        {items.map((item) => (
+          <button key={item} type="button" className="onboard-suggest-chip" onClick={() => onPick(item)}>
+            {item}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function SignupWizard() {
   const [step, setStep] = useState(1);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [emailBusy, setEmailBusy] = useState(false);
   const [you, setYou] = useState({ first_name: "", email: "", password: "" });
   const [shop, setShop] = useState({
     name: "",
     phone: "",
+    phone_country: "NG",
     industry: "Other",
     sell_mode: "store" as "digital" | "store",
     consent: false,
@@ -39,7 +71,17 @@ export function SignupWizard() {
   const [done, setDone] = useState(false);
   const provisionRef = useRef<Promise<SignupOk> | null>(null);
   const provisionResultRef = useRef<SignupOk | null>(null);
+  const checkedEmailRef = useRef("");
   const handle = useMemo(() => handlePreview(shop.name), [shop.name]);
+  const phoneCountry = useMemo(() => phoneCountryByCode(shop.phone_country), [shop.phone_country]);
+  const shopIdeas = useMemo(
+    () => shopNameSuggestions({ firstName: you.first_name, industry: shop.industry, sellMode: shop.sell_mode }),
+    [you.first_name, shop.industry, shop.sell_mode],
+  );
+  const taglineIdeas = useMemo(
+    () => taglineSuggestions({ shopName: shop.name, industry: shop.industry, sellMode: shop.sell_mode }),
+    [shop.name, shop.industry, shop.sell_mode],
+  );
 
   function validateYou() {
     if (!you.first_name.trim()) return "Type your name.";
@@ -53,7 +95,9 @@ export function SignupWizard() {
     if (shop.name.trim().length < 2) return "Shop name needs at least 2 characters.";
     if (shop.sell_mode !== "digital" && shop.sell_mode !== "store") return "Pick physical store or digital products.";
     if (shop.sell_mode === "store" && !shop.industry.trim()) return "Pick what you sell.";
-    if (!validPhone(shop.phone)) return "Type a WhatsApp number, like 0803 000 0000.";
+    if (!validWhatsAppForCountry(phoneCountry, shop.phone)) {
+      return `Type a WhatsApp number for ${phoneCountry.label}, like ${phoneCountry.example}.`;
+    }
     if (!shop.consent) return "Tick the box so we can make your shop.";
     return "";
   }
@@ -62,6 +106,32 @@ export function SignupWizard() {
     if (!color.trim()) return "Pick a shop color.";
     if (!look.hero) return "Add a shop photo. This is the big picture at the top — not a product picture.";
     return "";
+  }
+
+  async function ensureEmailAvailable(rawEmail = you.email) {
+    const email = normalizeEmail(rawEmail);
+    if (!isValidEmail(email)) return "Type a full email, like you@email.com.";
+    if (checkedEmailRef.current === email) return "";
+    setEmailBusy(true);
+    try {
+      const res = await fetch("/api/auth/check-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const json = await readJson<{ available?: boolean; error?: string }>(res, {
+        error: "Could not check email",
+      });
+      if (!res.ok || json.available === false) {
+        return json.error || "That email is already registered. Log in instead.";
+      }
+      checkedEmailRef.current = email;
+      return "";
+    } catch {
+      return "Could not check email. Try again.";
+    } finally {
+      setEmailBusy(false);
+    }
   }
 
   function startProvision() {
@@ -75,11 +145,11 @@ export function SignupWizard() {
           email: normalizeEmail(you.email),
           password: you.password,
           name: shop.name.trim(),
-          phone: shop.phone.trim(),
+          phone: whatsappDigitsForCountry(phoneCountry, shop.phone),
           industry: shop.industry,
           sell_mode: shop.sell_mode,
-          currency: "NGN",
-          country_code: "NG",
+          currency: phoneCountry.currency,
+          country_code: phoneCountry.code,
           policies_consent: true,
           brand_color: color,
           tagline: look.tagline.trim(),
@@ -98,10 +168,15 @@ export function SignupWizard() {
     return run;
   }
 
-  function nextFromYou() {
+  async function nextFromYou() {
     const message = validateYou();
     if (message) {
       setError(message);
+      return;
+    }
+    const emailError = await ensureEmailAvailable();
+    if (emailError) {
+      setError(emailError);
       return;
     }
     setError("");
@@ -115,13 +190,17 @@ export function SignupWizard() {
       setStep(1);
       return;
     }
+    if (checkedEmailRef.current !== normalizeEmail(you.email)) {
+      setError("Check your email again before continuing.");
+      setStep(1);
+      return;
+    }
     const message = validateShop();
     if (message) {
       setError(message);
       return;
     }
     setError("");
-    // Create the store while they pick look — Looks good should feel instant.
     void startProvision().catch(() => undefined);
     setStep(3);
   }
@@ -150,7 +229,6 @@ export function SignupWizard() {
     try {
       const json = provisionResultRef.current || (await startProvision());
       setWebsite(storefrontPath(json.shop?.handle || handle));
-      // Advance immediately; uploads continue in the background.
       setBusy(false);
       setStep(4);
       void (async () => {
@@ -175,6 +253,7 @@ export function SignupWizard() {
       if (message.toLowerCase().includes("email")) {
         provisionRef.current = null;
         provisionResultRef.current = null;
+        checkedEmailRef.current = "";
         setStep(1);
       }
     }
@@ -207,10 +286,10 @@ export function SignupWizard() {
         title="Hi. Let’s make your shop."
         hint="Just your name, email, and a password."
         error={error}
-        onSubmit={nextFromYou}
+        onSubmit={() => void nextFromYou()}
         actions={
           <>
-            <OnboardNext>Continue</OnboardNext>
+            <OnboardNext busy={emailBusy}>Continue</OnboardNext>
             <p className="onboard-login">
               Already have a shop?{" "}
               <Link href="/admin/login">Log in</Link>
@@ -230,6 +309,11 @@ export function SignupWizard() {
               autoFocus
             />
           </label>
+          <SuggestRow
+            label="Ideas"
+            items={[...FIRST_NAME_SUGGESTIONS]}
+            onPick={(value) => setYou((current) => ({ ...current, first_name: value }))}
+          />
           <label className="onboard-label">
             Email
             <input
@@ -241,13 +325,23 @@ export function SignupWizard() {
               spellCheck={false}
               value={you.email}
               onChange={(event) => {
+                checkedEmailRef.current = "";
                 setYou((current) => ({ ...current, email: event.target.value }));
                 if (error) setError("");
               }}
-              onBlur={() => {
-                const trimmed = you.email.trim();
-                if (!trimmed) return;
-                if (!isValidEmail(trimmed)) setError("Type a full email, like you@email.com.");
+              onBlur={(event) => {
+                const trimmed = event.target.value.trim();
+                void (async () => {
+                  if (!trimmed) return;
+                  if (!isValidEmail(trimmed)) {
+                    setError("Type a full email, like you@email.com.");
+                    return;
+                  }
+                  setYou((current) => ({ ...current, email: trimmed }));
+                  const emailError = await ensureEmailAvailable(trimmed);
+                  if (emailError) setError(emailError);
+                  else setError((current) => (current.toLowerCase().includes("email") ? "" : current));
+                })();
               }}
               autoComplete="email"
               placeholder="you@email.com"
@@ -297,6 +391,11 @@ export function SignupWizard() {
               autoFocus
             />
           </label>
+          <SuggestRow
+            label="Try"
+            items={shopIdeas}
+            onPick={(value) => setShop((current) => ({ ...current, name: value }))}
+          />
           {shop.name.trim() ? <p className="onboard-url">Your link: {storefrontHost(handle)}</p> : null}
           <p className="onboard-label">What kind of shop?</p>
           <div className="onboard-mode" role="group" aria-label="Shop type">
@@ -335,15 +434,29 @@ export function SignupWizard() {
           ) : null}
           <label className="onboard-label">
             WhatsApp number
-            <input
-              className="onboard-input"
-              type="tel"
-              inputMode="tel"
-              value={shop.phone}
-              onChange={(event) => setShop((current) => ({ ...current, phone: event.target.value }))}
-              placeholder="0803 000 0000"
-              autoComplete="tel"
-            />
+            <div className="onboard-phone-row">
+              <select
+                className="onboard-country"
+                value={shop.phone_country}
+                aria-label="Country code"
+                onChange={(event) => setShop((current) => ({ ...current, phone_country: event.target.value }))}
+              >
+                {PHONE_COUNTRIES.map((row) => (
+                  <option key={row.code} value={row.code}>
+                    {row.flag} +{row.dial} {row.label}
+                  </option>
+                ))}
+              </select>
+              <input
+                className="onboard-input onboard-phone-input"
+                type="tel"
+                inputMode="tel"
+                value={shop.phone}
+                onChange={(event) => setShop((current) => ({ ...current, phone: event.target.value }))}
+                placeholder={phoneCountry.example}
+                autoComplete="tel-national"
+              />
+            </div>
           </label>
           <p className="onboard-note">A green chat button on your shop will open this number.</p>
           <label className="onboard-check">
@@ -383,6 +496,7 @@ export function SignupWizard() {
           color={color}
           storeName={shop.name}
           tagline={look.tagline}
+          taglineIdeas={taglineIdeas}
           logoPreview={look.logoPreview}
           heroPreview={look.heroPreview}
           onColor={setColor}

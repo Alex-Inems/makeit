@@ -1115,6 +1115,65 @@ select {
   color: var(--muted);
 }
 
+.onboard-suggest {
+  display: grid;
+  gap: 6px;
+  margin-top: -4px;
+}
+
+.onboard-suggest-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.onboard-suggest-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.onboard-suggest-chip {
+  max-width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #f7f7f7;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+
+.onboard-suggest-chip:hover {
+  border-color: var(--ink);
+  background: #fff;
+}
+
+.onboard-phone-row {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, 0.95fr) 1.35fr;
+  gap: 8px;
+}
+
+.onboard-country {
+  min-height: 48px;
+  width: 100%;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.onboard-phone-input {
+  min-width: 0;
+}
+
 .onboard-chips {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

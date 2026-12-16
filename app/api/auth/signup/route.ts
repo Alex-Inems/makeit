@@ -12,7 +12,7 @@ import { finishShopCritical, finishShopExtras, provisionShopFast } from "@/lib/s
 import { consented } from "@/lib/shop/policies";
 import { handleize } from "@/lib/shop/handle";
 import { incomingHost, shopSlug, storeHostname } from "@/lib/shop/url";
-import { validPhone } from "@/lib/storefront/model";
+import { digitsOnly } from "@/lib/storefront/model";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const maxDuration = 30;
@@ -49,9 +49,10 @@ export async function POST(request: Request) {
   if (!name) {
     return NextResponse.json({ error: "Store name is required" }, { status: 400 });
   }
-  const phone = String(body.phone || "").trim();
-  if (!validPhone(phone)) {
-    return NextResponse.json({ error: "Enter a valid WhatsApp number" }, { status: 400 });
+  const phone = digitsOnly(body.phone || "");
+  // Expect international digits (country code + national), 10–15 total.
+  if (phone.length < 10 || phone.length > 15 || phone.startsWith("0")) {
+    return NextResponse.json({ error: "Enter a valid WhatsApp number with country code" }, { status: 400 });
   }
   if (!consented(body.policies_consent)) {
     return NextResponse.json({ error: "Confirm the store policies to continue" }, { status: 400 });

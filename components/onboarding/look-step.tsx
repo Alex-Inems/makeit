@@ -7,6 +7,7 @@ export function LookStep({
   color,
   storeName,
   tagline,
+  taglineIdeas = [],
   logoPreview,
   heroPreview,
   onColor,
@@ -17,6 +18,7 @@ export function LookStep({
   color: string;
   storeName: string;
   tagline: string;
+  taglineIdeas?: string[];
   logoPreview: string;
   heroPreview: string;
   onColor: (hex: string) => void;
@@ -39,6 +41,18 @@ export function LookStep({
           placeholder="Fresh meals. Ready today."
         />
       </label>
+      {taglineIdeas.length ? (
+        <div className="onboard-suggest" aria-label="Tagline ideas">
+          <span className="onboard-suggest-label">Try</span>
+          <div className="onboard-suggest-row">
+            {taglineIdeas.map((item) => (
+              <button key={item} type="button" className="onboard-suggest-chip" onClick={() => onTagline(item)}>
+                {item}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <p className="onboard-note">The big photo at the top of your website is a shop photo — not a product picture.</p>
       <button type="button" className="onboard-photo is-banner" onClick={() => heroInput.current?.click()}>
         {heroPreview ? <img src={heroPreview} alt="" /> : <span>Add your shop photo</span>}

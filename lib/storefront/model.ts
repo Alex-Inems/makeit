@@ -179,6 +179,7 @@ export function phoneFromText(value?: string | null) {
 export function whatsappHref(phone?: string | null, text?: string) {
   const digits = digitsOnly(phone);
   if (!digits) return "";
+  // Already international (no trunk 0), or legacy NG local starting with 0.
   const intl = digits.startsWith("0") ? `234${digits.slice(1)}` : digits;
   const url = new URL(`https://wa.me/${intl}`);
   if (text) url.searchParams.set("text", text);
