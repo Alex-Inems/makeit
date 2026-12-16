@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { normalizeEmail } from "@/lib/auth/account";
+import { isValidEmail, normalizeEmail } from "@/lib/auth/account";
 import { hashPassword } from "@/lib/auth/password";
 import { ACCOUNT_COOKIE, SHOP_COOKIE } from "@/lib/auth/constants";
 import { accountCookie, shopCookie, signAccountId } from "@/lib/auth/session";
@@ -33,8 +33,8 @@ export async function POST(request: Request) {
   const password = String(body.password || "");
   const firstName = String(body.first_name || "").trim() || null;
   const name = String(body.name || "").trim();
-  if (!email || !email.includes("@")) {
-    return NextResponse.json({ error: "Enter a valid email" }, { status: 400 });
+  if (!isValidEmail(email)) {
+    return NextResponse.json({ error: "Enter a full email, like you@email.com." }, { status: 400 });
   }
   if (password.length < 8) {
     return NextResponse.json({ error: "Password must be at least 8 characters" }, { status: 400 });

@@ -8,6 +8,7 @@ import { LookStep } from "@/components/onboarding/look-step";
 import { OnboardBack, OnboardNext, OnboardShell } from "@/components/onboarding/shell";
 import { ProductStep } from "@/components/onboarding/product-step";
 import { readJson } from "@/lib/http/json";
+import { isValidEmail, normalizeEmail } from "@/lib/auth/account";
 import { SELL_KINDS } from "@/lib/onboarding/palette";
 import { validPhone } from "@/lib/storefront/model";
 import { storefrontHost, storefrontPath } from "@/lib/shop/url";
@@ -42,8 +43,8 @@ export function SignupWizard() {
       setError("Type your name.");
       return;
     }
-    if (!you.email.includes("@")) {
-      setError("Type an email, like you@email.com.");
+    if (!isValidEmail(you.email)) {
+      setError("Type a full email, like you@email.com.");
       return;
     }
     if (you.password.length < 8) {
@@ -78,7 +79,7 @@ export function SignupWizard() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         first_name: you.first_name.trim(),
-        email: you.email.trim(),
+        email: normalizeEmail(you.email),
         password: you.password,
         name: shop.name.trim(),
         phone: shop.phone.trim(),
@@ -170,6 +171,10 @@ export function SignupWizard() {
             <input
               className="onboard-input"
               type="email"
+              inputMode="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               value={you.email}
               onChange={(event) => setYou((current) => ({ ...current, email: event.target.value }))}
               autoComplete="email"
