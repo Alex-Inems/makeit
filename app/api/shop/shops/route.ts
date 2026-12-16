@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { getAccount } from "@/lib/auth/account";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
+import { deleteOwnedShop } from "@/lib/shop/delete-shop";
 import { getShop, isMissingRelation, listShopsForAccount } from "@/lib/shop/shop";
 import { provisionShop } from "@/lib/shop/provision";
 import { SHOP_COOKIE } from "@/lib/auth/constants";
-import { shopCookie } from "@/lib/auth/session";
+import { clearShopCookie, shopCookie } from "@/lib/auth/session";
 import { consented } from "@/lib/shop/policies";
 import { incomingHost } from "@/lib/shop/url";
 import { validPhone } from "@/lib/storefront/model";
@@ -85,4 +86,53 @@ export async function PATCH(request: Request) {
   const res = NextResponse.json({ ok: true, id });
   res.cookies.set(SHOP_COOKIE, id, shopCookie());
   return res;
+}
+
+export async function DELETE(request: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const account = await getAccount();
+  if (!account) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    const body = (await request.json().catch(() => ({}))) as { id?: string; confirm?: string };
+    let shopId = String(body.id || "").trim();
+    let shopName = "";
+    try {
+      const current = await getShop();
+      if (!shopId) shopId = current.id;
+      shopName = current.name;
+    } catch {
+      /* id may be provided */
+    }
+    if (!shopId) return Response.json({ error: "No store to delete" }, { status: 400 });
+
+    const shops = await listShopsForAccount(account.id);
+    const target = shops.find((shop) => shop.id === shopId);
+    if (!target) return Response.json({ error: "Store not found" }, { status: 404 });
+    shopName = target.name || shopName;
+
+    const confirm = String(body.confirm || "").trim();
+    if (confirm.toLowerCase() !== "delete" && confirm !== shopName) {
+      return Response.json(
+        { error: `Type DELETE or the shop name (“${shopName}”) to confirm.` },
+        { status: 400 },
+      );
+    }
+
+    const { remainingShopIds } = await deleteOwnedShop(account.id, shopId);
+    const res = NextResponse.json({
+      ok: true,
+      deleted_shop_id: shopId,
+      remaining: remainingShopIds.length,
+    });
+    if (remainingShopIds[0]) {
+      res.cookies.set(SHOP_COOKIE, remainingShopIds[0], shopCookie());
+    } else {
+      const cleared = clearShopCookie();
+      res.cookies.set(cleared.name, cleared.value, cleared.options);
+    }
+    return res;
+  } catch (error) {
+    return shopError(error as { message?: string });
+  }
 }

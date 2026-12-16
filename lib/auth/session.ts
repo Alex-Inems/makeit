@@ -61,8 +61,25 @@ export function shopCookie() {
   };
 }
 
+function clearCookieOptions() {
+  const domain = cookieDomain();
+  return {
+    path: "/",
+    maxAge: 0,
+    ...(domain ? { domain } : {}),
+  };
+}
+
 export function clearShopCookie() {
-  return { name: SHOP_COOKIE, value: "", options: { path: "/", maxAge: 0 } };
+  return { name: SHOP_COOKIE, value: "", options: clearCookieOptions() };
+}
+
+export function clearAccountCookie() {
+  return { name: ACCOUNT_COOKIE, value: "", options: clearCookieOptions() };
+}
+
+export function clearedSessionCookies() {
+  return clearCookieOptions();
 }
 
 export { ACCOUNT_COOKIE, SHOP_COOKIE };

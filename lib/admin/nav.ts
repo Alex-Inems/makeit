@@ -27,4 +27,5 @@ export const settingsNav: NavChild[] = [
   { href: "/admin/settings/shipping", label: "Delivery", hint: "How you send orders" },
   { href: "/admin/settings/domains", label: "Shop link", hint: "Your website address" },
   { href: "/admin/settings/notifications", label: "Alerts", hint: "When a new order comes in" },
+  { href: "/admin/settings/account", label: "Delete store or account", hint: "Remove this shop or close your login" },
 ];
