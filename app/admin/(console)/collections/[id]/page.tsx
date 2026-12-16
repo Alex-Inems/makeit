@@ -79,6 +79,7 @@ function CategoryEditor() {
     }
     setCollection((current) => (current ? { ...current, ...json.collection } : json.collection));
     setSaved("Saved");
+    router.push("/admin");
   }
 
   async function remove() {
@@ -90,7 +91,7 @@ function CategoryEditor() {
       setError(json.error || "Could not delete");
       return;
     }
-    router.push("/admin/collections");
+    router.push("/admin");
     router.refresh();
   }
 

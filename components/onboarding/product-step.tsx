@@ -71,7 +71,8 @@ export function ProductStep({
       onError(json.error || "Could not save item");
       return;
     }
-    await fetch("/api/shop/onboarding", {
+    // Don't block UI on onboarding flag or media uploads.
+    void fetch("/api/shop/onboarding", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ complete: true }),
@@ -83,7 +84,7 @@ export function ProductStep({
   async function skip() {
     onBusy(true);
     onError("");
-    await fetch("/api/shop/onboarding", {
+    void fetch("/api/shop/onboarding", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ complete: true }),

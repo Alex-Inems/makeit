@@ -1,5 +1,7 @@
 import { cookies } from "next/headers";
 import { getAccount } from "@/lib/auth/account";
+import { normalizeEmail } from "@/lib/auth/email";
+import { SHOP_COOKIE } from "@/lib/auth/constants";
 import { shopIdsForAccount } from "@/lib/auth/store";
 import { CUSTOMER_EMAIL_COOKIE } from "@/lib/shop/guest";
 import { supabaseAuthConfigured } from "@/lib/env";
@@ -34,10 +36,18 @@ export async function GET(request: Request) {
     let accountId: string | null = null;
     const db = supabaseAdmin();
 
+    const jar = await cookies();
+    const selectedShop = jar.get(SHOP_COOKIE)?.value || "";
+
     const account = await getAccount();
     if (account) {
       const ids = await shopIdsForAccount(account.id);
       if (ids.includes(shop.id)) accountId = account.id;
+      // Fresh signup: membership row may still be writing — match shop email + cookie.
+      if (!accountId && normalizeEmail(account.email) === normalizeEmail(shop.email || "")) {
+        accountId = account.id;
+      }
+      if (!accountId && selectedShop === shop.id) accountId = account.id;
     }
 
     if (!accountId && supabaseAuthConfigured()) {

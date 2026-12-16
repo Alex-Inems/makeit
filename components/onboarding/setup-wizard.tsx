@@ -136,7 +136,9 @@ export function SetupWizard() {
         error={error}
         onBusy={setBusy}
         onError={setError}
-        onDone={() => setDone(true)}
+        onDone={() => {
+          window.location.assign("/admin");
+        }}
       />
     </OnboardShell>
   );

@@ -66,13 +66,9 @@ export default function NewProductPage() {
       setError(json.error || "Could not save");
       return;
     }
-    if (json.product?.status && json.product.status !== "active") {
-      setSaving(false);
-      setError("Saved as hidden. Open the product and set “Show in shop” to Yes after verifying email.");
-      router.push(`/admin/products/${json.product.id}`);
-      return;
-    }
-    router.push("/admin/products?added=1");
+    // Media may still be uploading in the background — go Home immediately.
+    setSaving(false);
+    router.push("/admin");
   }
 
   return (

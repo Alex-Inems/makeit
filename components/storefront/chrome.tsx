@@ -69,7 +69,11 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
         if (json?.owner && json.dashboard_url) setDashboardUrl(String(json.dashboard_url));
         else setDashboardUrl("");
       })
-      .catch(() => setDashboardUrl(""));
+      .catch(() => {
+        // Same-origin fallback while cookies settle after signup.
+        const app = (process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
+        if (app) setDashboardUrl(`${app}/admin`);
+      });
     void storeFetch("/api/shop/catalog", undefined, pathname, storeHandle)
       .then(async (res) => {
         if (!res.ok) throw new Error("offline");

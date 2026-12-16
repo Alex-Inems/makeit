@@ -61,8 +61,8 @@ export async function publishProduct(productId: string) {
   if (error) throw new Error(error.message);
 }
 
-export async function attachProductImages(productId: string, files: File[]) {
-  const shop = await getShop();
+export async function attachProductImages(productId: string, files: File[], shopId?: string) {
+  const shop = shopId ? { id: shopId } : await getShop();
   const db = supabaseAdmin();
   const { data: last } = await db
     .from("product_media")
@@ -72,19 +72,90 @@ export async function attachProductImages(productId: string, files: File[]) {
     .limit(1)
     .maybeSingle();
   let position = (last?.position ?? 0) + 1;
-  for (const file of files) {
-    if (!(file instanceof File) || !file.size) continue;
-    const src = await uploadShopImage(shop.id, file);
-    const { error } = await db.from("product_media").insert({
+  const usable = files.filter((file) => file instanceof File && file.size > 0);
+  const uploaded = await Promise.all(
+    usable.map(async (file, index) => {
+      const src = await uploadShopImage(shop.id, file);
+      return { src, alt: file.name || null, position: position + index };
+    }),
+  );
+  if (!uploaded.length) return;
+  const { error } = await db.from("product_media").insert(
+    uploaded.map((row) => ({
       product_id: productId,
-      src,
-      alt: file.name || null,
-      position,
+      src: row.src,
+      alt: row.alt,
+      position: row.position,
       media_type: "image",
-    });
-    if (error) throw new Error(error.message);
-    position += 1;
-  }
+    })),
+  );
+  if (error) throw new Error(error.message);
+}
+
+/** Variant / inventory / collection rows — safe to finish after the create response. */
+export async function finishProductBootstrap(
+  product: { id: string; shop_id: string; title?: string },
+  input: {
+    price?: number;
+    compare_at_price?: number | null;
+    sku?: string;
+    inventory?: number;
+    vendor?: string;
+  },
+) {
+  const db = supabaseAdmin();
+  const handle = handleize(input.sku || product.title || product.id);
+  const [, variantResult] = await Promise.all([
+    db.from("product_options").insert({ product_id: product.id, name: "Title", position: 1 }),
+    db
+      .from("product_variants")
+      .insert({
+        product_id: product.id,
+        shop_id: product.shop_id,
+        title: "Default Title",
+        sku: input.sku || handle.replace(/-/g, "").toUpperCase().slice(0, 32),
+        price: input.price ?? 0,
+        compare_at_price: input.compare_at_price ?? null,
+      })
+      .select("*")
+      .single(),
+  ]);
+  if (variantResult.error || !variantResult.data) throw new Error(variantResult.error?.message || "Could not create variant");
+  const variant = variantResult.data;
+
+  const [{ data: item, error: itemError }, locationId, allCollection] = await Promise.all([
+    db
+      .from("inventory_items")
+      .insert({
+        shop_id: product.shop_id,
+        variant_id: variant.id,
+        sku: variant.sku,
+        tracked: true,
+        cost: Math.round((input.price ?? 0) * 0.45),
+      })
+      .select("*")
+      .single(),
+    defaultLocationId(product.shop_id),
+    db.from("collections").select("id").eq("shop_id", product.shop_id).eq("handle", "all").maybeSingle(),
+  ]);
+  if (itemError || !item) throw new Error(itemError?.message || "Could not create inventory");
+
+  await Promise.all([
+    locationId
+      ? db.from("inventory_levels").insert({
+          inventory_item_id: item.id,
+          location_id: locationId,
+          available: input.inventory ?? 0,
+        })
+      : Promise.resolve(),
+    allCollection.data?.id
+      ? db.from("collection_products").insert({
+          collection_id: allCollection.data.id,
+          product_id: product.id,
+          position: 1,
+        })
+      : Promise.resolve(),
+  ]);
 }
 
 export async function createProduct(input: {
@@ -100,6 +171,8 @@ export async function createProduct(input: {
   inventory?: number;
   seo_title?: string;
   seo_description?: string;
+  /** When true, only insert the products row — caller schedules finishProductBootstrap. */
+  deferBootstrap?: boolean;
 }) {
   const shop = await getShop();
   const db = supabaseAdmin();
@@ -124,48 +197,20 @@ export async function createProduct(input: {
     .single();
   if (error) throw new Error(error.message);
 
-  await db.from("product_options").insert({ product_id: product.id, name: "Title", position: 1 });
-  const { data: variant, error: variantError } = await db
-    .from("product_variants")
-    .insert({
-      product_id: product.id,
-      shop_id: shop.id,
-      title: "Default Title",
-      sku: input.sku || handle.replace(/-/g, "").toUpperCase(),
-      price: input.price ?? 0,
-      compare_at_price: input.compare_at_price ?? null,
-    })
-    .select("*")
-    .single();
-  if (variantError) throw new Error(variantError.message);
-
-  const { data: item, error: itemError } = await db
-    .from("inventory_items")
-    .insert({
-      shop_id: shop.id,
-      variant_id: variant.id,
-      sku: variant.sku,
-      tracked: true,
-      cost: Math.round((input.price ?? 0) * 0.45),
-    })
-    .select("*")
-    .single();
-  if (itemError) throw new Error(itemError.message);
-
-  const locationId = await defaultLocationId(shop.id);
-  if (locationId) {
-    await db.from("inventory_levels").insert({
-      inventory_item_id: item.id,
-      location_id: locationId,
-      available: input.inventory ?? 0,
+  if (input.deferBootstrap) {
+    return Object.assign(product, {
+      _bootstrap: {
+        price: input.price,
+        compare_at_price: input.compare_at_price,
+        sku: input.sku,
+        inventory: input.inventory,
+        vendor: input.vendor ?? shop.name,
+      },
+      _shopId: shop.id,
     });
   }
 
-  const { data: all } = await db.from("collections").select("id").eq("shop_id", shop.id).eq("handle", "all").maybeSingle();
-  if (all?.id) {
-    await db.from("collection_products").insert({ collection_id: all.id, product_id: product.id, position: 1 });
-  }
-
+  await finishProductBootstrap(product, input);
   return product;
 }
 

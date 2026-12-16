@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
 import { parsePayments, redactPaymentsForClient } from "@/lib/shop/payments";
@@ -44,6 +45,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
+  const started = Date.now();
   const denied = await requireAdmin();
   if (denied) return denied;
   try {
@@ -54,6 +56,9 @@ export async function PATCH(request: Request) {
       const { error } = await db.from("shops").update({ ...body.shop, updated_at: new Date().toISOString() }).eq("id", shop.id);
       if (error) return shopError(error);
     }
+
+    let pendingSubaccount: ReturnType<typeof parsePayments> | null = null;
+
     if (body.settings) {
       const { data: existing } = await db.from("shop_settings").select("*").eq("shop_id", shop.id).maybeSingle();
       const incoming = body.settings as Record<string, unknown>;
@@ -66,20 +71,11 @@ export async function PATCH(request: Request) {
       if (payments && typeof payments === "object") {
         const prev = parsePayments(existing?.payments);
         const nextPay = parsePayments(payments);
-        // Empty secret in the form means "keep existing", never wipe or echo the key.
         if (!nextPay.paystack_secret_key) nextPay.paystack_secret_key = prev.paystack_secret_key;
         if (!nextPay.paystack_subaccount_code) nextPay.paystack_subaccount_code = prev.paystack_subaccount_code;
-        // Create/update Paystack subaccount so Card/OPay settles to this store (platform keeps fee %).
-        try {
-          payments = await ensureShopSubaccount({
-            shopName: String(shop.name || "Store"),
-            shopEmail: shop.email,
-            payments: nextPay,
-          });
-        } catch (error) {
-          const message = error instanceof Error ? error.message : "Could not link payout account";
-          return Response.json({ error: message }, { status: 400 });
-        }
+        payments = nextPay;
+        // Paystack network call is slow — finish after the response.
+        pendingSubaccount = nextPay;
       }
 
       const next = {
@@ -93,12 +89,31 @@ export async function PATCH(request: Request) {
       const { error } = await db.from("shop_settings").upsert(next);
       if (error) return shopError(error);
     }
+
+    if (pendingSubaccount) {
+      const shopId = shop.id;
+      const shopName = String(shop.name || "Store");
+      const shopEmail = shop.email;
+      const paymentsSnapshot = pendingSubaccount;
+      after(() => {
+        void ensureShopSubaccount({ shopName, shopEmail, payments: paymentsSnapshot })
+          .then(async (updated) => {
+            await db
+              .from("shop_settings")
+              .update({ payments: updated, updated_at: new Date().toISOString() })
+              .eq("shop_id", shopId);
+          })
+          .catch((error) => console.error("[settings] paystack subaccount", error));
+      });
+    }
+
     const fresh = await getShop();
     const { data: settings } = await db.from("shop_settings").select("*").eq("shop_id", shop.id).maybeSingle();
+    const ms = Date.now() - started;
     return Response.json({
       shop: fresh,
       settings: settingsForClient(settings as Record<string, unknown> | null),
-      paystack: paystackDashboard(),
+      timing_ms: ms,
     });
   } catch (error) {
     return shopError(error as { message?: string });

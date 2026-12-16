@@ -96,10 +96,7 @@ function ProductEditor() {
     }
     setProduct(json.product);
     setSaved("Saved");
-    // Stay on the editor on phones so edits feel instant; desktop returns to the list.
-    if (typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches) {
-      router.push("/admin/products");
-    }
+    router.push("/admin");
   }
 
   return (

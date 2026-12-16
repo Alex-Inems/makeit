@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { ACCOUNT_COOKIE } from "./constants";
 import { readAccountId } from "./session";
@@ -12,7 +13,8 @@ export type Account = {
   last_name: string | null;
 };
 
-export async function getAccount(): Promise<Account | null> {
+/** Per-request memo — admin routes often call this more than once. */
+export const getAccount = cache(async (): Promise<Account | null> => {
   try {
     const jar = await cookies();
     const id = readAccountId(jar.get(ACCOUNT_COOKIE)?.value);
@@ -23,4 +25,4 @@ export async function getAccount(): Promise<Account | null> {
   } catch {
     return null;
   }
-}
+});

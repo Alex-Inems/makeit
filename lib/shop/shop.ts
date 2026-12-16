@@ -154,6 +154,17 @@ export async function getShop(): Promise<Shop> {
   const selected = jar.get(SHOP_COOKIE)?.value;
   const account = await getAccount();
   if (account) {
+    // Fast path: shop cookie → one shops row (skip account_shops listing).
+    if (selected) {
+      const { data, error } = await db.from("shops").select("*").eq("id", selected).maybeSingle();
+      if (error) throw new Error(error.message);
+      if (data) {
+        const emailMatch = String(data.email || "").toLowerCase() === account.email.toLowerCase();
+        if (emailMatch) return normalizeShopRow(data) as Shop;
+        const ids = await shopIdsForAccount(account.id);
+        if (ids.includes(selected)) return normalizeShopRow(data) as Shop;
+      }
+    }
     const shops = await listShopsForAccount(account.id);
     const allowed = selected ? shops.find((shop) => shop.id === selected) : shops[0];
     const id = allowed?.id ?? shops[0]?.id;
@@ -161,14 +172,6 @@ export async function getShop(): Promise<Shop> {
       const { data, error } = await db.from("shops").select("*").eq("id", id).maybeSingle();
       if (error) throw new Error(error.message);
       if (data) return normalizeShopRow(data) as Shop;
-    }
-    // Fresh signup: account_shops / shop row may still be writing.
-    if (selected) {
-      const { data, error } = await db.from("shops").select("*").eq("id", selected).maybeSingle();
-      if (error) throw new Error(error.message);
-      if (data && String(data.email || "").toLowerCase() === account.email.toLowerCase()) {
-        return normalizeShopRow(data) as Shop;
-      }
     }
     const { pendingShopForAccount } = await import("@/lib/auth/pending-signup");
     const pending = pendingShopForAccount(account.id, selected);

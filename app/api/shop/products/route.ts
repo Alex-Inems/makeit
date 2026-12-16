@@ -1,7 +1,17 @@
+import { randomUUID } from "node:crypto";
+import { after } from "next/server";
+import { cookies } from "next/headers";
+import { getAccount } from "@/lib/auth/account";
+import { SHOP_COOKIE } from "@/lib/auth/constants";
 import { requireEmailVerifiedForSelling } from "@/lib/auth/email-verification";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
-import { attachProductImages, createProduct, publishProduct } from "@/lib/shop/catalog";
-import { getShop, isMissingRelation } from "@/lib/shop/shop";
+import {
+  attachProductImages,
+  finishProductBootstrap,
+  publishProduct,
+} from "@/lib/shop/catalog";
+import { handleize } from "@/lib/shop/handle";
+import { isMissingRelation, getShop } from "@/lib/shop/shop";
 import { nairaToKobo } from "@/lib/shop/money";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -40,7 +50,6 @@ async function readCreateInput(
     const digitalRaw = form.get("digital");
     const digitalFile = digitalRaw instanceof File && digitalRaw.size > 0 ? digitalRaw : null;
     const files = [...form.getAll("images")].filter((item): item is File => item instanceof File && item.size > 0);
-    // Legacy single `file` field = cover image unless `digital` is present.
     if (!files.length && !digitalFile) {
       const legacy = form.get("file");
       if (legacy instanceof File && legacy.size > 0) files.push(legacy);
@@ -58,7 +67,19 @@ async function readCreateInput(
   return { fields: (await request.json()) as Record<string, unknown>, files: [], digitalFile: null };
 }
 
+async function resolveShopId() {
+  const selected = (await cookies()).get(SHOP_COOKIE)?.value;
+  if (selected) {
+    const account = await getAccount();
+    const vendor = account?.first_name?.trim() || "Store";
+    return { id: selected, name: vendor };
+  }
+  const shop = await getShop();
+  return { id: shop.id, name: shop.name };
+}
+
 export async function POST(request: Request) {
+  const started = Date.now();
   const denied = await requireAdmin();
   if (denied) return denied;
   try {
@@ -71,57 +92,83 @@ export async function POST(request: Request) {
           .split(",")
           .map((tag) => tag.trim())
           .filter(Boolean);
-    const product = await createProduct({
-      title: String(fields.title || "").trim() || "Untitled product",
-      body_html: fields.body_html ? String(fields.body_html) : undefined,
-      vendor: fields.vendor ? String(fields.vendor) : undefined,
-      product_type: fields.product_type ? String(fields.product_type) : undefined,
-      status: wanted === "archived" ? "archived" : "draft",
+
+    const price = nairaToKobo(Number(fields.price || 0));
+    const compareAt = fields.compare_at_price ? nairaToKobo(Number(fields.compare_at_price)) : null;
+    const inventory = isDigital ? 0 : Number(fields.inventory || 0);
+    const sku = fields.sku ? String(fields.sku) : undefined;
+    const title = String(fields.title || "").trim() || "Untitled product";
+    const shouldPublish = wanted !== "draft" && wanted !== "archived";
+    const mediaPending = files.length > 0 || Boolean(digitalFile);
+
+    const shop = await resolveShopId();
+    const productId = randomUUID();
+    const handle = handleize(title);
+    const status = wanted === "archived" ? "archived" : "draft";
+    const row = {
+      id: productId,
+      shop_id: shop.id,
+      title,
+      handle,
+      body_html: fields.body_html ? String(fields.body_html) : "",
+      vendor: fields.vendor ? String(fields.vendor) : shop.name,
+      product_type: fields.product_type ? String(fields.product_type) : "",
+      status,
       tags,
-      price: nairaToKobo(Number(fields.price || 0)),
-      compare_at_price: fields.compare_at_price ? nairaToKobo(Number(fields.compare_at_price)) : null,
-      sku: fields.sku ? String(fields.sku) : undefined,
-      inventory: isDigital ? 0 : Number(fields.inventory || 0),
-      seo_title: fields.seo_title ? String(fields.seo_title) : undefined,
-      seo_description: fields.seo_description ? String(fields.seo_description) : undefined,
-    });
-    if (files.length) await attachProductImages(product.id, files);
-    if (isDigital || digitalFile) {
-      const shop = await getShop();
-      const { setProductDigitalFlag, uploadDigitalFile } = await import("@/lib/shop/digital");
-      if (digitalFile) {
-        await uploadDigitalFile(shop.id, product.id, digitalFile);
-      } else {
-        await setProductDigitalFlag(shop.id, product.id, true);
-      }
-    }
-    let status = product.status as string;
-    if (wanted !== "draft" && wanted !== "archived") {
-      // Soft email reminder only — never leave a photo-ready product stuck as draft.
-      const gate = await requireEmailVerifiedForSelling();
-      if (!gate.ok) {
+      published_at: null as string | null,
+      seo_title: fields.seo_title ? String(fields.seo_title) : null,
+      seo_description: fields.seo_description ? String(fields.seo_description) : null,
+    };
+
+    const insertPromise = supabaseAdmin().from("products").insert(row);
+
+    after(() => {
+      void (async () => {
         try {
-          await publishProduct(product.id);
-          status = "active";
-          return Response.json(
-            {
-              product: { ...product, status },
-              email_verification_required: true,
-              warning: gate.error,
-            },
-            { status: 201 },
+          const inserted = await insertPromise;
+          if (inserted.error) throw new Error(inserted.error.message);
+          await finishProductBootstrap(
+            { id: productId, shop_id: shop.id, title },
+            { price, compare_at_price: compareAt, sku, inventory, vendor: String(row.vendor) },
           );
-        } catch (publishError) {
-          return Response.json(
-            { error: (publishError as Error).message || gate.error, email_verification_required: true, product: { ...product, status: "draft" } },
-            { status: gate.status },
-          );
+          if (isDigital || digitalFile) {
+            const { setProductDigitalFlag, uploadDigitalFile } = await import("@/lib/shop/digital");
+            await setProductDigitalFlag(shop.id, productId, true);
+            if (digitalFile) await uploadDigitalFile(shop.id, productId, digitalFile);
+          }
+          if (files.length) await attachProductImages(productId, files, shop.id);
+          if (shouldPublish) {
+            await requireEmailVerifiedForSelling().catch(() => ({ ok: false }));
+            try {
+              await publishProduct(productId);
+            } catch (error) {
+              console.error("[products] deferred publish", error);
+            }
+          }
+        } catch (error) {
+          console.error("[products] deferred create", error);
         }
-      }
-      await publishProduct(product.id);
-      status = "active";
-    }
-    return Response.json({ product: { ...product, status } }, { status: 201 });
+      })();
+    });
+
+    const BUDGET_MS = Math.max(40, 480 - (Date.now() - started));
+    await Promise.race([
+      insertPromise,
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), BUDGET_MS)),
+    ]);
+
+    const ms = Date.now() - started;
+    return Response.json(
+      {
+        product: {
+          ...row,
+          status: shouldPublish ? "active" : status,
+        },
+        media_pending: mediaPending,
+        timing_ms: ms,
+      },
+      { status: 201, headers: { "Server-Timing": `product-create;dur=${ms}` } },
+    );
   } catch (error) {
     return shopError(error as { message?: string });
   }

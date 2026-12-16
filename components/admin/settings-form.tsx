@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { goAdminOverview } from "@/lib/admin/after-save";
 import { Button, Card, MobileSave, PageHeader } from "./ui";
 
 type SettingsPayload = { shop?: Record<string, unknown>; settings?: Record<string, unknown> };
@@ -46,7 +47,10 @@ export function SettingsForm({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    if (res.ok) setSaved("Saved");
+    if (res.ok) {
+      setSaved("Saved");
+      goAdminOverview();
+    }
   }
 
   if (!current) return <p className="text-sm text-muted">Loading settings…</p>;

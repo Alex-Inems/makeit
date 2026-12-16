@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import "server-only";
 
 import { adminSecret } from "@/lib/env";
+import { configuredAppDomain, isLocalHostname } from "@/lib/shop/url";
 import { ACCOUNT_COOKIE, SHOP_COOKIE } from "./constants";
 
 export function signAccountId(id: string) {
@@ -28,23 +29,35 @@ export function readAccountId(token: string | undefined | null) {
   return id;
 }
 
+/** Share session across store subdomains (shop.app.com + app.com). */
+function cookieDomain(): string | undefined {
+  const host = configuredAppDomain();
+  if (!host || isLocalHostname(host)) return undefined;
+  if (host.endsWith(".vercel.app") || host.endsWith(".now.sh")) return undefined;
+  return host.startsWith(".") ? host : `.${host}`;
+}
+
 export function accountCookie() {
+  const domain = cookieDomain();
   return {
     httpOnly: true,
     path: "/",
     sameSite: "lax" as const,
     secure: process.env.NODE_ENV === "production",
     maxAge: 60 * 60 * 24 * 30,
+    ...(domain ? { domain } : {}),
   };
 }
 
 export function shopCookie() {
+  const domain = cookieDomain();
   return {
     httpOnly: true,
     path: "/",
     sameSite: "lax" as const,
     secure: process.env.NODE_ENV === "production",
     maxAge: 60 * 60 * 24 * 365,
+    ...(domain ? { domain } : {}),
   };
 }
 

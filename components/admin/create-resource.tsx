@@ -59,7 +59,7 @@ function CreateResourceInner({
       setError(json.error || "Could not save");
       return;
     }
-    router.push(backHref);
+    router.push("/admin");
     router.refresh();
   }
 

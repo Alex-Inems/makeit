@@ -50,7 +50,7 @@ export default function Page() {
       setError(json.error || "Could not save category");
       return;
     }
-    router.push(`/admin/collections/${json.collection.id}`);
+    router.push("/admin");
     router.refresh();
   }
 

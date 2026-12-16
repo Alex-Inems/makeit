@@ -73,6 +73,8 @@ export function WebsiteEditor() {
       return;
     }
     setSaved("Saved");
+    const { goAdminOverview } = await import("@/lib/admin/after-save");
+    goAdminOverview();
   }
 
   const website = shop ? storefrontPath(shop as { shop_domain?: string; primary_domain?: string }) : "";
