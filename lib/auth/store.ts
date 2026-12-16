@@ -40,21 +40,6 @@ function isUnavailable(error: { message?: string } | null) {
   );
 }
 
-async function postgresReady() {
-  if (postgres === true) return true;
-  try {
-    const { error } = await supabaseAdmin().from("accounts").select("id").limit(1);
-    if (!error) {
-      postgres = true;
-      return true;
-    }
-    if (missingRelation(error)) postgres = false;
-    return false;
-  } catch {
-    return false;
-  }
-}
-
 async function readFileDB(): Promise<FileDB> {
   try {
     return JSON.parse(await readFile(filePath, "utf8")) as FileDB;
@@ -85,22 +70,44 @@ async function fileCreateAccount(input: { email: string; password_hash: string; 
   return account;
 }
 
-export async function createAccount(input: { email: string; password_hash: string; first_name: string | null }) {
-  const existing = await findAccountByEmail(input.email);
-  if (existing) throw new Error("An account with that email already exists");
+export async function createAccount(input: {
+  email: string;
+  password_hash: string;
+  first_name: string | null;
+  phone?: string | null;
+  email_verified_at?: string | null;
+}) {
+  const row: Record<string, unknown> = {
+    email: input.email,
+    password_hash: input.password_hash,
+    first_name: input.first_name,
+  };
+  if (input.phone !== undefined) row.phone = input.phone;
+  if (input.email_verified_at !== undefined) row.email_verified_at = input.email_verified_at;
+
   try {
-    if (await postgresReady()) {
-      const { data, error } = await supabaseAdmin()
+    // Skip readiness probe when already warm — saves a round trip on signup.
+    if (postgres !== false) {
+      let { data, error } = await supabaseAdmin()
         .from("accounts")
-        .insert({ email: input.email, password_hash: input.password_hash, first_name: input.first_name })
+        .insert(row)
         .select("id, email, first_name, last_name, password_hash")
         .single();
-      if (error) {
-        if (error.code === "23505") throw new Error("An account with that email already exists");
-        if (!isUnavailable(error)) throw new Error(error.message);
-      } else {
+      if (error && /email_verified_at|schema cache|does not exist/i.test(error.message) && "email_verified_at" in row) {
+        delete row.email_verified_at;
+        ({ data, error } = await supabaseAdmin()
+          .from("accounts")
+          .insert(row)
+          .select("id, email, first_name, last_name, password_hash")
+          .single());
+      }
+      if (!error && data) {
+        postgres = true;
         return data as AccountRecord;
       }
+      if (error?.code === "23505") throw new Error("An account with that email already exists");
+      if (error && missingRelation(error)) postgres = false;
+      else if (error && !isUnavailable(error)) throw new Error(error.message);
     }
   } catch (error) {
     if (error instanceof Error && error.message.includes("already exists")) throw error;
@@ -113,15 +120,22 @@ export async function createAccount(input: { email: string; password_hash: strin
 }
 
 export async function findAccountByEmail(email: string) {
+  const { pendingAccountByEmail } = await import("@/lib/auth/pending-signup");
+  const pending = pendingAccountByEmail(email);
+  if (pending) return pending;
   try {
-    if (await postgresReady()) {
+    if (postgres !== false) {
       const { data, error } = await supabaseAdmin()
         .from("accounts")
         .select("id, email, first_name, last_name, password_hash")
         .eq("email", email)
         .maybeSingle();
-      if (!error) return (data as AccountRecord | null) ?? null;
-      if (!isUnavailable(error)) throw new Error(error.message);
+      if (!error) {
+        postgres = true;
+        return (data as AccountRecord | null) ?? null;
+      }
+      if (missingRelation(error)) postgres = false;
+      else if (!isUnavailable(error)) throw new Error(error.message);
     }
   } catch (error) {
     if (!allowFileFallback()) throw error;
@@ -132,11 +146,18 @@ export async function findAccountByEmail(email: string) {
 }
 
 export async function findAccountById(id: string) {
+  const { pendingAccountById } = await import("@/lib/auth/pending-signup");
+  const pending = pendingAccountById(id);
+  if (pending) return pending;
   try {
-    if (await postgresReady()) {
+    if (postgres !== false) {
       const { data, error } = await supabaseAdmin().from("accounts").select("id, email, first_name, last_name, password_hash").eq("id", id).maybeSingle();
-      if (!error) return (data as AccountRecord | null) ?? null;
-      if (!isUnavailable(error)) throw new Error(error.message);
+      if (!error) {
+        postgres = true;
+        return (data as AccountRecord | null) ?? null;
+      }
+      if (missingRelation(error)) postgres = false;
+      else if (!isUnavailable(error)) throw new Error(error.message);
     }
   } catch (error) {
     if (!allowFileFallback()) throw error;
@@ -148,10 +169,14 @@ export async function findAccountById(id: string) {
 
 export async function shopIdsForAccount(accountId: string) {
   try {
-    if (await postgresReady()) {
+    if (postgres !== false) {
       const { data, error } = await supabaseAdmin().from("account_shops").select("shop_id").eq("account_id", accountId);
-      if (!error) return (data ?? []).map((row) => row.shop_id as string);
-      if (!isUnavailable(error)) throw new Error(error.message);
+      if (!error) {
+        postgres = true;
+        return (data ?? []).map((row) => row.shop_id as string);
+      }
+      if (missingRelation(error)) postgres = false;
+      else if (!isUnavailable(error)) throw new Error(error.message);
     }
   } catch (error) {
     if (!allowFileFallback()) throw error;
@@ -163,10 +188,14 @@ export async function shopIdsForAccount(accountId: string) {
 
 export async function linkAccountShop(accountId: string, shopId: string) {
   try {
-    if (await postgresReady()) {
+    if (postgres !== false) {
       const { error } = await supabaseAdmin().from("account_shops").insert({ account_id: accountId, shop_id: shopId, role: "owner" });
-      if (!error) return;
-      if (!isUnavailable(error)) throw new Error(error.message);
+      if (!error) {
+        postgres = true;
+        return;
+      }
+      if (missingRelation(error)) postgres = false;
+      else if (!isUnavailable(error)) throw new Error(error.message);
     }
   } catch (error) {
     if (!allowFileFallback()) throw error;

@@ -157,11 +157,51 @@ export async function getShop(): Promise<Shop> {
     const shops = await listShopsForAccount(account.id);
     const allowed = selected ? shops.find((shop) => shop.id === selected) : shops[0];
     const id = allowed?.id ?? shops[0]?.id;
-    if (!id) throw new Error("No shop yet — create a store from /stores/new.");
-    const { data, error } = await db.from("shops").select("*").eq("id", id).maybeSingle();
-    if (error) throw new Error(error.message);
-    if (!data) throw new Error("No shop yet — create a store from /stores/new.");
-    return normalizeShopRow(data) as Shop;
+    if (id) {
+      const { data, error } = await db.from("shops").select("*").eq("id", id).maybeSingle();
+      if (error) throw new Error(error.message);
+      if (data) return normalizeShopRow(data) as Shop;
+    }
+    // Fresh signup: account_shops / shop row may still be writing.
+    if (selected) {
+      const { data, error } = await db.from("shops").select("*").eq("id", selected).maybeSingle();
+      if (error) throw new Error(error.message);
+      if (data && String(data.email || "").toLowerCase() === account.email.toLowerCase()) {
+        return normalizeShopRow(data) as Shop;
+      }
+    }
+    const { pendingShopForAccount } = await import("@/lib/auth/pending-signup");
+    const pending = pendingShopForAccount(account.id, selected);
+    if (pending) {
+      return {
+        id: pending.id,
+        name: pending.name,
+        shop_domain: pending.shop_domain,
+        primary_domain: pending.shop_domain,
+        email: pending.email,
+        customer_email: pending.email,
+        phone: null,
+        currency: "NGN",
+        money_format: "₦{{amount}}",
+        timezone: "Africa/Lagos",
+        unit_system: "metric",
+        weight_unit: "kg",
+        country_code: "NG",
+        province_code: null,
+        address1: null,
+        address2: null,
+        city: null,
+        zip: null,
+        plan: "trial",
+        taxes_included: false,
+        tax_shipping: false,
+        password_enabled: false,
+        brand_color: null,
+        logo_url: null,
+        enabled_presentment_currencies: ["NGN"],
+      } as Shop;
+    }
+    throw new Error("No shop yet — create a store from /stores/new.");
   }
   if (selected) {
     const { data, error } = await db.from("shops").select("*").eq("id", selected).maybeSingle();

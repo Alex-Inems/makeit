@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { saveShopLook, markLookSet } from "@/components/admin/save-look";
 import { DoneStep } from "@/components/onboarding/done-step";
 import { LookStep } from "@/components/onboarding/look-step";
@@ -19,6 +19,8 @@ function handlePreview(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "store";
 }
 
+type SignupOk = { error?: string; shop?: { domain?: string; handle?: string }; timing_ms?: number };
+
 export function SignupWizard() {
   const [step, setStep] = useState(1);
   const [error, setError] = useState("");
@@ -35,80 +37,147 @@ export function SignupWizard() {
   const [look, setLook] = useState({ tagline: "", logo: null as File | null, hero: null as File | null, logoPreview: "", heroPreview: "" });
   const [website, setWebsite] = useState("");
   const [done, setDone] = useState(false);
+  const provisionRef = useRef<Promise<SignupOk> | null>(null);
+  const provisionResultRef = useRef<SignupOk | null>(null);
   const handle = useMemo(() => handlePreview(shop.name), [shop.name]);
 
+  function validateYou() {
+    if (!you.first_name.trim()) return "Type your name.";
+    if (!isValidEmail(you.email)) return "Type a full email, like you@email.com.";
+    if (you.password.length < 8) return "Password needs 8 or more characters.";
+    return "";
+  }
+
+  function validateShop() {
+    if (!shop.name.trim()) return "Give your shop a name.";
+    if (shop.name.trim().length < 2) return "Shop name needs at least 2 characters.";
+    if (shop.sell_mode !== "digital" && shop.sell_mode !== "store") return "Pick physical store or digital products.";
+    if (shop.sell_mode === "store" && !shop.industry.trim()) return "Pick what you sell.";
+    if (!validPhone(shop.phone)) return "Type a WhatsApp number, like 0803 000 0000.";
+    if (!shop.consent) return "Tick the box so we can make your shop.";
+    return "";
+  }
+
+  function validateLook() {
+    if (!color.trim()) return "Pick a shop color.";
+    if (!look.hero) return "Add a shop photo. This is the big picture at the top — not a product picture.";
+    return "";
+  }
+
+  function startProvision() {
+    if (provisionRef.current) return provisionRef.current;
+    const run = (async () => {
+      const res = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          first_name: you.first_name.trim(),
+          email: normalizeEmail(you.email),
+          password: you.password,
+          name: shop.name.trim(),
+          phone: shop.phone.trim(),
+          industry: shop.industry,
+          sell_mode: shop.sell_mode,
+          currency: "NGN",
+          country_code: "NG",
+          policies_consent: true,
+          brand_color: color,
+          tagline: look.tagline.trim(),
+        }),
+      });
+      const json = await readJson<SignupOk>(res, { error: "Could not create shop" });
+      if (!res.ok) {
+        const err = new Error(json.error || "Could not create shop");
+        provisionRef.current = null;
+        throw err;
+      }
+      provisionResultRef.current = json;
+      return json;
+    })();
+    provisionRef.current = run;
+    return run;
+  }
+
   function nextFromYou() {
+    const message = validateYou();
+    if (message) {
+      setError(message);
+      return;
+    }
     setError("");
-    if (!you.first_name.trim()) {
-      setError("Type your name.");
-      return;
-    }
-    if (!isValidEmail(you.email)) {
-      setError("Type a full email, like you@email.com.");
-      return;
-    }
-    if (you.password.length < 8) {
-      setError("Password needs 8 or more characters.");
-      return;
-    }
     setStep(2);
   }
 
   function nextFromShop() {
+    const youError = validateYou();
+    if (youError) {
+      setError(youError);
+      setStep(1);
+      return;
+    }
+    const message = validateShop();
+    if (message) {
+      setError(message);
+      return;
+    }
     setError("");
-    if (!shop.name.trim()) {
-      setError("Give your shop a name.");
-      return;
-    }
-    if (!validPhone(shop.phone)) {
-      setError("Type a WhatsApp number, like 0803 000 0000.");
-      return;
-    }
-    if (!shop.consent) {
-      setError("Tick the box so we can make your shop.");
-      return;
-    }
+    // Create the store while they pick look — Looks good should feel instant.
+    void startProvision().catch(() => undefined);
     setStep(3);
   }
 
-  async function createStore() {
+  async function finishLook() {
+    const youError = validateYou();
+    if (youError) {
+      setError(youError);
+      setStep(1);
+      return;
+    }
+    const shopError = validateShop();
+    if (shopError) {
+      setError(shopError);
+      setStep(2);
+      return;
+    }
+    const lookError = validateLook();
+    if (lookError) {
+      setError(lookError);
+      return;
+    }
+
     setBusy(true);
     setError("");
-    const res = await fetch("/api/auth/signup", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        first_name: you.first_name.trim(),
-        email: normalizeEmail(you.email),
-        password: you.password,
-        name: shop.name.trim(),
-        phone: shop.phone.trim(),
-        industry: shop.industry,
-        sell_mode: shop.sell_mode,
-        currency: "NGN",
-        country_code: "NG",
-        policies_consent: true,
-        brand_color: color,
-      }),
-    });
-    const json = await readJson<{ error?: string; shop?: { domain?: string; handle?: string } }>(res, { error: "Could not create shop" });
-    if (!res.ok) {
-      setBusy(false);
-      setError(json.error || "Could not create shop");
-      if (json.error?.toLowerCase().includes("email")) setStep(1);
-      return;
-    }
     try {
-      await saveShopLook({ tagline: look.tagline, logo: look.logo, hero: look.hero });
-      await markLookSet();
+      const json = provisionResultRef.current || (await startProvision());
+      setWebsite(storefrontPath(json.shop?.handle || handle));
+      // Advance immediately; uploads continue in the background.
+      setBusy(false);
+      setStep(4);
+      void (async () => {
+        try {
+          await Promise.all([
+            saveShopLook({ tagline: look.tagline, logo: look.logo, hero: look.hero }),
+            fetch("/api/shop/onboarding", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ brand_color: color, look_set: true, color_set: true }),
+            }),
+          ]);
+          await markLookSet();
+        } catch (err) {
+          console.error("[onboard] look upload", err);
+        }
+      })();
     } catch (err) {
       setBusy(false);
-      setError(err instanceof Error ? err.message : "Could not save your shop look.");
-      return;
+      const message = err instanceof Error ? err.message : "Could not create shop";
+      setError(message);
+      if (message.toLowerCase().includes("email")) {
+        provisionRef.current = null;
+        provisionResultRef.current = null;
+        setStep(1);
+      }
     }
-    setBusy(false);
-    setWebsite(storefrontPath(json.shop?.handle || handle));
-    setStep(4);
   }
 
   function pickLook(kind: "logo" | "hero", file: File | null) {
@@ -123,12 +192,7 @@ export function SignupWizard() {
   }
 
   function nextFromLook() {
-    setError("");
-    if (!look.hero) {
-      setError("Add a shop photo. This is the big picture at the top — not a product picture.");
-      return;
-    }
-    void createStore();
+    void finishLook();
   }
 
   if (done) {
@@ -176,9 +240,18 @@ export function SignupWizard() {
               autoCorrect="off"
               spellCheck={false}
               value={you.email}
-              onChange={(event) => setYou((current) => ({ ...current, email: event.target.value }))}
+              onChange={(event) => {
+                setYou((current) => ({ ...current, email: event.target.value }));
+                if (error) setError("");
+              }}
+              onBlur={() => {
+                const trimmed = you.email.trim();
+                if (!trimmed) return;
+                if (!isValidEmail(trimmed)) setError("Type a full email, like you@email.com.");
+              }}
               autoComplete="email"
               placeholder="you@email.com"
+              required
             />
           </label>
           <label className="onboard-label">
@@ -298,7 +371,11 @@ export function SignupWizard() {
         actions={
           <>
             <OnboardNext busy={busy}>Looks good</OnboardNext>
-            <OnboardBack onClick={() => setStep(2)} />
+            <OnboardBack
+              onClick={() => {
+                if (!busy) setStep(2);
+              }}
+            />
           </>
         }
       >
