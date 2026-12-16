@@ -8,7 +8,7 @@ import { LookStep } from "@/components/onboarding/look-step";
 import { OnboardBack, OnboardNext, OnboardShell } from "@/components/onboarding/shell";
 import { ProductStep } from "@/components/onboarding/product-step";
 import { readJson } from "@/lib/http/json";
-import { isValidEmail, normalizeEmail } from "@/lib/auth/account";
+import { isValidEmail, normalizeEmail } from "@/lib/auth/email";
 import { SELL_KINDS } from "@/lib/onboarding/palette";
 import { validPhone } from "@/lib/storefront/model";
 import { storefrontHost, storefrontPath } from "@/lib/shop/url";

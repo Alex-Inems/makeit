@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isValidEmail, normalizeEmail } from "@/lib/auth/account";
+import { isValidEmail, normalizeEmail } from "@/lib/auth/email";
 import { hashPassword } from "@/lib/auth/password";
 import { ACCOUNT_COOKIE, SHOP_COOKIE } from "@/lib/auth/constants";
 import { accountCookie, shopCookie, signAccountId } from "@/lib/auth/session";
