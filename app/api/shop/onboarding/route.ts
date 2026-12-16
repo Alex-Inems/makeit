@@ -11,9 +11,16 @@ export async function GET() {
   try {
     const shop = await getShop();
     const db = supabaseAdmin();
-    const { data: settings } = await db.from("shop_settings").select("onboarding").eq("shop_id", shop.id).maybeSingle();
+    const { data: settings } = await db
+      .from("shop_settings")
+      .select("onboarding, brand")
+      .eq("shop_id", shop.id)
+      .maybeSingle();
     const { count } = await db.from("products").select("id", { count: "exact", head: true }).eq("shop_id", shop.id);
-    const onboarding = parseOnboarding(settings?.onboarding);
+    const parsed = parseOnboarding(settings?.onboarding);
+    const brand = (settings?.brand && typeof settings.brand === "object" ? settings.brand : {}) as Record<string, unknown>;
+    const sellMode = parseSellMode(parsed.sell_mode || brand.sell_mode);
+    const onboarding = { ...parsed, sell_mode: sellMode };
     return Response.json({
       shop: {
         name: shop.name,
@@ -22,6 +29,7 @@ export async function GET() {
       },
       productCount: count ?? 0,
       onboarding,
+      brand: { sell_mode: sellMode },
     });
   } catch (error) {
     return shopError(error as { message?: string });

@@ -1473,13 +1473,28 @@ a.onboard-back {
   }
 }
 
-/* Keep product create fields compact on short phones */
-.product-form-mobile .p-input {
-  min-height: 42px;
+/* Product create: no iOS focus-zoom, no double-tap zoom, stay responsive */
+.product-form-mobile {
+  touch-action: manipulation;
+}
+
+.product-form-mobile .p-input,
+.product-form-mobile textarea.p-input,
+.product-form-mobile textarea {
+  min-height: 44px;
+  font-size: 16px !important;
+  line-height: 1.3;
+}
+
+.product-form-mobile .onboard-photo-grid img {
+  max-height: 120px;
+  object-fit: cover;
+  content-visibility: auto;
 }
 
 @media (min-width: 768px) {
-  .product-form-mobile .p-input {
+  .product-form-mobile .p-input,
+  .product-form-mobile textarea {
     min-height: 36px;
   }
 }
