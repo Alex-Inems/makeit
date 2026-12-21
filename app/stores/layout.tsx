@@ -36,7 +36,7 @@ function StoresChrome({ children }: { children: React.ReactNode }) {
       <header className="flex h-14 items-center justify-between bg-topbar px-4 text-white">
         <Link href="/stores" className="flex items-center gap-2">
           <MakeitMark />
-          <span className="text-[13px] font-medium tracking-[0.16em]">MAKEIT</span>
+          <span className="text-[13px] font-medium tracking-[0.16em]">Yangaa</span>
         </Link>
         <div className="flex items-center gap-3">
           {email ? <span className="hidden text-[12px] text-white/55 sm:inline">{email}</span> : null}

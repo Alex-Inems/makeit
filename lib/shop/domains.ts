@@ -43,7 +43,7 @@ export async function listShopDomains(shopId: string) {
 export async function addCustomDomain(shop: Shop, rawHost: string, makePrimary = true) {
   const host = normalizeCustomHost(rawHost);
   if (!isValidCustomHost(host)) {
-    throw new Error("Enter a valid domain like shop.yourbrand.com (not your MAKEIT subdomain).");
+    throw new Error("Enter a valid domain like shop.yourbrand.com (not your Yangaa subdomain).");
   }
   const db = supabaseAdmin();
   const { data: taken } = await db.from("domains").select("id, shop_id").eq("host", host).maybeSingle();
@@ -111,7 +111,7 @@ export async function setPrimaryDomain(shop: Shop, rawHost: string) {
 export async function removeCustomDomain(shop: Shop, rawHost: string) {
   const host = normalizeCustomHost(rawHost);
   if (host === hostnameOf(shop.shop_domain)) {
-    throw new Error("You can’t remove your MAKEIT shop link.");
+    throw new Error("You can’t remove your Yangaa shop link.");
   }
   const db = supabaseAdmin();
   const { error } = await db.from("domains").delete().eq("shop_id", shop.id).eq("host", host);

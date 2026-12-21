@@ -71,7 +71,7 @@ export async function ensureShopSubaccount(input: {
     settlement_bank: bankCode,
     account_number: accountNumber,
     percentage_charge: fee,
-    description: `MAKEIT store: ${input.shopName}`.slice(0, 200),
+    description: `Yangaa store: ${input.shopName}`.slice(0, 200),
     primary_contact_email: input.shopEmail || undefined,
   };
 

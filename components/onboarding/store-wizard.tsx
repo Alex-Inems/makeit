@@ -219,7 +219,7 @@ export function StoreWizard() {
               checked={shop.consent}
               onChange={(event) => setShop((current) => ({ ...current, consent: event.target.checked }))}
             />
-            <span>I understand MAKEIT only hosts my shop. I am the seller.</span>
+            <span>I understand Yangaa only hosts my shop. I am the seller.</span>
           </label>
         </div>
       </OnboardShell>

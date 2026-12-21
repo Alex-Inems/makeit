@@ -116,7 +116,7 @@ function ThemesBody() {
 
       <div className="mt-8">
         <h2 className="text-[16px] font-semibold">Theme library</h2>
-        <p className="mt-1 text-[13px] text-muted">MAKEIT presets. Add a look, customize it, then publish when you are ready.</p>
+        <p className="mt-1 text-[13px] text-muted">Yangaa presets. Add a look, customize it, then publish when you are ready.</p>
         <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {THEME_PRESETS.map((preset) => {
             const installedTheme = data.themes.find((theme) => theme.preset === preset.id);

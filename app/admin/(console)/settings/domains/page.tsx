@@ -197,7 +197,7 @@ export default function DomainsPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="Shop link" subtitle="Your free MAKEIT link plus an optional custom domain." />
+      <PageHeader title="Shop link" subtitle="Your free Yangaa link plus an optional custom domain." />
       {error ? <p className="mb-3 text-sm text-danger">{error}</p> : null}
       {saved ? <p className="mb-3 text-sm text-accent">{saved}</p> : null}
 
@@ -328,7 +328,7 @@ export default function DomainsPage() {
                   <div className="min-w-0">
                     <p className="truncate font-medium">{row.host}</p>
                     <p className="text-[12px] text-muted">
-                      {row.kind === "primary" ? "Primary" : isPlatform ? "MAKEIT link" : "Alias"}
+                      {row.kind === "primary" ? "Primary" : isPlatform ? "Yangaa link" : "Alias"}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">

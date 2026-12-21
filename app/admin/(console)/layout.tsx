@@ -3,12 +3,12 @@ import { Suspense } from "react";
 import { AdminShell } from "@/components/admin/shell";
 
 export const metadata: Metadata = {
-  title: "MAKEIT",
-  applicationName: "MAKEIT",
+  title: "Yangaa",
+  applicationName: "Yangaa",
   manifest: "/admin/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "MAKEIT",
+    title: "Yangaa",
     statusBarStyle: "black",
   },
   icons: {

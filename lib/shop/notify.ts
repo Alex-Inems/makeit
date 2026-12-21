@@ -30,7 +30,7 @@ async function sendEmail(to: string, title: string, body: string) {
   if (!to || isPlaceholderEmail(to)) return;
   const key = process.env.RESEND_API_KEY?.trim();
   if (!key) return;
-  const from = process.env.RESEND_FROM?.trim() || "MAKEIT <onboarding@resend.dev>";
+  const from = process.env.RESEND_FROM?.trim() || "Yangaa <onboarding@resend.dev>";
   await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },

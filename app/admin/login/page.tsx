@@ -71,7 +71,7 @@ function LoginForm() {
         <div className="flex justify-center">
           <MakeitMark />
         </div>
-        <h1 className="mt-4 text-center text-[20px] font-semibold">Log in to MAKEIT</h1>
+        <h1 className="mt-4 text-center text-[20px] font-semibold">Log in to Yangaa</h1>
         <p className="mt-1 text-center text-[13px] text-muted">Email, phone code, or password</p>
 
         <div className="mt-5 grid grid-cols-3 gap-1 rounded-xl bg-[#f5f6f8] p-1 text-[12px] font-medium">
@@ -151,7 +151,7 @@ function LoginForm() {
           {busy ? "Please wait…" : mode === "password" ? "Log in" : sent ? "Verify code" : "Send code"}
         </button>
         <p className="mt-4 text-center text-[13px] text-muted">
-          New to MAKEIT?{" "}
+          New to Yangaa?{" "}
           <Link href="/admin/signup" className="font-medium text-ink">
             Create account
           </Link>

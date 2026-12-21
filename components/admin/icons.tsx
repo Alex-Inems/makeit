@@ -43,10 +43,10 @@ export const icons: Record<string, ReactNode> = {
   ),
 };
 
-export function MakeitMark() {
+export function MakeitMark({ fill = "#F97316" }: { fill?: string }) {
   return (
     <svg viewBox="0 0 36 36" className="h-8 w-8" aria-hidden>
-      <rect width="36" height="36" rx="8" fill="#E87B45" />
+      <rect width="36" height="36" rx="8" fill={fill} />
       <path fill="#fffdf8" d="M8.5 26V10.5h4.2l5.3 10.2 5.3-10.2h4.2V26h-3.6V16.2L19.4 26h-2.8l-4.5-9.8V26H8.5Z" />
     </svg>
   );

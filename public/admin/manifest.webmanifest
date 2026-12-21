@@ -1,6 +1,6 @@
 {
-  "name": "MAKEIT Dashboard",
-  "short_name": "MAKEIT",
+  "name": "Yangaa Dashboard",
+  "short_name": "Yangaa",
   "description": "Run your shop from your phone.",
   "start_url": "/admin",
   "scope": "/admin/",
