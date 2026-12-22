@@ -7,26 +7,25 @@ import { compactImageFile } from "@/lib/media/compact-image";
 import type { SellMode } from "@/lib/shop/onboarding";
 
 async function uploadMediaInBackground(productId: string, photos: File[], digitalFile: File | null, wantActive: boolean) {
-  try {
-    for (const photo of photos) {
-      const body = new FormData();
-      body.set("file", photo);
-      await fetch(`/api/shop/products/${productId}/media`, { method: "POST", body });
-    }
-    if (digitalFile) {
-      const body = new FormData();
-      body.set("file", digitalFile);
-      await fetch(`/api/shop/products/${productId}/digital`, { method: "POST", body });
-    }
-    if (wantActive) {
-      await fetch(`/api/shop/products/${productId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "active" }),
-      });
-    }
-  } catch (error) {
-    console.error("[products] background media", error);
+  for (const photo of photos) {
+    const body = new FormData();
+    body.set("file", photo);
+    const media = await fetch(`/api/shop/products/${productId}/media`, { method: "POST", body });
+    if (!media.ok) throw new Error("Could not upload the product photo");
+  }
+  if (digitalFile) {
+    const body = new FormData();
+    body.set("file", digitalFile);
+    const digital = await fetch(`/api/shop/products/${productId}/digital`, { method: "POST", body });
+    if (!digital.ok) throw new Error("Could not upload the download file");
+  }
+  if (wantActive) {
+    const published = await fetch(`/api/shop/products/${productId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "active" }),
+    });
+    if (!published.ok) throw new Error("Could not put this item in the shop");
   }
 }
 
@@ -88,42 +87,39 @@ export default function NewProductPage() {
     setSaving(true);
     setError("");
 
-    // Fast path: JSON create only — no file upload on the critical path.
-    const res = await fetch("/api/shop/products", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title,
-        price,
-        inventory: kind === "digital" ? 0 : inventory,
-        body_html: bodyHtml || undefined,
-        status: "draft",
-        is_digital: kind === "digital" ? "1" : undefined,
-      }),
-    });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok || !json.product?.id) {
-      setSaving(false);
-      if (json.email_verification_required) {
-        setError("Verify your email first — then your products will show in the shop.");
-        window.setTimeout(() => router.push("/admin/verify-email?from=/admin/products/new"), 1200);
+    try {
+      const res = await fetch("/api/shop/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          price,
+          inventory: kind === "digital" ? 0 : inventory,
+          body_html: bodyHtml || undefined,
+          status: "draft",
+          is_digital: kind === "digital" ? "1" : undefined,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.product?.id) {
+        if (json.email_verification_required) {
+          setError("Verify your email first — then your products will show in the shop.");
+          window.setTimeout(() => router.push("/admin/verify-email?from=/admin/products/new"), 1200);
+          return;
+        }
+        setError(json.error || "Could not save");
         return;
       }
-      setError(json.error || "Could not save");
-      return;
+
+      await uploadMediaInBackground(String(json.product.id), photos, digitalFile, true);
+      startTransition(() => {
+        router.push("/admin/products");
+      });
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not save");
+    } finally {
+      setSaving(false);
     }
-
-    const productId = String(json.product.id);
-    const photosToSend = photos;
-    const digitalToSend = digitalFile;
-
-    // Media continues after navigation (SPA fetch is not cancelled).
-    void uploadMediaInBackground(productId, photosToSend, digitalToSend, true);
-
-    setSaving(false);
-    startTransition(() => {
-      router.push("/admin");
-    });
   }
 
   if (!kind) {

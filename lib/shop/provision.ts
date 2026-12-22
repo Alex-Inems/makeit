@@ -148,6 +148,15 @@ function settingsPayload(input: {
   };
 }
 
+function duplicateWrite(error: { message?: string } | null) {
+  return Boolean(error && /duplicate|23505|already exists/i.test(error.message || ""));
+}
+
+async function insertShopRow(table: string, row: Record<string, unknown>) {
+  const { error } = await supabaseAdmin().from(table).insert(row);
+  if (error && !duplicateWrite(error)) throw new Error(error.message);
+}
+
 /** Bootstrap rows that can finish after cookies are set. */
 export async function finishShopCritical(input: {
   shopId: string;
@@ -168,32 +177,43 @@ export async function finishShopCritical(input: {
   const db = supabaseAdmin();
   const settings = settingsPayload(input);
   try {
+    const [{ data: existingSettings }, { data: existingLocation }] = await Promise.all([
+      db.from("shop_settings").select("shop_id").eq("shop_id", input.shopId).maybeSingle(),
+      db.from("locations").select("id").eq("shop_id", input.shopId).limit(1).maybeSingle(),
+    ]);
     await Promise.all([
-      db.from("shop_staff").insert({
+      insertShopRow("shop_staff", {
         shop_id: input.shopId,
         email: input.email,
         first_name: input.firstName || "Owner",
         role: "owner",
       }),
       linkAccountShop(input.accountId, input.shopId),
-      db.from("locations").insert({
-        shop_id: input.shopId,
-        name: "Shop location",
-        city: input.city || null,
-        country_code: input.country,
-        fulfills_online_orders: true,
-      }),
-      db
-        .from("shop_settings")
-        .insert({ shop_id: input.shopId, ...settings })
-        .then(async (res) => {
-          if (res.error && /onboarding|schema cache|does not exist/i.test(res.error.message)) {
-            const { onboarding: _drop, ...rest } = settings;
-            await db.from("shop_settings").insert({ shop_id: input.shopId, ...rest });
-          }
-        }),
-      db.from("domains").insert({ shop_id: input.shopId, host: input.uniqueDomain, kind: "primary" }),
-      db.from("collections").insert({
+      existingLocation
+        ? Promise.resolve()
+        : insertShopRow("locations", {
+            shop_id: input.shopId,
+            name: "Shop location",
+            city: input.city || null,
+            country_code: input.country,
+            fulfills_online_orders: true,
+          }),
+      existingSettings
+        ? Promise.resolve()
+        : db
+            .from("shop_settings")
+            .insert({ shop_id: input.shopId, ...settings })
+            .then(async (res) => {
+              if (res.error && duplicateWrite(res.error)) return;
+              if (res.error && /onboarding|schema cache|does not exist/i.test(res.error.message)) {
+                const { onboarding: _drop, ...rest } = settings;
+                await insertShopRow("shop_settings", { shop_id: input.shopId, ...rest });
+                return;
+              }
+              if (res.error) throw new Error(res.error.message);
+            }),
+      insertShopRow("domains", { shop_id: input.shopId, host: input.uniqueDomain, kind: "primary" }),
+      insertShopRow("collections", {
         shop_id: input.shopId,
         title: "All products",
         handle: "all",
@@ -203,6 +223,7 @@ export async function finishShopCritical(input: {
     ]);
   } catch (error) {
     console.error("[provision] finish critical", error);
+    throw error;
   }
 }
 

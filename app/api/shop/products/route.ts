@@ -1,9 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { after } from "next/server";
-import { cookies } from "next/headers";
-import { getAccount } from "@/lib/auth/account";
-import { SHOP_COOKIE } from "@/lib/auth/constants";
-import { requireEmailVerifiedForSelling } from "@/lib/auth/email-verification";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
 import {
   attachProductImages,
@@ -67,17 +62,6 @@ async function readCreateInput(
   return { fields: (await request.json()) as Record<string, unknown>, files: [], digitalFile: null };
 }
 
-async function resolveShopId() {
-  const selected = (await cookies()).get(SHOP_COOKIE)?.value;
-  if (selected) {
-    const account = await getAccount();
-    const vendor = account?.first_name?.trim() || "Store";
-    return { id: selected, name: vendor };
-  }
-  const shop = await getShop();
-  return { id: shop.id, name: shop.name };
-}
-
 export async function POST(request: Request) {
   const started = Date.now();
   const denied = await requireAdmin();
@@ -101,7 +85,7 @@ export async function POST(request: Request) {
     const shouldPublish = wanted !== "draft" && wanted !== "archived";
     const mediaPending = files.length > 0 || Boolean(digitalFile);
 
-    const shop = await resolveShopId();
+    const shop = await getShop();
     const productId = randomUUID();
     const handle = handleize(title);
     const status = wanted === "archived" ? "archived" : "draft";
@@ -120,15 +104,8 @@ export async function POST(request: Request) {
       seo_description: fields.seo_description ? String(fields.seo_description) : null,
     };
 
-    const insertPromise = supabaseAdmin().from("products").insert(row);
-
-    const BUDGET_MS = Math.max(80, 900 - (Date.now() - started));
-    const inserted = await Promise.race([
-      insertPromise,
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), BUDGET_MS)),
-    ]);
-
-    if (inserted?.error) {
+    const inserted = await supabaseAdmin().from("products").insert(row);
+    if (inserted.error) {
       const message = String(inserted.error.message || "");
       if (/foreign key|shops_pkey|shop_id/i.test(message)) {
         return Response.json(
@@ -139,45 +116,34 @@ export async function POST(request: Request) {
       return shopError(inserted.error);
     }
 
-    after(() => {
-      void (async () => {
-        try {
-          if (!inserted) {
-            const late = await insertPromise;
-            if (late.error) throw new Error(late.error.message);
-          }
-          await finishProductBootstrap(
-            { id: productId, shop_id: shop.id, title },
-            { price, compare_at_price: compareAt, sku, inventory, vendor: String(row.vendor) },
-          );
-          if (isDigital || digitalFile) {
-            const { setProductDigitalFlag, uploadDigitalFile } = await import("@/lib/shop/digital");
-            await setProductDigitalFlag(shop.id, productId, true);
-            if (digitalFile) await uploadDigitalFile(shop.id, productId, digitalFile);
-          }
-          if (files.length) await attachProductImages(productId, files, shop.id);
-          if (shouldPublish) {
-            await requireEmailVerifiedForSelling().catch(() => ({ ok: false }));
-            try {
-              await publishProduct(productId);
-            } catch (error) {
-              console.error("[products] deferred publish", error);
-            }
-          }
-        } catch (error) {
-          console.error("[products] deferred create", error);
-        }
-      })();
-    });
+    await finishProductBootstrap(
+      { id: productId, shop_id: shop.id, title },
+      { price, compare_at_price: compareAt, sku, inventory, vendor: String(row.vendor) },
+    );
+    if (isDigital || digitalFile) {
+      const { setProductDigitalFlag, uploadDigitalFile } = await import("@/lib/shop/digital");
+      await setProductDigitalFlag(shop.id, productId, true);
+      if (digitalFile) await uploadDigitalFile(shop.id, productId, digitalFile);
+    }
+    if (files.length) await attachProductImages(productId, files, shop.id);
+    if (shouldPublish && (files.length || !mediaPending)) {
+      try {
+        await publishProduct(productId);
+        row.status = "active";
+        row.published_at = new Date().toISOString();
+      } catch (error) {
+        console.error("[products] publish", error);
+      }
+    }
 
     const ms = Date.now() - started;
     return Response.json(
       {
         product: {
           ...row,
-          status: shouldPublish ? "active" : status,
+          status: row.status,
         },
-        media_pending: mediaPending,
+        media_pending: mediaPending && !files.length,
         timing_ms: ms,
       },
       { status: 201, headers: { "Server-Timing": `product-create;dur=${ms}` } },

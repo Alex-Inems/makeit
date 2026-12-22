@@ -145,8 +145,9 @@ export async function POST(request: NextRequest) {
   await supabaseAdmin().from("accounts").update({ auth_user_id: authUserId }).eq("id", accountId);
   try {
     await linkAccountShop(accountId, shop.id);
+    if (shop._critical) await finishShopCritical(shop._critical);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Could not attach your shop";
+    const message = error instanceof Error ? error.message : "Could not finish shop setup";
     return NextResponse.json({ error: message }, { status: 400 });
   }
 
@@ -159,7 +160,6 @@ export async function POST(request: NextRequest) {
         } catch (error) {
           console.error("[signup] password hash", error);
         }
-        if (shop._critical) await finishShopCritical(shop._critical);
         await import("@/lib/auth/email-verification")
           .then(({ sendMerchantVerificationEmail }) => sendMerchantVerificationEmail(email))
           .catch((error) => console.error("[signup] verification email", error));

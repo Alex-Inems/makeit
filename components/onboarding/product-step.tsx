@@ -5,26 +5,34 @@ import { readJson } from "@/lib/http/json";
 import { compactImageFile } from "@/lib/media/compact-image";
 import type { SellMode } from "@/lib/shop/onboarding";
 
-async function uploadMediaInBackground(productId: string, photos: File[], digitalFile: File | null) {
-  try {
-    for (const photo of photos) {
-      const body = new FormData();
-      body.set("file", photo);
-      await fetch(`/api/shop/products/${productId}/media`, { method: "POST", body, credentials: "same-origin" });
+async function uploadAndPublish(productId: string, photos: File[], digitalFile: File | null) {
+  for (const photo of photos) {
+    const body = new FormData();
+    body.set("file", photo);
+    const media = await fetch(`/api/shop/products/${productId}/media`, { method: "POST", body, credentials: "same-origin" });
+    if (!media.ok) {
+      const json = await readJson<{ error?: string }>(media, { error: "Could not upload the product photo" });
+      throw new Error(json.error || "Could not upload the product photo");
     }
-    if (digitalFile) {
-      const body = new FormData();
-      body.set("file", digitalFile);
-      await fetch(`/api/shop/products/${productId}/digital`, { method: "POST", body, credentials: "same-origin" });
+  }
+  if (digitalFile) {
+    const body = new FormData();
+    body.set("file", digitalFile);
+    const digital = await fetch(`/api/shop/products/${productId}/digital`, { method: "POST", body, credentials: "same-origin" });
+    if (!digital.ok) {
+      const json = await readJson<{ error?: string }>(digital, { error: "Could not upload the download file" });
+      throw new Error(json.error || "Could not upload the download file");
     }
-    await fetch(`/api/shop/products/${productId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      credentials: "same-origin",
-      body: JSON.stringify({ status: "active" }),
-    });
-  } catch (error) {
-    console.error("[onboard] background media", error);
+  }
+  const published = await fetch(`/api/shop/products/${productId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify({ status: "active" }),
+  });
+  if (!published.ok) {
+    const json = await readJson<{ error?: string }>(published, { error: "Could not put this item in the shop" });
+    throw new Error(json.error || "Could not put this item in the shop");
   }
 }
 
@@ -128,8 +136,8 @@ export function ProductStep({
       }
 
       const productId = String(json.product.id);
-      void uploadMediaInBackground(productId, photos, digitalFile);
-      void fetch("/api/shop/onboarding", {
+      await uploadAndPublish(productId, photos, digitalFile);
+      await fetch("/api/shop/onboarding", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
@@ -137,9 +145,9 @@ export function ProductStep({
       });
       onBusy(false);
       onDone();
-    } catch {
+    } catch (error) {
       onBusy(false);
-      onError("Could not save item. Check your connection and try again.");
+      onError(error instanceof Error ? error.message : "Could not save item. Check your connection and try again.");
     }
   }
 
