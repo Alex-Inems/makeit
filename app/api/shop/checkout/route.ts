@@ -6,13 +6,7 @@ import { digitsOnly, validPhone } from "@/lib/storefront/model";
 import { requireCheckoutCustomer } from "@/lib/shop/checkout-auth";
 import { CUSTOMER_EMAIL_COOKIE, guestCookieOptions } from "@/lib/shop/guest";
 import { normalizeEmail } from "@/lib/shop/customer-auth";
-import {
-  checkoutMethods,
-  isPaystackCheckoutMethod,
-  normalizeMethod,
-  parsePayments,
-  publicPay,
-} from "@/lib/shop/payments";
+import { checkoutMethodAllowed, normalizeMethod, parsePayments, publicPay } from "@/lib/shop/payments";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 function splitName(fullName: string) {
@@ -41,12 +35,8 @@ export async function POST(request: Request) {
       .eq("shop_id", shop.id)
       .maybeSingle();
     const storedPay = parsePayments(paySettings?.payments);
-    const methods = checkoutMethods(storedPay.supported, publicPay(storedPay));
     const methodId = normalizeMethod(payment);
-    const allowed =
-      Boolean(methodId) &&
-      (methods.includes(methodId) || (isPaystackCheckoutMethod(methodId) && methods.includes("paystack")));
-    if (!allowed) {
+    if (!methodId || !checkoutMethodAllowed(payment, storedPay.supported, publicPay(storedPay))) {
       return Response.json({ error: "That payment method is not available for this store." }, { status: 400 });
     }
 

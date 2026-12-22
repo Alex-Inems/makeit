@@ -71,7 +71,7 @@ export async function attachProductImages(productId: string, files: File[], shop
     .order("position", { ascending: false })
     .limit(1)
     .maybeSingle();
-  let position = (last?.position ?? 0) + 1;
+  const position = (last?.position ?? 0) + 1;
   const usable = files.filter((file) => file instanceof File && file.size > 0);
   const uploaded = await Promise.all(
     usable.map(async (file, index) => {

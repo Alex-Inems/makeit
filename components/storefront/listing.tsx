@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { currentStoreSlug } from "@/lib/storefront/client";
 import { collectionHandles, sortedMedia, type StoreBrand, type StoreCollection, type StoreProduct } from "@/lib/storefront/model";
 import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
+import { StoreAdBanner } from "./ad-banner";
 import { StoreCloser, StoreHero } from "./hero";
 import { HomeVideo } from "./home-video";
 import { ProductCard, ProductCardSkeleton } from "./product-card";
@@ -102,6 +103,7 @@ export function ProductListing({
   }
 
   const promoHero = hero && brand.hero_style === "promo";
+  const adImage = sortedMedia(sourceProducts.find((product) => sortedMedia(product).length) ?? {})[0]?.src || undefined;
 
   return (
     <main className="sf-page">
@@ -123,6 +125,7 @@ export function ProductListing({
           aria-label="Search products"
         />
       </form>
+      <StoreAdBanner brand={brand} image={adImage} />
       {promoHero ? <StoreHero brand={brand} /> : null}
       {hero ? <ShopReviews /> : null}
       <div className="sf-toolbar">

@@ -27,6 +27,9 @@ function ListingFallback() {
       <div className="sf-search">
         <div className="sf-skel" style={{ height: 44, borderRadius: 8 }} />
       </div>
+      <div className="sf-ad" aria-hidden="true">
+        <div className="sf-skel" style={{ height: 88, borderRadius: 12 }} />
+      </div>
       <div className="sf-grid" aria-busy="true">
         {Array.from({ length: 6 }).map((_, index) => (
           <div key={index} className="sf-card" aria-hidden="true">
