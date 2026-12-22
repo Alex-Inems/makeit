@@ -193,13 +193,22 @@ export function checkoutMethods(supported: PaymentMethodId[], pay: PublicPay) {
       return Boolean(pay.paystack_public_key || pay.payment_link);
     }
     if (id === "link") return Boolean(pay.payment_link);
+    if (id === "transfer") return Boolean(pay.account_number);
     return true;
   });
   // Collapse Card / OPay / paystack into one "Pay online" choice — channels live in Paystack.
   const online = next.some((id) => id === "card" || id === "opay" || id === "paystack");
   const rest = next.filter((id) => id !== "card" && id !== "opay" && id !== "paystack");
   const collapsed: PaymentMethodId[] = online ? ["paystack", ...rest] : rest;
-  return collapsed.length ? collapsed : (["transfer", "cash"] as PaymentMethodId[]);
+  return collapsed;
+}
+
+export function checkoutMethodAllowed(method: string, supported: PaymentMethodId[], pay: PublicPay) {
+  const id = normalizeMethod(method);
+  if (!id) return false;
+  const methods = checkoutMethods(supported, pay);
+  if (methods.includes(id)) return true;
+  return isPaystackCheckoutMethod(id) && methods.includes("paystack");
 }
 
 export function methodFromOrder(order: { note?: string | null; transactions?: Array<{ gateway?: string | null }> | null }) {

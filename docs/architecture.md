@@ -24,7 +24,7 @@ Domain connect UI: **Settings → Shop link** → `app/api/shop/domains` → `li
 
 ## Money and checkout
 
-Prices, cart totals, and Paystack amounts are **integer kobo**. `completeCheckout` in `lib/shop/cart.ts` writes the order, lines, inventory decrement, and a pending transaction. Bank transfer / OPay details and Paystack keys live in `shop_settings.payments` (`lib/shop/payments.ts`). The secret key never leaves the server; paid confirmation verifies with Paystack (`lib/shop/paystack.ts`).
+Prices, cart totals, and Paystack amounts are **integer kobo**. `completeCheckout` in `lib/shop/cart.ts` writes the order, lines, inventory decrement, and a pending transaction. Bank transfer details and Paystack payout links live in `shop_settings.payments` (`lib/shop/payments.ts`). Saving Get paid creates the store subaccount before the response returns. The secret key never leaves the server; paid confirmation verifies with Paystack (`lib/shop/paystack.ts`).
 
 ## Digital products
 

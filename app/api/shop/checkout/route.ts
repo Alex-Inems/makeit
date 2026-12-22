@@ -1,11 +1,18 @@
 import { NextResponse } from "next/server";
-import { shopError } from "@/lib/shop/guard";
+import { publicShopError } from "@/lib/shop/guard";
 import { cartCookieName, CART_COOKIE, completeCheckout } from "@/lib/shop/cart";
 import { peekStorefrontShop } from "@/lib/shop/shop";
 import { digitsOnly, validPhone } from "@/lib/storefront/model";
 import { requireCheckoutCustomer } from "@/lib/shop/checkout-auth";
 import { CUSTOMER_EMAIL_COOKIE, guestCookieOptions } from "@/lib/shop/guest";
 import { normalizeEmail } from "@/lib/shop/customer-auth";
+import {
+  checkoutMethods,
+  isPaystackCheckoutMethod,
+  normalizeMethod,
+  parsePayments,
+  publicPay,
+} from "@/lib/shop/payments";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 function splitName(fullName: string) {
@@ -27,6 +34,21 @@ export async function POST(request: Request) {
 
     const body = await request.json().catch(() => ({}));
     const payment = String((body as { payment_method?: string }).payment_method || "transfer").trim();
+    const db = supabaseAdmin();
+    const { data: paySettings } = await db
+      .from("shop_settings")
+      .select("payments")
+      .eq("shop_id", shop.id)
+      .maybeSingle();
+    const storedPay = parsePayments(paySettings?.payments);
+    const methods = checkoutMethods(storedPay.supported, publicPay(storedPay));
+    const methodId = normalizeMethod(payment);
+    const allowed =
+      Boolean(methodId) &&
+      (methods.includes(methodId) || (isPaystackCheckoutMethod(methodId) && methods.includes("paystack")));
+    if (!allowed) {
+      return Response.json({ error: "That payment method is not available for this store." }, { status: 400 });
+    }
 
     const fullName =
       [customer.first_name, customer.last_name].filter(Boolean).join(" ").trim() ||
@@ -40,7 +62,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = supabaseAdmin();
     const { data: savedAddress } = await db
       .from("customer_addresses")
       .select("address1, address2, city, province, zip, country_code, phone, first_name, last_name")
@@ -85,6 +106,7 @@ export async function POST(request: Request) {
     });
     return res;
   } catch (error) {
-    return shopError(error as { message?: string });
+    console.error("[checkout]", error);
+    return publicShopError(error as { message?: string }, "Could not place this order. Try again.");
   }
 }

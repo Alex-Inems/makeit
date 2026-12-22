@@ -1455,6 +1455,18 @@ body:has(.store-app) {
   padding-bottom: 2.5rem;
 }
 
+.sf-pay-methods {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.sf-pay-methods legend {
+  margin-bottom: 0.35rem;
+}
+
 .sf-checkout-submit {
   width: 100%;
   margin-top: 0;

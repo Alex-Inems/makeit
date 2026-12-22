@@ -2,6 +2,8 @@ import "server-only";
 import { parsePayments } from "@/lib/shop/payments";
 import {
   orderIdFromPaystackReference,
+  paystackReferencesFromNote,
+  paystackVerificationSecret,
   verifyPaystackReference,
 } from "@/lib/shop/paystack";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -117,7 +119,14 @@ async function resolveSecretForOrder(shopId?: string) {
   const db = supabaseAdmin();
   const { data } = await db.from("shop_settings").select("payments").eq("shop_id", shopId).maybeSingle();
   const pay = parsePayments(data?.payments);
-  return pay.paystack_secret_key || envSecret;
+  return paystackVerificationSecret(pay) || envSecret;
+}
+
+export function paystackRefsForOrder(order: { id: string; note?: string | null }) {
+  const refs = paystackReferencesFromNote(order.note);
+  const primary = `makeit-${order.id}`;
+  if (!refs.includes(primary)) refs.push(primary);
+  return refs;
 }
 
 async function shopDomain(shopId: string) {
@@ -151,9 +160,14 @@ export async function reconcileShopPaystackOrders(shopId: string, limit = 25) {
 
   let fixed = 0;
   for (const order of pending) {
-    // Inline checkout uses makeit-{orderUuid} (hyphens kept).
-    const result = await fulfillPaystackReference(`makeit-${order.id}`, order.id);
-    if (result.ok && !result.already_paid) fixed += 1;
+    for (const reference of paystackRefsForOrder(order)) {
+      const result = await fulfillPaystackReference(reference, order.id);
+      if (result.ok && !result.already_paid) {
+        fixed += 1;
+        break;
+      }
+      if (result.ok) break;
+    }
   }
   return { checked: pending.length, fixed };
 }

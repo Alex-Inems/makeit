@@ -7,7 +7,7 @@ import { customerAccountsEnabled, normalizeEmail } from "@/lib/shop/customer-aut
 import { CUSTOMER_EMAIL_COOKIE, guestCookieOptions, resolveStoreVisitor } from "@/lib/shop/guest";
 import { ensureShopCustomer, toE164Phone } from "@/lib/auth/supabase-bridge";
 import { supabaseAuthConfigured } from "@/lib/env";
-import { createRouteSupabase } from "@/lib/supabase/route";
+import { copyResponseCookies, createRouteSupabase } from "@/lib/supabase/route";
 
 function emailCookie(maxAge = 60 * 60 * 24 * 90) {
   return { path: "/", httpOnly: true, sameSite: "lax" as const, maxAge };
@@ -160,7 +160,7 @@ export async function POST(request: NextRequest) {
         NextResponse.json({ ok: true, customer }),
         String(customer.email || email || `${customer.id}@customers.local`),
       );
-      for (const cookie of response.cookies.getAll()) finalResponse.cookies.set(cookie);
+      copyResponseCookies(response, finalResponse);
       if (visitor.setGuestCookie) finalResponse.cookies.set("makeit_guest", visitor.guestToken, guestCookieOptions());
       return finalResponse;
     }
@@ -190,7 +190,7 @@ export async function POST(request: NextRequest) {
         });
         if (!customer) return publicShopError({ message: "Could not create customer account" });
         const finalResponse = withCustomer(NextResponse.json({ ok: true, customer }), email);
-        for (const cookie of response.cookies.getAll()) finalResponse.cookies.set(cookie);
+        copyResponseCookies(response, finalResponse);
         return finalResponse;
       }
 
@@ -208,7 +208,7 @@ export async function POST(request: NextRequest) {
       });
       if (!customer) return publicShopError({ message: "Could not load customer account" });
       const finalResponse = withCustomer(NextResponse.json({ ok: true, customer }), String(customer.email || email));
-      for (const cookie of response.cookies.getAll()) finalResponse.cookies.set(cookie);
+      copyResponseCookies(response, finalResponse);
       return finalResponse;
     }
 

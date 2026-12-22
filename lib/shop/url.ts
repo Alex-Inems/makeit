@@ -22,6 +22,22 @@ export function configuredAppDomain() {
   return hostnameOf(process.env.NEXT_PUBLIC_APP_DOMAIN || process.env.VERCEL_PROJECT_PRODUCTION_URL || "");
 }
 
+/**
+ * Paystack webhooks do not follow redirects. When the apex host 308s to www,
+ * dashboard callback/webhook URLs must use the www origin.
+ */
+export function canonicalPublicOrigin(origin: string) {
+  const trimmed = origin.trim().replace(/\/$/, "");
+  try {
+    const url = new URL(trimmed.includes("://") ? trimmed : `https://${trimmed}`);
+    const apex = configuredAppDomain();
+    if (apex && url.hostname === apex) url.hostname = `www.${apex}`;
+    return url.origin;
+  } catch {
+    return trimmed;
+  }
+}
+
 export function isLocalHostname(hostname: string) {
   const host = hostnameOf(hostname);
   return (

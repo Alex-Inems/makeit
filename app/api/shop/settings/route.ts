@@ -1,9 +1,8 @@
-import { after } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
 import { parsePayments, redactPaymentsForClient } from "@/lib/shop/payments";
 import { envPaystackWebhookSecrets, paystackDashboardUrls } from "@/lib/shop/paystack";
-import { ensureShopSubaccount } from "@/lib/shop/paystack-subaccount";
+import { ensureShopSubaccount, resolvePaystackAccount } from "@/lib/shop/paystack-subaccount";
 import { marketplacePaystackReady, platformFeePercent } from "@/lib/shop/platform-fee";
 import { getShop } from "@/lib/shop/shop";
 
@@ -27,6 +26,44 @@ function paystackDashboard() {
   };
 }
 
+async function linkPayoutAccount(input: {
+  shopId: string;
+  shopName: string;
+  shopEmail?: string | null;
+  payments: ReturnType<typeof parsePayments>;
+}) {
+  let payments = { ...input.payments };
+  if (!marketplacePaystackReady()) return { payments, error: "" };
+  if (!payments.settlement_bank_code || !payments.account_number) return { payments, error: "" };
+
+  if (!payments.account_name) {
+    const resolved = await resolvePaystackAccount(payments.account_number, payments.settlement_bank_code);
+    if (!resolved.ok) return { payments, error: resolved.error };
+    payments.account_name = resolved.account_name;
+    payments.account_number = resolved.account_number;
+  }
+
+  try {
+    payments = await ensureShopSubaccount({
+      shopName: input.shopName,
+      shopEmail: input.shopEmail,
+      payments,
+    });
+  } catch (error) {
+    return {
+      payments,
+      error: error instanceof Error ? error.message : "Could not link this payout account on Paystack.",
+    };
+  }
+
+  const db = supabaseAdmin();
+  await db
+    .from("shop_settings")
+    .update({ payments, updated_at: new Date().toISOString() })
+    .eq("shop_id", input.shopId);
+  return { payments, error: "" };
+}
+
 export async function GET() {
   const denied = await requireAdmin();
   if (denied) return denied;
@@ -34,9 +71,25 @@ export async function GET() {
     const shop = await getShop();
     const db = supabaseAdmin();
     const { data: settings } = await db.from("shop_settings").select("*").eq("shop_id", shop.id).maybeSingle();
+    let current = settings as Record<string, unknown> | null;
+    const pay = parsePayments(current?.payments);
+    if (
+      marketplacePaystackReady() &&
+      pay.settlement_bank_code &&
+      pay.account_number &&
+      !pay.paystack_subaccount_code
+    ) {
+      const linked = await linkPayoutAccount({
+        shopId: shop.id,
+        shopName: String(shop.name || "Store"),
+        shopEmail: shop.email,
+        payments: pay,
+      });
+      if (!linked.error && current) current = { ...current, payments: linked.payments };
+    }
     return Response.json({
       shop,
-      settings: settingsForClient(settings as Record<string, unknown> | null),
+      settings: settingsForClient(current),
       paystack: paystackDashboard(),
     });
   } catch (error) {
@@ -74,7 +127,6 @@ export async function PATCH(request: Request) {
         if (!nextPay.paystack_secret_key) nextPay.paystack_secret_key = prev.paystack_secret_key;
         if (!nextPay.paystack_subaccount_code) nextPay.paystack_subaccount_code = prev.paystack_subaccount_code;
         payments = nextPay;
-        // Paystack network call is slow — finish after the response.
         pendingSubaccount = nextPay;
       }
 
@@ -91,20 +143,23 @@ export async function PATCH(request: Request) {
     }
 
     if (pendingSubaccount) {
-      const shopId = shop.id;
-      const shopName = String(shop.name || "Store");
-      const shopEmail = shop.email;
-      const paymentsSnapshot = pendingSubaccount;
-      after(() => {
-        void ensureShopSubaccount({ shopName, shopEmail, payments: paymentsSnapshot })
-          .then(async (updated) => {
-            await db
-              .from("shop_settings")
-              .update({ payments: updated, updated_at: new Date().toISOString() })
-              .eq("shop_id", shopId);
-          })
-          .catch((error) => console.error("[settings] paystack subaccount", error));
+      const linked = await linkPayoutAccount({
+        shopId: shop.id,
+        shopName: String(shop.name || "Store"),
+        shopEmail: shop.email,
+        payments: pendingSubaccount,
       });
+      if (linked.error) {
+        const { data: settings } = await db.from("shop_settings").select("*").eq("shop_id", shop.id).maybeSingle();
+        return Response.json(
+          {
+            error: linked.error,
+            shop: await getShop(),
+            settings: settingsForClient(settings as Record<string, unknown> | null),
+          },
+          { status: 400 },
+        );
+      }
     }
 
     const fresh = await getShop();

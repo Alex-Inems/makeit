@@ -146,6 +146,7 @@ export function SignupWizard() {
     const run = (async () => {
       const res = await fetch("/api/auth/signup", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           first_name: you.first_name.trim(),
@@ -245,19 +246,41 @@ export function SignupWizard() {
       const json = provisionResultRef.current || (await startProvision());
       setWebsite(storefrontPath(json.shop?.handle || handle));
 
-      // Confirm Supabase (or cookie) session is readable before the product step.
-      let authed = false;
+      async function merchantSessionReady() {
+        const me = await fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" });
+        if (me.ok) return true;
+        const login = await fetch("/api/auth/login", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "password",
+            email: normalizeEmail(you.email),
+            password: you.password,
+          }),
+        });
+        return login.ok;
+      }
+
+      let signedIn = await merchantSessionReady();
+      let shopReady = false;
       for (let attempt = 0; attempt < 6; attempt++) {
+        if (!signedIn) signedIn = await merchantSessionReady();
         const probe = await fetch("/api/shop/onboarding", { credentials: "same-origin", cache: "no-store" });
         if (probe.ok) {
-          authed = true;
+          shopReady = true;
           break;
         }
         await new Promise((resolve) => setTimeout(resolve, 120 + attempt * 80));
       }
-      if (!authed) {
+      if (!signedIn) {
         setBusy(false);
         setError("Signed up, but you’re not signed in yet. Log in with your email and password.");
+        return;
+      }
+      if (!shopReady) {
+        setBusy(false);
+        setError("Your shop is still opening. Wait a moment, then tap Looks good again.");
         return;
       }
 

@@ -4,9 +4,10 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { formatMoney } from "@/lib/shop/money";
-import { emptyPay, methodFromOrder, type PublicPay } from "@/lib/shop/payments";
+import { emptyPay, isPaystackCheckoutMethod, methodFromOrder, type PublicPay } from "@/lib/shop/payments";
 import { whatsappHref } from "@/lib/storefront/model";
 import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { loadPaystack } from "@/lib/storefront/paystack-inline";
 import { PayDetails } from "@/components/storefront/pay-details";
 
 type Order = {
@@ -49,6 +50,8 @@ function ConfirmationBody() {
   const [pay, setPay] = useState<PublicPay>(emptyPay);
   const [error, setError] = useState("");
   const [downloads, setDownloads] = useState<DownloadItem[]>([]);
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState("");
 
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("order") || "";
@@ -70,13 +73,28 @@ function ConfirmationBody() {
         });
     }
 
-    void loadOrder().catch(() => setError("Could not load this order. Check your connection and try again."));
+    function confirmPaystack() {
+      return storeFetch(
+        "/api/shop/checkout/confirm",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ order_id: id }),
+        },
+        pathname,
+      ).catch(() => undefined);
+    }
 
-    // Paystack webhook marks paid even if the shopper closed the popup — poll briefly.
+    void confirmPaystack().finally(() => {
+      void loadOrder().catch(() => setError("Could not load this order. Check your connection and try again."));
+    });
+
+    // Paystack webhook or this confirm call marks paid even if the shopper closed the popup.
     let tries = 0;
     const timer = window.setInterval(() => {
       tries += 1;
-      void loadOrder()
+      void confirmPaystack()
+        .then(() => loadOrder())
         .then((row) => {
           if (String(row.financial_status || "").toLowerCase() === "paid" || tries >= 12) {
             window.clearInterval(timer);
@@ -128,6 +146,63 @@ function ConfirmationBody() {
   const wa = whatsappHref(phone, `Hello, I just placed order ${order.name}`);
   const method = methodFromOrder(order);
   const paid = String(order.financial_status || "").toLowerCase() === "paid";
+  const online = isPaystackCheckoutMethod(method as "paystack") || method === "card" || method === "opay" || method === "paystack";
+
+  async function payAgain() {
+    if (!order) return;
+    setPaying(true);
+    setPayError("");
+    try {
+      const start = await storeFetch(
+        "/api/shop/checkout/start-pay",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ order_id: order.id }),
+        },
+        pathname,
+      );
+      const started = await start.json();
+      if (!start.ok) throw new Error(started.error || "Could not start payment");
+      if (started.already_paid) {
+        setOrder({ ...order, financial_status: "paid" });
+        setPaying(false);
+        return;
+      }
+      const pop = await loadPaystack();
+      pop
+        .setup({
+          key: started.public_key,
+          email: started.email,
+          amount: Number(started.amount || order.total_price || 0),
+          currency: "NGN",
+          ref: String(started.reference),
+          ...(started.marketplace && started.subaccount
+            ? { subaccount: started.subaccount, bearer: "account" }
+            : {}),
+          metadata: { order_id: order.id, payment_method: "paystack" },
+          callback: (response) => {
+            void storeFetch(
+              "/api/shop/checkout/paid",
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ order_id: order.id, reference: response.reference }),
+              },
+              pathname,
+            ).finally(() => {
+              setPaying(false);
+              window.location.reload();
+            });
+          },
+          onClose: () => setPaying(false),
+        })
+        .openIframe();
+    } catch (error) {
+      setPaying(false);
+      setPayError(error instanceof Error ? error.message : "Could not open payment.");
+    }
+  }
 
   return (
     <main className="sf-page" style={{ textAlign: "center" }}>
@@ -162,15 +237,26 @@ function ConfirmationBody() {
         ) : (
           <>
             <p className="sf-meta" style={{ marginBottom: 10 }}>
-              Confirming payment… This updates automatically from Paystack even if you closed the payment window.
+              {online
+                ? "Waiting for Paystack to confirm this payment. You can pay again if the window closed."
+                : method === "cash"
+                  ? "Pay the store when the order arrives."
+                  : "Transfer the total to the account below. The store will confirm when it arrives."}
             </p>
-            <PayDetails
-              method={method}
-              pay={pay}
-              orderName={order.name}
-              amount={order.total_price}
-              payHref={method === "link" ? pay.payment_link : undefined}
-            />
+            {payError ? <p className="sf-field-error">{payError}</p> : null}
+            {online ? (
+              <button type="button" className="sf-cta" disabled={paying} onClick={() => void payAgain()}>
+                {paying ? "Opening…" : `Pay ${formatMoney(order.total_price)}`}
+              </button>
+            ) : (
+              <PayDetails
+                method={method}
+                pay={pay}
+                orderName={order.name}
+                amount={order.total_price}
+                payHref={method === "link" ? pay.payment_link : undefined}
+              />
+            )}
           </>
         )}
       </div>

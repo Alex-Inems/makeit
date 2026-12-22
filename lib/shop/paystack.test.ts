@@ -9,6 +9,12 @@ import {
 describe("paystack helpers", () => {
   it("parses makeit order refs", () => {
     expect(orderIdFromPaystackReference("makeit-abc-123")).toBe("abc-123");
+    expect(orderIdFromPaystackReference("makeit-0ce5fc75-fb83-4f81-9c2a-1234567890ab")).toBe(
+      "0ce5fc75-fb83-4f81-9c2a-1234567890ab",
+    );
+    expect(orderIdFromPaystackReference("makeit-0ce5fc75-fb83-4f81-9c2a-1234567890ab-lk3n2")).toBe(
+      "0ce5fc75-fb83-4f81-9c2a-1234567890ab",
+    );
     expect(orderIdFromPaystackReference("other")).toBe("");
   });
 

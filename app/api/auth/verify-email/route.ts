@@ -6,7 +6,7 @@ import {
   sendMerchantVerificationEmail,
 } from "@/lib/auth/email-verification";
 import { supabaseAuthConfigured } from "@/lib/env";
-import { createRouteSupabase } from "@/lib/supabase/route";
+import { copyResponseCookies, createRouteSupabase } from "@/lib/supabase/route";
 import { normalizeEmail } from "@/lib/auth/account";
 
 export async function GET() {
@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
       }
       await markAccountEmailVerified(account.id);
       const finalResponse = NextResponse.json({ ok: true, verified: true, email });
-      for (const cookie of response.cookies.getAll()) finalResponse.cookies.set(cookie);
+      copyResponseCookies(response, finalResponse);
       return finalResponse;
     }
 

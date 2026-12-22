@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { hostnameOf, shopSlugFromHost, slugFromStorePath, storefrontPath } from "./url";
+import { canonicalPublicOrigin, hostnameOf, shopSlugFromHost, slugFromStorePath, storefrontPath } from "./url";
 
 describe("store URLs", () => {
   afterEach(() => {
@@ -22,6 +22,13 @@ describe("store URLs", () => {
     process.env.NEXT_PUBLIC_APP_DOMAIN = "makeit.com";
     expect(shopSlugFromHost("lex-shoes.makeit.com")).toBe("lex-shoes");
     expect(shopSlugFromHost("www.makeit.com")).toBe("");
+  });
+
+  it("sends Paystack callbacks to www when the apex host is configured", () => {
+    process.env.NEXT_PUBLIC_APP_DOMAIN = "yangaa.store";
+    expect(canonicalPublicOrigin("https://yangaa.store")).toBe("https://www.yangaa.store");
+    expect(canonicalPublicOrigin("https://www.yangaa.store")).toBe("https://www.yangaa.store");
+    expect(canonicalPublicOrigin("http://localhost:3000")).toBe("http://localhost:3000");
   });
 
   it("prefers a custom primary domain for share links", () => {

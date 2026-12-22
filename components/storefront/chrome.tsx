@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import type { StoreBrand } from "@/lib/storefront/model";
-import { paymentLabel, whatsappHref } from "@/lib/storefront/model";
+import { whatsappHref } from "@/lib/storefront/model";
+import { checkoutMethods, normalizeMethod, paymentLabel, type PaymentMethodId } from "@/lib/shop/payments";
 import { brandCopy, DEFAULT_DELIVERY, DEFAULT_PAYMENTS, emptyStoreBrand } from "@/lib/storefront/defaults";
 import { storeFetch, storeHref, currentStoreSlug } from "@/lib/storefront/client";
 import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
@@ -146,7 +147,12 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
 
   const whatsapp = whatsappHref(shop.phone);
   const copy = brandCopy(shop);
-  const payments = shop.payments.map(paymentLabel).join(", ");
+  const payments = checkoutMethods(
+    shop.payments.map(normalizeMethod).filter(Boolean) as PaymentMethodId[],
+    shop.pay,
+  )
+    .map(paymentLabel)
+    .join(", ");
 
   return (
     <div className="store-app" style={themeVars(shop.brand_color)}>

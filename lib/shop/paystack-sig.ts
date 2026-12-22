@@ -2,11 +2,26 @@ import { createHmac, timingSafeEqual } from "crypto";
 
 const WEBHOOK_TOLERANCE_SECONDS = 300;
 
-/** Order id from Inline refs like `makeit-{uuid}` (hyphens kept). */
+const ORDER_UUID =
+  "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+
+/** Order id from Inline refs like `makeit-{uuid}` or retry refs `makeit-{uuid}-{suffix}`. */
 export function orderIdFromPaystackReference(reference: string): string {
   const ref = reference.trim();
+  const uuid = new RegExp(`^makeit-(${ORDER_UUID})(?:-[A-Za-z0-9]+)?$`, "i").exec(ref);
+  if (uuid?.[1]) return uuid[1];
   const match = /^makeit-(.+)$/i.exec(ref);
   return match?.[1]?.trim() || "";
+}
+
+export function paystackReferencesFromNote(note: string | null | undefined): string[] {
+  return [...new Set(String(note || "").match(/makeit-[A-Za-z0-9._-]+/gi) || [])];
+}
+
+export function checkoutPaystackReference(orderId: string, retry = false) {
+  const id = orderId.trim();
+  if (!retry) return `makeit-${id}`.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 100);
+  return `makeit-${id}-${Date.now().toString(36)}`.slice(0, 100);
 }
 
 /**

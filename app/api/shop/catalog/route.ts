@@ -72,7 +72,7 @@ export async function GET(request: Request) {
     return Response.json(body, {
       headers: {
         // Let browsers / CDN keep a short copy so a flaky network still shows products.
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=600",
+        "Cache-Control": "private, no-store",
       },
     });
   } catch (error) {

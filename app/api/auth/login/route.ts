@@ -3,11 +3,11 @@ import { normalizeEmail } from "@/lib/auth/account";
 import { SHOP_COOKIE } from "@/lib/auth/constants";
 import { shopCookie } from "@/lib/auth/session";
 import { verifyPassword } from "@/lib/auth/password";
-import { findAccountByEmail } from "@/lib/auth/store";
+import { findAccountByEmail, shopIdsForAccount } from "@/lib/auth/store";
 import { createSupabaseAuthUser, ensureMerchantAccount, toE164Phone } from "@/lib/auth/supabase-bridge";
 import { supabaseAuthConfigured } from "@/lib/env";
 import { incomingHost } from "@/lib/shop/url";
-import { createRouteSupabase } from "@/lib/supabase/route";
+import { copyResponseCookies, createRouteSupabase } from "@/lib/supabase/route";
 
 type Body = {
   email?: string;
@@ -17,7 +17,7 @@ type Body = {
   mode?: "password" | "email_otp" | "phone_otp" | "verify_email_otp" | "verify_phone_otp";
 };
 
-function finishLogin(
+async function finishLogin(
   jar: NextResponse,
   account: { id: string; email: string; first_name: string | null },
   host?: string | null,
@@ -26,10 +26,13 @@ function finishLogin(
     ok: true,
     account: { id: account.id, email: account.email, first_name: account.first_name },
   });
-  for (const cookie of jar.cookies.getAll()) {
-    response.cookies.set(cookie);
+  copyResponseCookies(jar, response);
+  const shopIds = await shopIdsForAccount(account.id);
+  if (shopIds[0]) {
+    response.cookies.set(SHOP_COOKIE, shopIds[0], shopCookie(host));
+  } else {
+    response.cookies.set(SHOP_COOKIE, "", { ...shopCookie(host), maxAge: 0 });
   }
-  response.cookies.set(SHOP_COOKIE, "", { ...shopCookie(host), maxAge: 0 });
   return response;
 }
 
@@ -91,7 +94,7 @@ export async function POST(request: NextRequest) {
         phone: user.phone || phone || null,
         firstName: (user.user_metadata?.full_name as string) || null,
       });
-      return finishLogin(jar, { id: account.id, email: account.email, first_name: account.first_name }, host);
+      return await finishLogin(jar, { id: account.id, email: account.email, first_name: account.first_name }, host);
     }
 
     if (!email || !password) {
@@ -108,7 +111,7 @@ export async function POST(request: NextRequest) {
         phone: signedIn.data.user.phone,
         firstName: (signedIn.data.user.user_metadata?.full_name as string) || null,
       });
-      return finishLogin(jar, { id: account.id, email: account.email, first_name: account.first_name }, host);
+      return await finishLogin(jar, { id: account.id, email: account.email, first_name: account.first_name }, host);
     }
 
     // One-time migrate: old password_hash accounts → Supabase, then sign in.
@@ -128,7 +131,7 @@ export async function POST(request: NextRequest) {
             email,
             firstName: legacy.first_name,
           });
-          return finishLogin(jar, { id: account.id, email: account.email, first_name: account.first_name }, host);
+          return await finishLogin(jar, { id: account.id, email: account.email, first_name: account.first_name }, host);
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : "Could not migrate login";

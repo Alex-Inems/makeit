@@ -59,6 +59,7 @@ export default function Page() {
     <SettingsForm
       title="Get paid"
       subtitle="Link your bank. Shoppers pay in Paystack — money settles here."
+      stayOnSave
       build={(form, current) => {
         const pay = parsePayments(current.settings.payments);
         const allowTransfer = form.get("allow_transfer") === "on";

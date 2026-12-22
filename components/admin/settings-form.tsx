@@ -17,51 +17,81 @@ export function SettingsForm({
   subtitle,
   children,
   build,
+  stayOnSave = false,
 }: {
   title: string;
   subtitle?: string;
   children: ReactNode | ((current: SettingsCurrent) => ReactNode);
   build: (form: FormData, current: SettingsCurrent) => SettingsPayload;
+  stayOnSave?: boolean;
 }) {
   const [current, setCurrent] = useState<SettingsCurrent | null>(null);
   const [saved, setSaved] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function load() {
+    const res = await fetch("/api/shop/settings");
+    const json = await res.json();
+    setCurrent({
+      shop: json.shop ?? {},
+      settings: json.settings ?? {},
+      paystack: json.paystack,
+    });
+  }
 
   useEffect(() => {
-    void fetch("/api/shop/settings")
-      .then((res) => res.json())
-      .then((json) =>
-        setCurrent({
-          shop: json.shop ?? {},
-          settings: json.settings ?? {},
-          paystack: json.paystack,
-        }),
-      );
+    void load();
   }, []);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!current) return;
+    setSaving(true);
+    setError("");
+    setSaved("");
     const payload = build(new FormData(event.currentTarget), current);
     const res = await fetch("/api/shop/settings", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    if (res.ok) {
-      setSaved("Saved");
-      goAdminOverview();
+    const json = await res.json().catch(() => ({}));
+    setSaving(false);
+    if (!res.ok) {
+      setError(String(json.error || "Could not save"));
+      if (json.settings) {
+        setCurrent({
+          shop: json.shop ?? current.shop,
+          settings: json.settings ?? current.settings,
+          paystack: current.paystack,
+        });
+      }
+      return;
     }
+    setSaved("Saved");
+    if (stayOnSave) {
+      await load();
+      return;
+    }
+    goAdminOverview();
   }
 
   if (!current) return <p className="text-sm text-muted">Loading settings…</p>;
 
   return (
     <form onSubmit={onSubmit} className="mx-auto max-w-2xl">
-      <PageHeader title={title} subtitle={subtitle} hideActionsOnMobile primary={<Button type="submit">Save</Button>} />
+      <PageHeader
+        title={title}
+        subtitle={subtitle}
+        hideActionsOnMobile
+        primary={<Button type="submit">{saving ? "Saving…" : "Save"}</Button>}
+      />
       {saved ? <p className="mb-3 text-[15px] text-accent">{saved}</p> : null}
+      {error ? <p className="mb-3 text-[15px] text-danger">{error}</p> : null}
       <Card className="space-y-4 p-4">{typeof children === "function" ? children(current) : children}</Card>
       <MobileSave>
-        <Button type="submit">Save</Button>
+        <Button type="submit">{saving ? "Saving…" : "Save"}</Button>
       </MobileSave>
     </form>
   );

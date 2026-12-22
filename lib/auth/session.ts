@@ -135,6 +135,30 @@ export function shopCookie(requestHost?: string | null) {
   };
 }
 
+/** Shared merchant session cookie flags so onboarding, login, and admin stay on one host scope. */
+export function supabaseAuthCookieOptions(
+  requestHost?: string | null,
+  options?: {
+    path?: string;
+    domain?: string;
+    maxAge?: number;
+    expires?: Date;
+    httpOnly?: boolean;
+    secure?: boolean;
+    sameSite?: boolean | "lax" | "strict" | "none";
+  },
+) {
+  const domain = cookieDomain(requestHost);
+  const secure = process.env.NODE_ENV === "production" && !isLocalHostname(requestHost || "");
+  return {
+    path: "/",
+    sameSite: "lax" as const,
+    ...options,
+    ...(secure ? { secure: true } : {}),
+    ...(domain ? { domain } : {}),
+  };
+}
+
 function clearCookieOptions(requestHost?: string | null) {
   const domain = cookieDomain(requestHost);
   return {

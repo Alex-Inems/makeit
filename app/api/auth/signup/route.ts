@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { after, NextResponse, type NextRequest } from "next/server";
+import { ACCOUNT_COOKIE, ACCOUNT_HINT_COOKIE, SHOP_COOKIE } from "@/lib/auth/constants";
 import { isValidEmail, normalizeEmail } from "@/lib/auth/email";
 import { hashPassword } from "@/lib/auth/password";
-import { ACCOUNT_COOKIE, ACCOUNT_HINT_COOKIE, SHOP_COOKIE } from "@/lib/auth/constants";
 import { clearPendingSignup, notePendingSignup } from "@/lib/auth/pending-signup";
 import { sessionClearVariants, shopCookie } from "@/lib/auth/session";
-import { findAccountByEmail } from "@/lib/auth/store";
+import { findAccountByEmail, linkAccountShop } from "@/lib/auth/store";
 import { createSupabaseAuthUser } from "@/lib/auth/supabase-bridge";
 import { supabaseAuthConfigured } from "@/lib/env";
 import { finishShopCritical, finishShopExtras, provisionShopFast } from "@/lib/shop/provision";
@@ -14,7 +14,7 @@ import { handleize } from "@/lib/shop/handle";
 import { incomingHost, shopSlug, storeHostname } from "@/lib/shop/url";
 import { digitsOnly } from "@/lib/storefront/model";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { createRouteSupabase } from "@/lib/supabase/route";
+import { copyResponseCookies, createRouteSupabase } from "@/lib/supabase/route";
 
 export const maxDuration = 30;
 
@@ -143,6 +143,12 @@ export async function POST(request: NextRequest) {
   }
 
   await supabaseAdmin().from("accounts").update({ auth_user_id: authUserId }).eq("id", accountId);
+  try {
+    await linkAccountShop(accountId, shop.id);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Could not attach your shop";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
 
   after(() => {
     void (async () => {
@@ -178,9 +184,7 @@ export async function POST(request: NextRequest) {
     { status: 201 },
   );
 
-  for (const cookie of authJar.cookies.getAll()) {
-    response.cookies.set(cookie);
-  }
+  copyResponseCookies(authJar, response);
   // Drop any legacy merchant cookies from older clients.
   for (const clear of sessionClearVariants(host)) {
     response.cookies.set(ACCOUNT_COOKIE, "", clear);

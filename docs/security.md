@@ -22,8 +22,8 @@ Merchants add a host in **Settings → Shop link**. The API saves it and registe
 
 - Platform keys (`NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY`, `PAYSTACK_SECRET_KEY`) charge customers; `PAYSTACK_PLATFORM_FEE_PERCENT` (default 2) is what the main account keeps.
 - Each shop links a bank account under **Get paid**; we create/update a Paystack **subaccount** so Card / OPay settlements go to that store.
-- Checkout offers **Card** and **OPay / bank apps**; Inline passes `subaccount` + channel filters.
-- `/api/shop/checkout/paid` and webhooks verify with the platform (or shop) secret.
+- Checkout offers one **Pay online** choice; Paystack Inline shows Card / OPay / Pocket / bank and passes `subaccount` when the store is linked.
+- `/api/shop/checkout/paid`, `/confirm`, and webhooks verify marketplace charges with the platform secret. Paystack dashboard URLs use the www host because the apex 308s and webhooks do not follow redirects.
 - Settings APIs redact `paystack_secret_key`; subaccount codes are stored on `shop_settings.payments`.
 
 ## Health

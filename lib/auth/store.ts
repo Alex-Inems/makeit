@@ -167,13 +167,41 @@ export async function findAccountById(id: string) {
   return db.accounts.find((row) => row.id === id) ?? null;
 }
 
+async function ownedShopIdsByEmail(email: string) {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return [] as string[];
+  const { data, error } = await supabaseAdmin().from("shops").select("id, email").ilike("email", normalized);
+  if (error) throw new Error(error.message);
+  return (data ?? [])
+    .filter((row) => String(row.email || "").trim().toLowerCase() === normalized)
+    .map((row) => String(row.id));
+}
+
+/** Reattach shops created during signup when membership rows were deferred and never written. */
+async function repairAccountShopLinks(accountId: string, linked: string[]) {
+  const account = await findAccountById(accountId);
+  if (!account?.email) return linked;
+  const owned = await ownedShopIdsByEmail(account.email);
+  const missing = owned.filter((id) => !linked.includes(id));
+  for (const shopId of missing) {
+    await linkAccountShop(accountId, shopId);
+  }
+  return missing.length ? [...linked, ...missing] : linked;
+}
+
 export async function shopIdsForAccount(accountId: string) {
   try {
     if (postgres !== false) {
       const { data, error } = await supabaseAdmin().from("account_shops").select("shop_id").eq("account_id", accountId);
       if (!error) {
         postgres = true;
-        return (data ?? []).map((row) => row.shop_id as string);
+        const linked = (data ?? []).map((row) => row.shop_id as string);
+        try {
+          return await repairAccountShopLinks(accountId, linked);
+        } catch (repairError) {
+          console.error("[auth] repair account shops", repairError);
+          return linked;
+        }
       }
       if (missingRelation(error)) postgres = false;
       else if (!isUnavailable(error)) throw new Error(error.message);
@@ -191,6 +219,10 @@ export async function linkAccountShop(accountId: string, shopId: string) {
     if (postgres !== false) {
       const { error } = await supabaseAdmin().from("account_shops").insert({ account_id: accountId, shop_id: shopId, role: "owner" });
       if (!error) {
+        postgres = true;
+        return;
+      }
+      if (/duplicate|23505|already exists/i.test(error.message)) {
         postgres = true;
         return;
       }

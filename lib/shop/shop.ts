@@ -160,7 +160,11 @@ export async function getShop(): Promise<Shop> {
       if (error) throw new Error(error.message);
       if (data) {
         const emailMatch = String(data.email || "").toLowerCase() === account.email.toLowerCase();
-        if (emailMatch) return normalizeShopRow(data) as Shop;
+        if (emailMatch) {
+          const { linkAccountShop } = await import("@/lib/auth/store");
+          await linkAccountShop(account.id, data.id).catch(() => undefined);
+          return normalizeShopRow(data) as Shop;
+        }
         const ids = await shopIdsForAccount(account.id);
         if (ids.includes(selected)) return normalizeShopRow(data) as Shop;
       }

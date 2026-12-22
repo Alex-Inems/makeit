@@ -1,9 +1,9 @@
-import { cookies } from "next/headers";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getAccount } from "@/lib/auth/account";
 import { unauthorized } from "@/lib/auth/admin";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
 import { defaultLocationId } from "@/lib/shop/catalog";
+import { canAccessStorefrontOrder } from "@/lib/shop/order-access";
 import { getShop, peekStorefrontShop } from "@/lib/shop/shop";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -23,11 +23,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       .maybeSingle();
     if (error) return shopError(error);
     if (!data) return Response.json({ error: "Not found" }, { status: 404 });
-    if (store) {
-      const email = (await cookies()).get("makeit_customer_email")?.value;
-      if (!email || String(data.email || "").toLowerCase() !== email.toLowerCase()) {
-        return Response.json({ error: "Not found" }, { status: 404 });
-      }
+    if (store && !(await canAccessStorefrontOrder(shop.id, data.email))) {
+      return Response.json({ error: "Not found" }, { status: 404 });
     }
     return Response.json({ order: data });
   } catch (error) {
