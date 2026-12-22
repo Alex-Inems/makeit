@@ -1,9 +1,12 @@
-/** Percentage the platform (main Paystack account) keeps from each marketplace payment. */
+/** Percentage the platform keeps from each marketplace payment. */
 export function platformFeePercent() {
   const raw = Number(
-    process.env.PAYSTACK_PLATFORM_FEE_PERCENT || process.env.NEXT_PUBLIC_PAYSTACK_PLATFORM_FEE_PERCENT || "2",
+    process.env.BACHS_PLATFORM_FEE_PERCENT ||
+      process.env.PAYSTACK_PLATFORM_FEE_PERCENT ||
+      process.env.NEXT_PUBLIC_PAYSTACK_PLATFORM_FEE_PERCENT ||
+      "5",
   );
-  if (!Number.isFinite(raw) || raw < 0) return 2;
+  if (!Number.isFinite(raw) || raw < 0) return 5;
   if (raw > 90) return 90;
   return Math.round(raw * 100) / 100;
 }

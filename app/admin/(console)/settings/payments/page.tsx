@@ -1,23 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Field, inputClass, areaClass } from "@/components/admin/ui";
 import { SettingsForm } from "@/components/admin/settings-form";
 import { DEFAULT_BANK_NOTE, parsePayments } from "@/lib/shop/payments";
 
-type PaystackDash = {
+type BachsDash = {
   webhook_url?: string;
-  callback_url?: string;
   webhook_secret_configured?: boolean;
-  platform_public_configured?: boolean;
-  platform_secret_configured?: boolean;
+  platform_key_configured?: boolean;
   marketplace_ready?: boolean;
   platform_fee_percent?: number;
+  account_configured?: boolean;
+  bank_approved?: boolean;
+  payout_schedule_set?: boolean;
   developers_url?: string;
-  developers_v2_url?: string;
 };
-
-type Bank = { name: string; code: string };
 
 function CopyField({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
@@ -44,32 +42,38 @@ function CopyField({ label, value }: { label: string; value: string }) {
 }
 
 export default function Page() {
-  const [banks, setBanks] = useState<Bank[]>([]);
-  const [resolving, setResolving] = useState(false);
-  const [resolveMsg, setResolveMsg] = useState("");
+  const [linking, setLinking] = useState(false);
+  const [linkError, setLinkError] = useState("");
 
-  useEffect(() => {
-    void fetch("/api/shop/payments/banks")
-      .then((res) => res.json())
-      .then((json) => setBanks(Array.isArray(json.banks) ? json.banks : []))
-      .catch(() => setBanks([]));
-  }, []);
+  async function addBank() {
+    setLinking(true);
+    setLinkError("");
+    try {
+      const res = await fetch("/api/shop/payments/payout-link", { method: "POST" });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Could not open bank setup");
+      if (!json.url) throw new Error("Bank setup link is missing");
+      window.location.href = String(json.url);
+    } catch (error) {
+      setLinking(false);
+      setLinkError(error instanceof Error ? error.message : "Could not open bank setup");
+    }
+  }
 
   return (
     <SettingsForm
       title="Get paid"
-      subtitle="Link your bank. Shoppers pay in Paystack — money settles here."
+      subtitle="Add your bank. Shoppers pay Yangaa — your share settles to this account."
       stayOnSave
       build={(form, current) => {
         const pay = parsePayments(current.settings.payments);
         const allowTransfer = form.get("allow_transfer") === "on";
         const allowCash = form.get("allow_cash") === "on";
-        const publicKey = String(form.get("paystack_public_key") || "").trim();
-        const secretKey = String(form.get("paystack_secret_key") || "").trim();
         const paymentLink = String(form.get("payment_link") || "").trim();
         const supported = [
           "card",
           "opay",
+          "bachs",
           ...(allowTransfer ? (["transfer"] as const) : []),
           ...(allowCash ? (["cash"] as const) : []),
           ...(paymentLink ? (["link"] as const) : []),
@@ -79,7 +83,7 @@ export default function Page() {
             ...current.settings,
             payments: {
               ...pay,
-              provider: "paystack",
+              provider: "bachs",
               test_mode: form.get("test_mode") === "on",
               supported,
               bank_name: String(form.get("bank_name") || "").trim(),
@@ -87,10 +91,12 @@ export default function Page() {
               account_number: String(form.get("account_number") || "").trim(),
               settlement_bank_code: String(form.get("settlement_bank_code") || "").trim(),
               bank_note: String(form.get("bank_note") || "").trim() || DEFAULT_BANK_NOTE,
-              paystack_public_key: publicKey,
-              paystack_secret_key: secretKey,
               payment_link: paymentLink,
+              paystack_public_key: "",
+              paystack_secret_key: "",
               paystack_subaccount_code: pay.paystack_subaccount_code,
+              bachs_account_id: pay.bachs_account_id,
+              bachs_payout_destination_status: pay.bachs_payout_destination_status,
             },
           },
         };
@@ -98,15 +104,13 @@ export default function Page() {
     >
       {(current) => {
         const pay = parsePayments(current.settings.payments);
-        const dash = current.paystack as PaystackDash | undefined;
-        const fee = dash?.platform_fee_percent ?? 2;
+        const dash = current.bachs as BachsDash | undefined;
+        const fee = dash?.platform_fee_percent ?? 5;
         const marketplaceReady = Boolean(
-          (current.settings.payments as { marketplace_ready?: boolean } | undefined)?.marketplace_ready,
+          dash?.marketplace_ready ||
+            (current.settings.payments as { marketplace_ready?: boolean } | undefined)?.marketplace_ready,
         );
-        const secretConfigured = Boolean(
-          (current.settings.payments as { paystack_secret_configured?: boolean } | undefined)
-            ?.paystack_secret_configured,
-        );
+        const bankApproved = Boolean(dash?.bank_approved || pay.bachs_payout_destination_status === "approved");
         const allowTransfer = pay.supported.includes("transfer") || pay.supported.length === 0;
         const allowCash = pay.supported.includes("cash") || pay.supported.length === 0;
 
@@ -118,41 +122,46 @@ export default function Page() {
               }`}
             >
               <p className="text-[15px] font-semibold tracking-tight">
-                {marketplaceReady ? "Online payments ready" : "Add your payout account"}
+                {marketplaceReady ? "Online payments ready" : "Add your payout bank"}
               </p>
               <p className="mt-1 opacity-90">
                 {marketplaceReady
-                  ? `Card, OPay, Pocket, and bank show in Paystack. About ${fee}% stays with the platform.`
-                  : "Until this is linked, shoppers won’t see Pay online — only transfer or cash if you allow them."}
+                  ? `Shoppers pay on Yangaa checkout. About ${fee}% stays with the platform. Your share pays out as each sale settles.`
+                  : "Until a bank is approved, shoppers won’t see Pay online — only transfer or cash if you allow them."}
               </p>
             </div>
 
             <div className="space-y-3">
               <div>
-                <h2 className="text-[15px] font-medium md:text-[13px]">Payout account</h2>
-                <p className="mt-1 text-[12px] text-muted">Where sales should settle. Verify, then save.</p>
+                <h2 className="text-[15px] font-medium md:text-[13px]">Payout bank</h2>
+                <p className="mt-1 text-[12px] text-muted">
+                  Add the Nigerian bank that should receive payouts. Coming back from the bank page is not enough —
+                  we wait until the bank is approved.
+                </p>
               </div>
-              <Field label="Bank">
-                <select
-                  name="settlement_bank_code"
-                  defaultValue={pay.settlement_bank_code}
-                  className={inputClass}
-                  onChange={(event) => {
-                    const code = event.target.value;
-                    const bank = banks.find((row) => row.code === code);
-                    const nameInput = event.currentTarget.form?.elements.namedItem("bank_name");
-                    if (bank && nameInput && nameInput instanceof HTMLInputElement) nameInput.value = bank.name;
-                  }}
-                >
-                  <option value="">Select bank…</option>
-                  {banks.map((bank) => (
-                    <option key={bank.code} value={bank.code}>
-                      {bank.name}
-                    </option>
-                  ))}
-                </select>
+              <p className="text-[13px]">
+                {bankApproved
+                  ? "Bank approved. Naira payouts go to this destination as each sale settles."
+                  : dash?.account_configured
+                    ? "Payout account is open. Add a bank to start receiving sales."
+                    : dash?.platform_key_configured
+                      ? "Opening your payout account…"
+                      : "Platform Bachs key is not configured yet."}
+              </p>
+              <button type="button" className="p-btn p-btn-secondary" disabled={linking} onClick={() => void addBank()}>
+                {linking ? "Opening…" : bankApproved ? "Change bank" : "Add your bank"}
+              </button>
+              {linkError ? <p className="text-[12px] text-danger">{linkError}</p> : null}
+            </div>
+
+            <div className="space-y-3 border-t border-black/10 pt-4">
+              <div>
+                <h2 className="text-[15px] font-medium md:text-[13px]">Manual transfer account</h2>
+                <p className="mt-1 text-[12px] text-muted">Shown to shoppers who choose bank transfer at checkout.</p>
+              </div>
+              <Field label="Bank name">
+                <input name="bank_name" defaultValue={pay.bank_name} className={inputClass} placeholder="Guaranty Trust Bank" />
               </Field>
-              <input type="hidden" name="bank_name" defaultValue={pay.bank_name} />
               <Field label="Account number">
                 <input
                   name="account_number"
@@ -163,59 +172,15 @@ export default function Page() {
                 />
               </Field>
               <Field label="Account name">
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <input
-                    name="account_name"
-                    defaultValue={pay.account_name}
-                    className={inputClass}
-                    placeholder="As on the account"
-                  />
-                  <button
-                    type="button"
-                    className="p-btn p-btn-secondary shrink-0"
-                    disabled={resolving}
-                    onClick={() => {
-                      const form = document.querySelector("form");
-                      if (!form) return;
-                      const data = new FormData(form);
-                      const account_number = String(data.get("account_number") || "").trim();
-                      const bank_code = String(data.get("settlement_bank_code") || "").trim();
-                      if (!account_number || !bank_code) {
-                        setResolveMsg("Pick a bank and enter the account number first.");
-                        return;
-                      }
-                      setResolving(true);
-                      setResolveMsg("");
-                      void fetch("/api/shop/payments/resolve-account", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ account_number, bank_code }),
-                      })
-                        .then(async (res) => {
-                          const json = await res.json();
-                          if (!res.ok) throw new Error(json.error || "Could not verify");
-                          const nameInput = form.elements.namedItem("account_name");
-                          if (nameInput && nameInput instanceof HTMLInputElement) {
-                            nameInput.value = String(json.account_name || "");
-                          }
-                          setResolveMsg(`Verified: ${json.account_name}`);
-                        })
-                        .catch((err: Error) => setResolveMsg(err.message))
-                        .finally(() => setResolving(false));
-                    }}
-                  >
-                    {resolving ? "Checking…" : "Verify"}
-                  </button>
-                </div>
+                <input name="account_name" defaultValue={pay.account_name} className={inputClass} placeholder="As on the account" />
               </Field>
-              {resolveMsg ? <p className="text-[12px] text-muted">{resolveMsg}</p> : null}
             </div>
 
             <div className="space-y-3 border-t border-black/10 pt-4">
               <div>
                 <h2 className="text-[15px] font-medium md:text-[13px]">Also accept</h2>
                 <p className="mt-1 text-[12px] text-muted">
-                  Card / OPay / Pocket always appear in Paystack when payout is linked. These are extras on checkout.
+                  Pay online appears when your bank is approved. These are extras on checkout.
                 </p>
               </div>
               <label className="flex min-h-11 items-start gap-3 py-1 text-[15px] md:text-sm">
@@ -235,43 +200,27 @@ export default function Page() {
               <Field label="Note for manual transfers">
                 <textarea name="bank_note" defaultValue={pay.bank_note} className={areaClass} />
               </Field>
+              <Field label="Payment link (optional)">
+                <input
+                  name="payment_link"
+                  defaultValue={pay.payment_link}
+                  className={inputClass}
+                  placeholder="https://…"
+                />
+              </Field>
             </div>
 
             <details className="border-t border-black/10 pt-4">
               <summary className="cursor-pointer text-[13px] font-medium text-muted">Advanced</summary>
               <div className="mt-3 space-y-3">
                 <p className="text-[12px] text-muted">
-                  Orders are marked paid from Paystack’s webhook even if the shopper closes the page. Keep this URL
-                  set on the platform Paystack dashboard (Developers → API configuration).
+                  Orders are marked paid from the Bachs webhook even if the shopper closes the page. Set this URL on the
+                  platform Bachs dashboard with event source Connect or all.
                 </p>
                 {dash?.webhook_url ? <CopyField label="Webhook URL" value={dash.webhook_url} /> : null}
-                {dash?.callback_url ? <CopyField label="Callback URL" value={dash.callback_url} /> : null}
-                <Field label="Public key (optional override)">
-                  <input
-                    name="paystack_public_key"
-                    defaultValue={pay.paystack_public_key}
-                    className={inputClass}
-                    placeholder="Leave blank to use platform key"
-                    autoComplete="off"
-                  />
-                </Field>
-                <Field label={secretConfigured ? "Secret key (saved — leave blank to keep)" : "Secret key (optional)"}>
-                  <input
-                    name="paystack_secret_key"
-                    type="password"
-                    className={inputClass}
-                    placeholder="sk_… or rk_…"
-                    autoComplete="new-password"
-                  />
-                </Field>
-                <Field label="Payment link (optional)">
-                  <input
-                    name="payment_link"
-                    defaultValue={pay.payment_link}
-                    className={inputClass}
-                    placeholder="https://paystack.com/pay/…"
-                  />
-                </Field>
+                <p className="text-[12px] text-muted">
+                  {dash?.webhook_secret_configured ? "Webhook secret is configured." : "Add BACHS_WEBHOOK_SECRET on the server."}
+                </p>
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" name="test_mode" defaultChecked={pay.test_mode} /> Test mode
                 </label>

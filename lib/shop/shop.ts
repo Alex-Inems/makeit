@@ -32,6 +32,9 @@ export type Shop = {
   brand_color: string | null;
   logo_url: string | null;
   enabled_presentment_currencies: string[];
+  bachs_account_id?: string | null;
+  bachs_payout_destination_status?: string | null;
+  bachs_payout_schedule_set?: boolean | null;
 };
 
 export type ShopListRow = Pick<Shop, "id" | "name" | "shop_domain" | "plan" | "city" | "currency" | "email"> & { created_at: string };

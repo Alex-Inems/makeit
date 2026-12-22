@@ -21,6 +21,7 @@ type Order = {
   shipping_address: Record<string, string> | null;
   order_line_items: Array<{ id: string; title: string; quantity: number; price: number }>;
   transactions: Array<{ id: string; kind: string; status: string; amount: number; gateway: string }>;
+  bachs_charge_id?: string | null;
   fulfillments: Array<{ id: string; tracking_number: string | null; status: string }>;
   customers: { first_name: string | null; last_name: string | null } | null;
 };
@@ -59,6 +60,7 @@ function OrderDetail() {
 
   if (!order) return <p className="text-sm text-muted">Loading order…</p>;
   const unpaid = String(order.financial_status || "").toLowerCase() !== "paid" && order.status === "open";
+  const paidOnline = String(order.financial_status || "").toLowerCase() === "paid" && Boolean(order.bachs_charge_id);
   const toPack = !unpaid && order.fulfillment_status !== "fulfilled" && order.status === "open";
   const showMobileActions = unpaid || toPack || order.status === "open";
 
@@ -74,6 +76,11 @@ function OrderDetail() {
             {unpaid ? (
               <Button variant="secondary" onClick={() => void act("mark_paid")}>
                 Mark paid
+              </Button>
+            ) : null}
+            {paidOnline ? (
+              <Button variant="secondary" onClick={() => void act("refund")}>
+                Refund
               </Button>
             ) : null}
             <Button href={`/admin/orders/${order.id}/receipt`} variant="secondary">
@@ -98,6 +105,11 @@ function OrderDetail() {
         <div className="mb-4 grid gap-2 md:hidden">
           {unpaid ? (
             <Button onClick={() => void act("mark_paid")}>Mark paid</Button>
+          ) : null}
+          {paidOnline ? (
+            <Button variant="secondary" onClick={() => void act("refund")}>
+              Refund
+            </Button>
           ) : null}
           {toPack ? (
             <>
@@ -177,6 +189,11 @@ function OrderDetail() {
         <MobileSave>
           <div className="grid gap-2">
             {unpaid ? <Button onClick={() => void act("mark_paid")}>Mark paid</Button> : null}
+            {paidOnline ? (
+              <Button variant="secondary" onClick={() => void act("refund")}>
+                Refund
+              </Button>
+            ) : null}
             {toPack ? (
               <Button onClick={() => void act("fulfill")} variant={unpaid ? "secondary" : "primary"}>
                 Mark packed

@@ -8,12 +8,12 @@ export default function OrdersPage() {
   const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
-    // Backup for when shoppers close Paystack before webhook/callback runs.
+    // Backup retrieve for pending Bachs checkouts. Webhooks remain the source of truth.
     void fetch("/api/shop/payments/reconcile", { method: "POST" })
       .then((res) => res.json())
       .then((json) => {
         if (json.fixed > 0) {
-          setSyncNote(`Confirmed ${json.fixed} payment${json.fixed === 1 ? "" : "s"} from Paystack.`);
+          setSyncNote(`Confirmed ${json.fixed} payment${json.fixed === 1 ? "" : "s"} from checkout.`);
           setReloadToken((n) => n + 1);
         }
       })

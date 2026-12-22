@@ -13,9 +13,8 @@ export async function GET() {
       balance,
       platform_fee_percent: platformFeePercent(),
       copy: {
-        pending:
-          "Pending for 24 hours in case of payment issues. Then it moves to available.",
-        available: "Ready — settled to your payout account on the usual schedule.",
+        pending: "Paid sales waiting for the seller share to land.",
+        available: "Share received. Instant payouts send available naira to your bank, minus the ₦50 payout fee.",
       },
     });
   } catch (error) {

@@ -10,6 +10,7 @@ type SettingsCurrent = {
   shop: Record<string, unknown>;
   settings: Record<string, unknown>;
   paystack?: Record<string, unknown>;
+  bachs?: Record<string, unknown>;
 };
 
 export function SettingsForm({
@@ -37,6 +38,7 @@ export function SettingsForm({
       shop: json.shop ?? {},
       settings: json.settings ?? {},
       paystack: json.paystack,
+      bachs: json.bachs,
     });
   }
 
@@ -65,6 +67,7 @@ export function SettingsForm({
           shop: json.shop ?? current.shop,
           settings: json.settings ?? current.settings,
           paystack: current.paystack,
+          bachs: current.bachs,
         });
       }
       return;

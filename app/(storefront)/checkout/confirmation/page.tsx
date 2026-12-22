@@ -4,10 +4,9 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { formatMoney } from "@/lib/shop/money";
-import { emptyPay, isPaystackCheckoutMethod, methodFromOrder, type PublicPay } from "@/lib/shop/payments";
+import { emptyPay, isOnlineCheckoutMethod, methodFromOrder, type PublicPay } from "@/lib/shop/payments";
 import { whatsappHref } from "@/lib/storefront/model";
 import { storeFetch, storeHref } from "@/lib/storefront/client";
-import { loadPaystack } from "@/lib/storefront/paystack-inline";
 import { PayDetails } from "@/components/storefront/pay-details";
 
 type Order = {
@@ -73,7 +72,7 @@ function ConfirmationBody() {
         });
     }
 
-    function confirmPaystack() {
+    function pollPaid() {
       return storeFetch(
         "/api/shop/checkout/confirm",
         {
@@ -85,15 +84,15 @@ function ConfirmationBody() {
       ).catch(() => undefined);
     }
 
-    void confirmPaystack().finally(() => {
+    void pollPaid().finally(() => {
       void loadOrder().catch(() => setError("Could not load this order. Check your connection and try again."));
     });
 
-    // Paystack webhook or this confirm call marks paid even if the shopper closed the popup.
+    // Webhook marks paid. This poll only reads stored order state.
     let tries = 0;
     const timer = window.setInterval(() => {
       tries += 1;
-      void confirmPaystack()
+      void pollPaid()
         .then(() => loadOrder())
         .then((row) => {
           if (String(row.financial_status || "").toLowerCase() === "paid" || tries >= 12) {
@@ -146,7 +145,7 @@ function ConfirmationBody() {
   const wa = whatsappHref(phone, `Hello, I just placed order ${order.name}`);
   const method = methodFromOrder(order);
   const paid = String(order.financial_status || "").toLowerCase() === "paid";
-  const online = isPaystackCheckoutMethod(method as "paystack") || method === "card" || method === "opay" || method === "paystack";
+  const online = isOnlineCheckoutMethod(method);
 
   async function payAgain() {
     if (!order) return;
@@ -169,35 +168,12 @@ function ConfirmationBody() {
         setPaying(false);
         return;
       }
-      const pop = await loadPaystack();
-      pop
-        .setup({
-          key: started.public_key,
-          email: started.email,
-          amount: Number(started.amount || order.total_price || 0),
-          currency: "NGN",
-          ref: String(started.reference),
-          ...(started.marketplace && started.subaccount
-            ? { subaccount: started.subaccount, bearer: "account" }
-            : {}),
-          metadata: { order_id: order.id, payment_method: "paystack" },
-          callback: (response) => {
-            void storeFetch(
-              "/api/shop/checkout/paid",
-              {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ order_id: order.id, reference: response.reference }),
-              },
-              pathname,
-            ).finally(() => {
-              setPaying(false);
-              window.location.reload();
-            });
-          },
-          onClose: () => setPaying(false),
-        })
-        .openIframe();
+      if (started.checkout_url) {
+        window.location.href = String(started.checkout_url);
+        return;
+      }
+      setPaying(false);
+      setPayError("Payment is still confirming. Refresh in a moment.");
     } catch (error) {
       setPaying(false);
       setPayError(error instanceof Error ? error.message : "Could not open payment.");
@@ -238,7 +214,7 @@ function ConfirmationBody() {
           <>
             <p className="sf-meta" style={{ marginBottom: 10 }}>
               {online
-                ? "Waiting for Paystack to confirm this payment. You can pay again if the window closed."
+                ? "Waiting for payment to confirm. You can pay again if checkout closed."
                 : method === "cash"
                   ? "Pay the store when the order arrives."
                   : "Transfer the total to the account below. The store will confirm when it arrives."}
@@ -267,7 +243,7 @@ function ConfirmationBody() {
           </h2>
           {!paid ? (
             <p className="sf-meta" style={{ marginBottom: 10 }}>
-              Waiting for payment… Downloads unlock automatically when Paystack confirms.
+              Waiting for payment… Downloads unlock automatically when payment confirms.
             </p>
           ) : null}
           <ul style={{ display: "grid", gap: 10 }}>

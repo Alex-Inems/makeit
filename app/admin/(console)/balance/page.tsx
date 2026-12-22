@@ -15,6 +15,8 @@ type Entry = {
   available_at: string;
   created_at: string;
   note: string | null;
+  payout_status?: string | null;
+  bachs_transfer_id?: string | null;
 };
 
 type BalancePayload = {
@@ -54,7 +56,7 @@ export default function BalancePage() {
   }, []);
 
   const balance = data?.balance;
-  const fee = data?.platform_fee_percent ?? 2;
+  const fee = data?.platform_fee_percent ?? 5;
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -62,7 +64,7 @@ export default function BalancePage() {
         <p className="text-[12px] font-medium uppercase tracking-wide text-muted">Get paid</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">Balance</h1>
         <p className="mt-1 text-[14px] text-muted">
-          Online sales after the platform fee (~{fee}%). Pending first, then available.
+          Online sales after the platform fee (~{fee}%). Paid, transferred, and paid out are separate steps.
         </p>
       </div>
 
@@ -116,16 +118,30 @@ export default function BalancePage() {
                   </p>
                   <p className="text-[12px] text-muted">
                     {row.status === "pending"
-                      ? `Pending until ${formatWhen(row.available_at)}`
-                      : `Available · ${formatWhen(row.available_at)}`}
+                      ? `Waiting for transfer · ${formatWhen(row.created_at)}`
+                      : row.payout_status === "paid"
+                        ? `Paid out · ${formatWhen(row.available_at)}`
+                        : row.payout_status === "failed"
+                          ? "Payout failed — money is back in the balance"
+                          : `Transferred · ${formatWhen(row.available_at)}`}
                   </p>
                 </div>
                 <span
                   className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                    row.status === "pending" ? "bg-amber-50 text-amber-900" : "bg-emerald-50 text-emerald-900"
+                    row.status === "pending"
+                      ? "bg-amber-50 text-amber-900"
+                      : row.payout_status === "failed"
+                        ? "bg-red-50 text-red-900"
+                        : "bg-emerald-50 text-emerald-900"
                   }`}
                 >
-                  {row.status === "pending" ? "Pending" : "Available"}
+                  {row.status === "pending"
+                    ? "Paid"
+                    : row.payout_status === "paid"
+                      ? "Paid out"
+                      : row.payout_status === "failed"
+                        ? "Payout failed"
+                        : "Transferred"}
                 </span>
               </li>
             ))}

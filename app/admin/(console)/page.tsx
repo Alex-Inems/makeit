@@ -110,7 +110,7 @@ export default function AdminHome() {
           <p className="dash-balance-hint">
             {balance?.unavailable
               ? "Ledger not ready yet — amounts show as ₦0 until migration is applied."
-              : "Pending holds 24h, then moves to available."}
+              : "Paid, then transferred, then paid out to your bank."}
           </p>
         </div>
         <div className="dash-balance-figures">
@@ -181,7 +181,7 @@ export default function AdminHome() {
         </Link>
         <Link href="/admin/settings/payments" className="dash-action">
           <strong>Get paid</strong>
-          <span>Pay on delivery, transfer, or Paystack.</span>
+          <span>Pay on delivery, transfer, or online checkout.</span>
         </Link>
         <Link href="/admin/collections" className="dash-action">
           <strong>Categories</strong>

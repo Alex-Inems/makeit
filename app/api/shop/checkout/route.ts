@@ -6,7 +6,10 @@ import { digitsOnly, validPhone } from "@/lib/storefront/model";
 import { requireCheckoutCustomer } from "@/lib/shop/checkout-auth";
 import { CUSTOMER_EMAIL_COOKIE, guestCookieOptions } from "@/lib/shop/guest";
 import { normalizeEmail } from "@/lib/shop/customer-auth";
-import { checkoutMethodAllowed, normalizeMethod, parsePayments, publicPay } from "@/lib/shop/payments";
+import { checkoutMethodAllowed, isOnlineCheckoutMethod, normalizeMethod, parsePayments, publicPay } from "@/lib/shop/payments";
+import { loadShopConnect } from "@/lib/shop/bachs-accounts";
+import { startOrderBachsCheckout } from "@/lib/shop/bachs-checkout";
+import { shopSlug, shopSlugFromHost } from "@/lib/shop/url";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 function splitName(fullName: string) {
@@ -35,8 +38,9 @@ export async function POST(request: Request) {
       .eq("shop_id", shop.id)
       .maybeSingle();
     const storedPay = parsePayments(paySettings?.payments);
+    const connect = await loadShopConnect(shop.id);
     const methodId = normalizeMethod(payment);
-    if (!methodId || !checkoutMethodAllowed(payment, storedPay.supported, publicPay(storedPay))) {
+    if (!methodId || !checkoutMethodAllowed(payment, storedPay.supported, publicPay(storedPay, connect))) {
       return Response.json({ error: "That payment method is not available for this store." }, { status: 400 });
     }
 
@@ -87,7 +91,22 @@ export async function POST(request: Request) {
         phone: String(savedAddress?.phone || phone).trim(),
       },
     });
-    const res = NextResponse.json({ order });
+    let checkout_url = "";
+    if (methodId && isOnlineCheckoutMethod(methodId)) {
+      const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || "";
+      const proto = request.headers.get("x-forwarded-proto") || (host.includes("localhost") || host.includes("lvh.me") ? "http" : "https");
+      const origin = host ? `${proto}://${host}` : "";
+      const headerSlug = request.headers.get("x-makeit-store")?.trim().toLowerCase() || "";
+      const storePath = shopSlugFromHost(host) ? "" : headerSlug ? `/s/${headerSlug}` : `/s/${shopSlug(shop)}`;
+      const started = await startOrderBachsCheckout({
+        shopId: shop.id,
+        orderId: String(order.id),
+        origin,
+        storePath,
+      });
+      if (started.ok) checkout_url = started.checkout_url;
+    }
+    const res = NextResponse.json({ order, checkout_url });
     res.cookies.set(CART_COOKIE, "", { path: "/", maxAge: 0 });
     res.cookies.set(cartCookieName(shop.id), "", { path: "/", maxAge: 0 });
     res.cookies.set(CUSTOMER_EMAIL_COOKIE, normalizeEmail(email), {

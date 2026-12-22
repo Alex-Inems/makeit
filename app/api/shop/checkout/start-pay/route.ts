@@ -1,8 +1,25 @@
 import { shopError } from "@/lib/shop/guard";
 import { canAccessStorefrontOrder } from "@/lib/shop/order-access";
-import { prepareOrderPaystackCharge } from "@/lib/shop/checkout-pay";
+import { startOrderBachsCheckout } from "@/lib/shop/bachs-checkout";
 import { peekStorefrontShop } from "@/lib/shop/shop";
+import { shopSlugFromHost, slugFromStorePath } from "@/lib/shop/url";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+
+function requestOrigin(request: Request) {
+  const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || "";
+  const proto = request.headers.get("x-forwarded-proto") || (host.includes("localhost") ? "http" : "https");
+  return host ? `${proto}://${host}` : "";
+}
+
+function storePath(request: Request) {
+  const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || "";
+  if (shopSlugFromHost(host)) return "";
+  const slug =
+    request.headers.get("x-makeit-store")?.trim().toLowerCase() ||
+    slugFromStorePath(new URL(request.url).pathname) ||
+    "";
+  return slug ? `/s/${slug}` : "";
+}
 
 export async function POST(request: Request) {
   try {
@@ -23,22 +40,19 @@ export async function POST(request: Request) {
       return Response.json({ error: "Not found" }, { status: 404 });
     }
 
-    const prepared = await prepareOrderPaystackCharge({
+    const started = await startOrderBachsCheckout({
       shopId: shop.id,
-      shopDomain: shop.shop_domain,
       orderId,
+      origin: requestOrigin(request),
+      storePath: storePath(request),
     });
-    if (!prepared.ok) return Response.json({ error: prepared.error }, { status: prepared.status });
-    if (prepared.already_paid) return Response.json({ ok: true, already_paid: true });
+    if (!started.ok) return Response.json({ error: started.error }, { status: started.status });
+    if (started.already_paid) return Response.json({ ok: true, already_paid: true });
     return Response.json({
       ok: true,
       already_paid: false,
-      reference: prepared.reference,
-      amount: prepared.amount,
-      email: prepared.email,
-      public_key: prepared.public_key,
-      marketplace: prepared.marketplace,
-      subaccount: prepared.subaccount,
+      checkout_url: started.checkout_url,
+      pending: Boolean("pending" in started && started.pending),
     });
   } catch (error) {
     return shopError(error as { message?: string });

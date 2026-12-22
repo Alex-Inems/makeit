@@ -45,7 +45,10 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     city: shop.city,
     email: shop.customer_email || shop.email,
     payments: pay.supported,
-    pay: publicPay(pay),
+    pay: publicPay(pay, {
+      accountId: shop.bachs_account_id,
+      destinationStatus: shop.bachs_payout_destination_status,
+    }),
   };
 }
 

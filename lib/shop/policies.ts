@@ -36,10 +36,10 @@ export function defaultStorePolicies(shop: PolicyShop) {
       title: "Return and refund policy",
       body: `${name} — Return and refund policy
 
-This policy is issued by ${name}, the seller of goods and services on this website. ${platform} only provides the software used to host this store. ${platform} is not the seller, is not a party to your purchase, and does not process refunds on behalf of ${name}.
+This policy is issued by ${name}, the seller of goods and services on this website. ${platform} hosts the store and collects online payments for ${name}. ${name} remains the seller. Refunds for online payments are processed through ${platform} after ${name} approves them.
 
 1. Who handles returns
-All return, exchange, replacement, and refund requests must be sent to ${name} at ${contact}. Do not send payment disputes, chargebacks, or return parcels to ${platform}. ${platform} has no obligation to refund you if ${name} fails to respond.
+All return, exchange, replacement, and refund requests must be sent to ${name} at ${contact}. Return parcels go to ${name}. ${platform} processes an approved online refund; ${platform} does not decide whether a return is accepted.
 
 2. Window
 You may request a return within 14 days of delivery for unused items in original packaging, with tags and seals intact, unless a product page says the item is final sale, custom, perishable, opened hygiene, or digital.
@@ -48,7 +48,7 @@ You may request a return within 14 days of delivery for unused items in original
 Write to ${contact} with your order number, the item, and photos of any damage. ${name} will confirm whether a refund, replacement, or store credit applies. Return shipping is paid by you unless ${name} sent the wrong or damaged item.
 
 4. Refunds
-Approved refunds are paid by ${name} using the original payment method or transfer, minus delivery fees, unless the error was ${name}'s. Timing depends on ${name}'s bank. ${platform} does not hold customer funds and cannot reverse a payment that ${name} already received.
+Approved refunds are paid using the original payment method or transfer, minus delivery fees, unless the error was ${name}'s. Online refunds go back through the original checkout. Timing depends on the payment provider and ${name}'s bank.
 
 5. Inspection
 ${name} may refuse a return that is used, washed, damaged, incomplete, or returned after 14 days.
@@ -110,7 +110,7 @@ ${name} operates this store from ${city} and is the merchant of record for every
 When you check out, you offer to buy from ${name}. ${name} may accept, refuse, or cancel an order if stock is unavailable, details look fraudulent, or payment cannot be confirmed. A cancelled order is a matter between you and ${name}.
 
 3. Prices and payment
-Prices are in the currency shown. You must pay ${name} using a method ${name} offers, which may include bank transfer (OPay, Palmpay, Moniepoint, and other banks or wallets), Paystack, a payment link, or pay on delivery. ${platform} is not your payment counterparty and is not responsible if a transfer, Paystack charge, payment link, cash-on-delivery arrangement, or card charge with ${name} fails, is delayed, or is disputed.
+Prices are in the currency shown. You must pay using a method ${name} offers. Online checkout is collected by ${platform} for ${name}. Bank transfer (OPay, Palmpay, Moniepoint, and other banks or wallets), a payment link, or pay on delivery go to ${name} directly. ${name} remains the seller of the goods.
 
 4. Accuracy
 You confirm that your name, phone, and address are complete and that you are allowed to place the order. Failed delivery caused by wrong details may incur extra fees charged by ${name}.
@@ -188,7 +188,7 @@ Use the details above for orders, delivery, returns, and product questions. That
 Platform provider (software only)
 ${platform} hosts this storefront. ${platform} is not ${name}, does not sell the products listed here, and does not provide customer-service for ${name}'s orders.
 
-Do not send parcels, payments, or refund demands to ${platform}. ${platform} cannot cancel, refund, or redirect an order placed with ${name}.
+Send parcels and product questions to ${name}. Online checkout is collected by ${platform} for ${name}. ${name} still decides cancellations and whether a refund is due.
 
 If you believe this store is impersonating a brand or selling unlawful goods, you may notify ${platform}. ${platform} may, but is not obliged to, suspend a store. That does not make ${platform} the seller or a party to your purchase.`,
     },
@@ -206,7 +206,7 @@ ${name} is an independent business. Nothing on this site makes ${platform} a par
 To the fullest extent permitted by law, ${platform} is not responsible for:
 • the quality, safety, legality, or fitness of anything ${name} sells
 • delivery, delay, loss, or damage in transit
-• payments, transfers (including OPay and other wallets), Paystack charges, payment links, cash on delivery, or chargebacks between you and ${name}
+• online checkout collected by ${platform} for ${name}, transfers (including OPay and other wallets), payment links, cash on delivery, or chargebacks on an order from ${name}
 • refunds, warranties, or after-sales service
 • statements ${name} makes on this site, WhatsApp, Instagram, or elsewhere
 • tax, licensing, or regulatory compliance of ${name}
@@ -250,7 +250,9 @@ export async function ensureStorePolicies(shop: Shop) {
       if (!existing) {
         return db.from("policies").insert({ shop_id: shop.id, ...policy });
       }
-      if ((existing.body || "").length < SHORT_BODY) {
+      const body = existing.body || "";
+      const stalePaymentCopy = /Paystack|not your payment counterparty/.test(body);
+      if (body.length < SHORT_BODY || stalePaymentCopy) {
         return db.from("policies").update({ title: policy.title, body: policy.body }).eq("id", existing.id);
       }
       return null;

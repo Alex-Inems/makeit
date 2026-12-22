@@ -105,7 +105,7 @@ function settingsPayload(input: {
   return {
     checkout: { guest: true, tipping: false, marketing_consent: true },
     payments: {
-      provider: "paystack",
+      provider: "bachs",
       test_mode: true,
       supported: ["card", "opay", "transfer", "cash"],
       bank_name: "",

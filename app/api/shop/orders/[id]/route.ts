@@ -79,6 +79,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     } else if (body.action === "mark_paid") {
       const { markOrderPaid } = await import("@/lib/shop/digital");
       await markOrderPaid(shop.id, id);
+    } else if (body.action === "refund") {
+      const { refundBachsOrder } = await import("@/lib/shop/bachs-refund");
+      const refunded = await refundBachsOrder({ shopId: shop.id, orderId: id, reason: body.reason });
+      if (!refunded.ok) return Response.json({ error: refunded.error }, { status: refunded.status });
     } else if (body.action === "cancel") {
       await db
         .from("orders")
