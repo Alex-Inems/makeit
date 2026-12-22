@@ -8,7 +8,7 @@ import { Suspense, useEffect, useState } from "react";
 
 export default function StoresLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<div className="admin-app min-h-svh bg-background">{children}</div>}>
+    <Suspense fallback={<div className="admin-app stores-app min-h-svh bg-background">{children}</div>}>
       <StoresChrome>{children}</StoresChrome>
     </Suspense>
   );
@@ -32,15 +32,15 @@ function StoresChrome({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="admin-app min-h-svh bg-background pt-14">
-      <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-white px-4 text-ink">
+    <div className="admin-app stores-app min-h-svh bg-background pt-12">
+      <header className="fixed inset-x-0 top-0 z-40 flex h-12 items-center justify-between border-b border-line bg-white px-4 text-ink">
         <Link href="/stores" className="flex items-center gap-2">
           <MakeitMark fill="#1E40AF" />
-          <span className="text-[13px] font-semibold">Yangaa</span>
+          <span className="text-[12px] font-medium">Yangaa</span>
         </Link>
         <div className="flex items-center gap-3">
-          {email ? <span className="hidden text-[12px] text-muted sm:inline">{email}</span> : null}
-          <button type="button" onClick={() => void logout()} className="text-[12px] text-ink hover:text-accent">
+          {email ? <span className="hidden text-[11px] text-muted sm:inline">{email}</span> : null}
+          <button type="button" onClick={() => void logout()} className="text-[11px] text-ink hover:text-accent">
             Log out
           </button>
         </div>

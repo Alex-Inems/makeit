@@ -1573,6 +1573,16 @@ a.onboard-back {
     padding: 0 12px;
   }
 
+  .admin-app.stores-app .p-btn,
+  .admin-app.stores-app button.p-btn,
+  .admin-app.stores-app a.p-btn {
+    min-height: 30px;
+    min-width: 0;
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
   .share-actions {
     display: flex;
     flex-wrap: wrap;
@@ -1690,5 +1700,70 @@ a.onboard-back {
   .dash-home,
   .mx-auto {
     max-width: none !important;
+  }
+}
+
+.admin-app.stores-app {
+  font-size: 12px;
+  letter-spacing: -0.012em;
+}
+
+.admin-app.stores-app .onboard {
+  min-height: calc(100svh - 3rem);
+}
+
+.admin-app.stores-app .p-btn,
+.admin-app.stores-app button.p-btn,
+.admin-app.stores-app a.p-btn {
+  min-height: 32px;
+  min-width: 0;
+  height: 32px;
+  border-radius: 6px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.admin-app.stores-app .p-btn-primary {
+  border: 1px solid #1e40af;
+}
+
+.admin-app.stores-app .p-btn-secondary {
+  color: #1f2937;
+  background: #fff;
+  border: 1px solid rgba(17, 24, 39, 0.12);
+  box-shadow: none;
+}
+
+.admin-app.stores-app .p-btn-secondary:hover {
+  background: #f8f9fb;
+  border-color: rgba(17, 24, 39, 0.18);
+}
+
+.admin-app.stores-app .p-card {
+  border-radius: 8px;
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  box-shadow: none;
+}
+
+.admin-app.stores-app .p-badge {
+  border-radius: 4px;
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 18px;
+  border: 1px solid rgba(17, 24, 39, 0.08);
+}
+
+@media (min-width: 768px) {
+  .admin-app.stores-app .p-btn,
+  .admin-app.stores-app button.p-btn,
+  .admin-app.stores-app a.p-btn {
+    min-height: 30px;
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
   }
 }
