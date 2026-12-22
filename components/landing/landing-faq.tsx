@@ -33,7 +33,7 @@ const ITEMS = [
   },
   {
     q: "Is Yangaa free?",
-    a: "Yes. Free is $0. Growth is $20/month and Business is $40/month.",
+    a: "Free is $0. Max is $20/month or $204/year, and Scale is $40/month or $360/year. Max and Scale include a 7-day free trial.",
   },
   {
     q: "Can I share my store on WhatsApp and Instagram?",

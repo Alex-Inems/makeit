@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "Yangaa",
-    statusBarStyle: "black",
+    statusBarStyle: "default",
   },
   icons: {
     apple: "/admin/icons/apple-touch-icon.png",
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#E87B45",
+  themeColor: "#1E40AF",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,

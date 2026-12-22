@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { SiteHeader } from "@/components/site-header";
 
 /**
  * Paystack Live / Test Callback URL.
@@ -11,8 +12,9 @@ export default function PaymentSuccessPage() {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center px-6 text-center">
-          <p className="text-[15px] text-neutral-600">Confirming your payment…</p>
+        <main className="mx-auto flex min-h-svh max-w-lg flex-col items-center justify-center bg-background px-6 pt-16 text-center text-ink">
+          <SiteHeader />
+          <p className="text-[15px] text-muted">Confirming your payment…</p>
         </main>
       }
     >
@@ -57,9 +59,10 @@ function PaymentSuccessInner() {
   }, [params]);
 
   return (
-    <main className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center px-6 text-center">
+    <main className="mx-auto flex min-h-svh max-w-lg flex-col items-center justify-center bg-background px-6 pt-16 text-center text-ink">
+      <SiteHeader />
       <h1 className="text-2xl font-semibold tracking-tight">Payment</h1>
-      <p className="mt-3 text-[15px] text-neutral-600">{message}</p>
+      <p className="mt-3 text-[15px] text-muted">{message}</p>
     </main>
   );
 }

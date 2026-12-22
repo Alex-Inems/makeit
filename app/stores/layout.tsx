@@ -32,15 +32,15 @@ function StoresChrome({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="admin-app min-h-svh bg-background">
-      <header className="flex h-14 items-center justify-between bg-topbar px-4 text-white">
+    <div className="admin-app min-h-svh bg-background pt-14">
+      <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-white px-4 text-ink">
         <Link href="/stores" className="flex items-center gap-2">
-          <MakeitMark />
-          <span className="text-[13px] font-medium tracking-[0.16em]">Yangaa</span>
+          <MakeitMark fill="#1E40AF" />
+          <span className="text-[13px] font-semibold">Yangaa</span>
         </Link>
         <div className="flex items-center gap-3">
-          {email ? <span className="hidden text-[12px] text-white/55 sm:inline">{email}</span> : null}
-          <button type="button" onClick={() => void logout()} className="text-[12px] text-white/80 hover:text-white">
+          {email ? <span className="hidden text-[12px] text-muted sm:inline">{email}</span> : null}
+          <button type="button" onClick={() => void logout()} className="text-[12px] text-ink hover:text-accent">
             Log out
           </button>
         </div>

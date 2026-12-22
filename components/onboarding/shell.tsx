@@ -25,7 +25,8 @@ export function OnboardShell({
   const body = (
     <>
       <div className="onboard-mark">
-        <MakeitMark />
+        <MakeitMark fill="#1E40AF" />
+        <span>Yangaa</span>
       </div>
       <p className="onboard-step">
         Step {step} of {total}

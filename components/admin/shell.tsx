@@ -26,6 +26,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const [initials, setInitials] = useState("•");
   const [shops, setShops] = useState<Array<{ id: string; name: string; shop_domain: string }>>([]);
   const [switcher, setSwitcher] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
   const [q, setQ] = useState("");
   const [results, setResults] = useState<{
     products: Array<{ id: string; title: string }>;
@@ -87,13 +88,41 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setSwitcher(false);
     setResults(null);
+    setNavOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    document.documentElement.classList.toggle("overflow-hidden", navOpen);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNavOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.documentElement.classList.remove("overflow-hidden");
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [navOpen]);
+
   return (
-    <div className="min-h-svh bg-background">
-      <header className="sticky top-0 z-40 flex min-h-14 items-center gap-2 border-b border-line bg-topbar px-2 pt-[env(safe-area-inset-top,0px)] text-ink sm:gap-3 sm:px-3">
-        <Link href="/admin" className="flex shrink-0 items-center gap-2 pr-1" aria-label="Home">
-          <MakeitMark />
+    <div className="min-h-svh bg-background pt-[calc(3.5rem+env(safe-area-inset-top,0px))]">
+      <header className="fixed inset-x-0 top-0 z-40 flex min-h-14 items-center gap-2 border-b border-line bg-white px-2 pt-[env(safe-area-inset-top,0px)] text-ink sm:gap-3 sm:px-3">
+        <button
+          type="button"
+          className="grid h-11 w-11 place-items-center rounded-lg text-ink hover:bg-[#f5f6f8] md:hidden"
+          aria-label={navOpen ? "Close menu" : "Open menu"}
+          aria-expanded={navOpen}
+          aria-controls="admin-nav"
+          onClick={() => setNavOpen((value) => !value)}
+        >
+          <span className="relative block h-3.5 w-4">
+            <span className={`absolute left-0 block h-0.5 w-4 bg-ink transition ${navOpen ? "top-1.5 rotate-45" : "top-0"}`} />
+            <span className={`absolute top-1.5 left-0 block h-0.5 w-4 bg-ink transition ${navOpen ? "opacity-0" : "opacity-100"}`} />
+            <span className={`absolute left-0 block h-0.5 w-4 bg-ink transition ${navOpen ? "top-1.5 -rotate-45" : "top-3"}`} />
+          </span>
+        </button>
+        <Link href="/admin" className="flex shrink-0 items-center gap-2 pr-1 text-ink" aria-label="Yangaa home">
+          <MakeitMark fill="#1E40AF" />
+          <span className="text-[13px] font-semibold">Yangaa</span>
         </Link>
         <div className="relative min-w-0 flex-1 md:mx-auto md:max-w-[560px]">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" />
@@ -137,8 +166,22 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           {switcher ? <StoreMenu shops={shops} websiteHref={websiteHref} onClose={() => setSwitcher(false)} /> : null}
         </div>
       </header>
-      <div className="md:grid md:grid-cols-[200px_1fr]">
-        <aside id="admin-nav" className="hidden overflow-y-auto bg-sidebar px-2 py-3 md:block md:min-h-[calc(100svh-56px)]">
+      {navOpen ? (
+        <button type="button" className="fixed inset-0 z-30 bg-[rgba(15,23,42,0.36)] md:hidden" aria-label="Close menu" onClick={() => setNavOpen(false)} />
+      ) : null}
+      <div className="md:pl-[220px]">
+        <aside
+          id="admin-nav"
+          className={`fixed top-[calc(3.5rem+env(safe-area-inset-top,0px))] bottom-0 left-0 z-40 w-[min(280px,86vw)] overflow-y-auto border-r border-line bg-white px-3 py-4 pb-24 md:w-[220px] md:pb-4 ${navOpen ? "block" : "hidden md:block"}`}
+        >
+          <div className="mb-4 flex items-center gap-2 px-2 md:hidden">
+            <MakeitMark fill="#1E40AF" />
+            <div>
+              <p className="text-[13px] font-semibold text-ink">Yangaa</p>
+              <p className="text-[11px] text-muted">Store dashboard</p>
+            </div>
+          </div>
+          <p className="mb-3 hidden px-2 text-[11px] font-semibold tracking-[0.08em] text-muted uppercase md:block">Yangaa</p>
           <NavList pathname={pathname} />
         </aside>
         <div className="px-3 py-4 pb-[calc(8rem+env(safe-area-inset-bottom,0px))] md:px-8 md:py-5 md:pb-5">{children}</div>
@@ -179,7 +222,7 @@ function NavList({ pathname }: { pathname: string }) {
           <Link
             key={item.href}
             href={item.href}
-            className={`flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 font-medium md:min-h-0 md:py-2 ${active ? "bg-white text-ink shadow-[0_1px_0_rgba(26,26,26,.07)]" : "text-[#4a4a4a] hover:text-ink"}`}
+            className={`flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 font-medium md:min-h-0 md:py-2 ${active ? "bg-[#eff6ff] text-[#1E40AF]" : "text-[#334155] hover:bg-[#f8fafc] hover:text-ink"}`}
           >
             {icons[item.label]}
             {item.label}

@@ -39,7 +39,8 @@ const CATEGORIES = [
 function PlanCheck() {
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M3.2 8.2 6.4 11.3 12.8 4.7" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="8" cy="8" r="8" fill="currentColor" />
+      <path d="M4.4 8.1 6.8 10.4 11.6 5.5" fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -77,7 +78,6 @@ export function LandingPage() {
               <div className="land-hero-actions">
                 <Link href="/admin/signup" className="land-btn land-btn-primary">
                   Create your free store
-                  <span aria-hidden="true">→</span>
                 </Link>
                 <a href="#how-it-works" className="land-btn land-btn-secondary">
                   Explore how it works
@@ -296,7 +296,6 @@ export function LandingPage() {
               </p>
               <Link href="/admin/signup" className="land-btn land-btn-primary">
                 Create your store for free
-                <span aria-hidden="true">→</span>
               </Link>
             </Reveal>
             <Reveal className="land-dms-card">
@@ -345,7 +344,6 @@ export function LandingPage() {
               </p>
               <Link href="/admin/signup" className="land-btn land-btn-primary">
                 Create your free store
-                <span aria-hidden="true">→</span>
               </Link>
             </Reveal>
             <ol className="land-setup-list">
@@ -362,11 +360,11 @@ export function LandingPage() {
         </section>
 
         <section id="pricing" className="land-pricing">
-          <div className="land-container">
+          <div className="land-container land-pricing-inner">
             <Reveal className="land-head land-head-center">
               <span className="land-pill"><PillMark />Pricing</span>
-              <h2>Simple pricing. Room to grow.</h2>
-              <p>Start selling for free. Upgrade when your business needs more.</p>
+              <h2>A plan for every stage of your store</h2>
+              <p>Try Max or Scale free for 7 days. Cancel anytime before your trial ends.</p>
             </Reveal>
             <div className="land-plan-grid">
               <Reveal className="land-plan">
@@ -377,17 +375,16 @@ export function LandingPage() {
                     <span>/month</span>
                   </p>
                   <p className="land-plan-note">Free forever</p>
-                  <p>Everything you need to get started.</p>
+                  <p className="land-plan-desc">Start free and upgrade whenever you need more.</p>
                 </div>
                 <div className="land-plan-body">
                   <ul>
-                    <li><PlanCheck />Create your online store</li>
-                    <li><PlanCheck />Add and manage products</li>
-                    <li><PlanCheck />Customise your storefront</li>
-                    <li><PlanCheck />Share your store link</li>
-                    <li><PlanCheck />Receive and manage orders</li>
-                    <li><PlanCheck />Access your business dashboard</li>
-                    <li><PlanCheck />WhatsApp integration</li>
+                    <li><PlanCheck />10 active products</li>
+                    <li><PlanCheck />1 image per product</li>
+                    <li><PlanCheck />Create and manage products</li>
+                    <li><PlanCheck />Manual payments</li>
+                    <li><PlanCheck />Automatic local payments</li>
+                    <li><PlanCheck />2 automations</li>
                   </ul>
                   <Link href="/admin/signup" className="land-plan-cta">
                     Start for free
@@ -396,56 +393,55 @@ export function LandingPage() {
               </Reveal>
               <Reveal className="land-plan land-plan-featured" delay={70}>
                 <div className="land-plan-head">
-                  <span className="land-plan-tag">Growth · Most chosen</span>
+                  <span className="land-plan-tag">Max</span>
                   <p className="land-plan-price">
                     <strong>$20</strong>
                     <span>/month</span>
                   </p>
-                  <p className="land-plan-note">For growing stores</p>
-                  <p>For businesses ready to expand their online operations.</p>
+                  <p className="land-plan-note">or $204/year, save 15%</p>
+                  <p className="land-plan-desc">For small businesses with staff and growing needs.</p>
                 </div>
                 <div className="land-plan-body">
                   <ul>
-                    <li><PlanCheck />Everything in Free</li>
-                    <li><PlanCheck />Advanced product management</li>
-                    <li><PlanCheck />Custom domain</li>
-                    <li><PlanCheck />Sales analytics</li>
-                    <li><PlanCheck />Discounts and promotions</li>
-                    <li><PlanCheck />Paystack checkout</li>
-                    <li><PlanCheck />Additional business tools</li>
+                    <li><PlanCheck />Everything in Free +</li>
+                    <li><PlanCheck />Unlimited products and images</li>
+                    <li><PlanCheck />Yangaa AI sales agent</li>
+                    <li><PlanCheck />Invoices, receipts and discounts</li>
+                    <li><PlanCheck />Custom domain name</li>
+                    <li><PlanCheck />Yangaa POS app</li>
+                    <li><PlanCheck />3 staff accounts</li>
                   </ul>
                   <Link href="/admin/signup" className="land-plan-cta">
-                    Choose Growth
+                    Start 7-day free trial
                   </Link>
                 </div>
               </Reveal>
               <Reveal className="land-plan" delay={140}>
                 <div className="land-plan-head">
-                  <span className="land-plan-tag">Business</span>
+                  <span className="land-plan-tag">Scale</span>
                   <p className="land-plan-price">
                     <strong>$40</strong>
                     <span>/month</span>
                   </p>
-                  <p className="land-plan-note">For larger teams</p>
-                  <p>For established businesses managing more customers and operations.</p>
+                  <p className="land-plan-note">or $360/year, save 25%</p>
+                  <p className="land-plan-desc">For growing businesses with a small team & multiple locations.</p>
                 </div>
                 <div className="land-plan-body">
                   <ul>
-                    <li><PlanCheck />Everything in Growth</li>
-                    <li><PlanCheck />Staff accounts and permissions</li>
-                    <li><PlanCheck />Advanced business insights</li>
-                    <li><PlanCheck />Advanced inventory management</li>
-                    <li><PlanCheck />Physical and digital shops</li>
-                    <li><PlanCheck />Priority support</li>
-                    <li><PlanCheck />Additional business tools</li>
+                    <li><PlanCheck />Everything in Max +</li>
+                    <li><PlanCheck />Customer chat inbox</li>
+                    <li><PlanCheck />International payments</li>
+                    <li><PlanCheck />Business analytics</li>
+                    <li><PlanCheck />Multiple business locations</li>
+                    <li><PlanCheck />Remove Yangaa branding</li>
+                    <li><PlanCheck />5 staff accounts</li>
                   </ul>
                   <Link href="/admin/signup" className="land-plan-cta">
-                    Choose Business
+                    Start 7-day free trial
                   </Link>
                 </div>
               </Reveal>
             </div>
-            <p className="land-plan-foot">Free is $0. Growth is $20/month. Business is $40/month.</p>
           </div>
         </section>
 
@@ -458,7 +454,6 @@ export function LandingPage() {
               </div>
               <Link href="/admin/signup" className="land-btn land-btn-primary">
                 Get started
-                <span aria-hidden="true">→</span>
               </Link>
             </Reveal>
             <Reveal>
@@ -477,7 +472,6 @@ export function LandingPage() {
             <p>Stop making every sale start with a conversation. Create your online store, showcase what you sell, and let customers shop at their convenience.</p>
             <Link href="/admin/signup" className="land-btn land-btn-primary">
               Create your free store
-              <span aria-hidden="true">→</span>
             </Link>
             <p className="land-cta-note">No coding. No complicated setup. Just a better way to sell online.</p>
           </Reveal>

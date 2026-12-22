@@ -24,7 +24,8 @@ export function DoneStep({ storeName, website }: { storeName: string; website: s
       <main className="onboard">
         <div className="onboard-card onboard-done">
           <div className="onboard-mark">
-            <MakeitMark />
+            <MakeitMark fill="#1E40AF" />
+            <span>Yangaa</span>
           </div>
           <p className="onboard-step">Almost there</p>
           <h1 className="onboard-title">{storeName.trim() || "Your shop"} is ready</h1>
@@ -48,7 +49,8 @@ export function DoneStep({ storeName, website }: { storeName: string; website: s
     <main className="onboard">
       <div className="onboard-card onboard-done">
         <div className="onboard-mark">
-          <MakeitMark />
+          <MakeitMark fill="#1E40AF" />
+          <span>Yangaa</span>
         </div>
         <p className="onboard-step">You did it</p>
         <h1 className="onboard-title">{storeName.trim() || "Your shop"} is open</h1>

@@ -6,9 +6,9 @@
   --land-card: #ffffff;
   --land-line: rgba(15, 23, 42, 0.08);
   --land-line-strong: rgba(15, 23, 42, 0.14);
-  --land-accent: #f97316;
-  --land-accent-hover: #ea580c;
-  --land-accent-soft: #fff7ed;
+  --land-accent: #1e40af;
+  --land-accent-hover: #1e3a8a;
+  --land-accent-soft: #eff6ff;
   --land-blue: #1e40af;
   --land-success: #16a34a;
   --land-container: 1120px;
@@ -42,12 +42,18 @@ html.land-locked {
   z-index: 40;
   pointer-events: none;
   color: #ffffff;
+  background: transparent;
+  border-bottom: 1px solid transparent;
+  box-shadow: none;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.land-header.is-scrolled,
-.land-header.is-open,
-.land-header.is-drop {
+.land-header.is-solid,
+.land-header.is-open {
   color: var(--land-ink);
+  background: #ffffff;
+  border-bottom-color: var(--land-line);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04);
 }
 
 .land-nav-bar {
@@ -57,21 +63,13 @@ html.land-locked {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 56px;
-  margin: 12px 16px 0;
-  padding: 6px 8px 6px 10px;
-  border: 1px solid transparent;
-  border-radius: 14px;
-  transition: background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
-}
-
-.land-header.is-scrolled .land-nav-bar,
-.land-header.is-open .land-nav-bar,
-.land-header.is-drop .land-nav-bar {
-  background: rgba(255, 255, 255, 0.9);
-  border-color: var(--land-line);
-  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.03), 0 10px 24px rgba(15, 23, 42, 0.05);
-  backdrop-filter: blur(16px);
+  width: 100%;
+  max-width: calc(var(--land-container) + var(--land-gutter) * 2);
+  min-height: 64px;
+  margin: 0 auto;
+  padding: 8px var(--land-gutter);
+  border: 0;
+  border-radius: 0;
 }
 
 .land-brand {
@@ -112,7 +110,7 @@ html.land-locked {
 .land-nav-cta,
 .land-menu-sheet a,
 .land-menu-products {
-  color: inherit;
+  color: var(--land-ink);
   text-decoration: none;
   font-size: 13px;
   font-weight: 500;
@@ -126,6 +124,14 @@ html.land-locked {
   border-radius: 8px;
 }
 
+.land-header:not(.is-solid):not(.is-open) .land-nav-links a,
+.land-header:not(.is-solid):not(.is-open) .land-nav-links button,
+.land-header:not(.is-solid):not(.is-open) .land-nav-login,
+.land-header:not(.is-solid):not(.is-open) .land-brand,
+.land-header:not(.is-solid):not(.is-open) .land-menu {
+  color: #ffffff;
+}
+
 .land-nav-links a:hover,
 .land-nav-links button:hover,
 .land-nav-login:hover {
@@ -133,11 +139,39 @@ html.land-locked {
   color: var(--land-blue);
 }
 
+.land-header:not(.is-solid):not(.is-open) .land-nav-links a:hover,
+.land-header:not(.is-solid):not(.is-open) .land-nav-links button:hover,
+.land-header:not(.is-solid):not(.is-open) .land-nav-login:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.land-nav-panel,
+.land-nav-panel a,
+.land-nav-panel strong {
+  color: var(--land-ink);
+}
+
 .land-nav-links button,
 .land-menu-products {
   border: 0;
   background: transparent;
   cursor: pointer;
+}
+
+.land-nav-links button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.land-nav-caret {
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 4px solid currentColor;
+  opacity: 0.7;
 }
 
 .land-nav-drop {
@@ -199,33 +233,18 @@ html.land-locked {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 44px;
-  padding: 0 28px;
+  height: 40px;
+  padding: 0 18px;
   border-radius: 999px;
-  background: #ffffff;
-  color: #0f0f0f;
-  font-size: 12px;
-  font-weight: 500;
+  background: var(--land-blue);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .land-nav-cta:hover {
-  background: #f3f4f6;
-}
-
-.land-header.is-scrolled .land-nav-cta,
-.land-header.is-open .land-nav-cta,
-.land-header.is-drop .land-nav-cta {
-  height: 48px;
-  background: var(--land-blue);
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 400;
-}
-
-.land-header.is-scrolled .land-nav-cta:hover,
-.land-header.is-open .land-nav-cta:hover,
-.land-header.is-drop .land-nav-cta:hover {
   background: #1e3a8a;
+  color: #ffffff;
 }
 
 .land-menu {
@@ -233,8 +252,19 @@ html.land-locked {
   width: 40px;
   height: 40px;
   border: 0;
+  border-radius: 10px;
   background: transparent;
+  color: inherit;
   position: relative;
+  cursor: pointer;
+}
+
+.land-menu:hover {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.land-header:not(.is-solid):not(.is-open) .land-menu:hover {
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .land-menu span {
@@ -264,7 +294,8 @@ html.land-locked {
   transform: rotate(-45deg);
 }
 
-.land-menu-sheet {
+.land-menu-sheet,
+.land-menu-backdrop {
   display: none;
 }
 
@@ -286,7 +317,7 @@ html.land-locked {
   min-height: 100svh;
   max-width: calc(var(--land-container) + var(--land-gutter) * 2);
   margin: 0 auto;
-  padding: 112px var(--land-gutter) 48px;
+  padding: 104px var(--land-gutter) 48px;
 }
 
 .land-hero-copy {
@@ -697,7 +728,7 @@ html.land-locked {
 }
 
 .land-features .land-feature-dm::after {
-  background: radial-gradient(ellipse at 100% 100%, rgba(249, 115, 22, 0.98), rgba(234, 88, 12, 0.38) 30%, transparent 60%);
+  background: radial-gradient(ellipse at 100% 100%, rgba(37, 99, 235, 0.92), rgba(30, 64, 175, 0.36) 30%, transparent 60%);
 }
 
 .land-features .land-feature h3,
@@ -870,6 +901,7 @@ html.land-locked {
   border: 1px solid var(--land-line);
   border-radius: 12px;
   background: #fff;
+  color: var(--land-ink);
 }
 
 .land-pay-card div,
@@ -890,6 +922,7 @@ html.land-locked {
 
 .land-pay-card strong,
 .land-orders-float strong {
+  color: var(--land-ink);
   font-weight: 600;
 }
 
@@ -1366,141 +1399,216 @@ html.land-locked {
   font-weight: 600;
 }
 
+.land-pricing {
+  padding: 120px 30px;
+}
+
+.land-pricing .land-pricing-inner {
+  max-width: 1200px;
+  padding: 0;
+  gap: 70px;
+}
+
+.land-pricing .land-head-center {
+  max-width: 460px;
+  gap: 20px;
+}
+
+.land-pricing .land-pill {
+  gap: 6px;
+  border-color: rgba(4, 4, 74, 0.2);
+}
+
+.land-pricing .land-head h2 {
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 600;
+  letter-spacing: -0.8px;
+  color: #000000;
+}
+
+.land-pricing .land-head p {
+  max-width: 420px;
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 16px;
+  line-height: 24px;
+  text-wrap: balance;
+}
+
 .land-plan-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  gap: 15px;
+  align-items: stretch;
 }
 
 .land-plan {
   display: flex;
   flex-direction: column;
+  gap: 8px;
   min-height: 0;
-  padding: 6px;
-  border: 1px solid var(--land-line);
-  border-radius: var(--land-radius);
-  background: var(--land-card);
-}
-
-.land-plan-foot {
-  margin: 2px 0 0;
-  text-align: center;
-  color: var(--land-muted);
-  font-size: 12.5px;
+  padding: 8px;
+  border: 0;
+  border-radius: 40px;
+  background: #ffffff;
+  color: #000000;
 }
 
 .land-plan-head {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  padding: 14px 12px 16px;
+  gap: 16px;
+  padding: 14px 12px 18px;
 }
 
-.land-plan-tag {
-  color: var(--land-muted);
+.land-pricing .land-plan-tag {
+  height: 27.6px;
+  padding: 0 12px;
+  border: 1px solid rgba(4, 4, 74, 0.15);
+  border-radius: 100px;
+  background: transparent;
+  color: #0a0a1e;
+  font-size: 13px;
+  line-height: 15.6px;
+  font-weight: 500;
 }
 
 .land-plan-price {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin: 2px 0 0;
+  align-items: flex-end;
+  gap: 10px;
+  height: 44px;
+  margin: 0 0 -10px;
 }
 
 .land-plan-price strong {
-  font-size: 32px;
-  line-height: 36px;
-  letter-spacing: -0.04em;
-  font-weight: 700;
+  font-size: 40px;
+  line-height: 44px;
+  letter-spacing: -0.8px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+  color: #000000;
 }
 
-.land-plan-price span,
-.land-plan-head p,
+.land-plan-price span {
+  margin: 0;
+  color: #646a7a;
+  font-size: 13px;
+  line-height: 20.8px;
+  font-weight: 400;
+}
+
 .land-plan-note {
   margin: 0;
-  color: var(--land-muted);
-  font-size: 12.5px;
+  color: #646a7a;
+  font-size: 13px;
   line-height: 18px;
+  font-weight: 400;
 }
 
-.land-plan-note {
-  color: var(--land-ink);
-  font-weight: 500;
+.land-plan-desc {
+  margin: 0;
+  color: #000000;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  text-wrap: pretty;
 }
 
 .land-plan-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 16px;
+  gap: 28px;
   margin-top: auto;
-  padding: 14px;
-  border-radius: 12px;
-  background: var(--land-paper);
+  padding: 22px 18px 18px;
+  border-radius: 35px;
+  background: #f4f4f5;
+  color: #000000;
 }
 
 .land-plan ul {
   margin: 0;
   padding: 0;
   list-style: none;
-  display: grid;
-  gap: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .land-plan li {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
+  color: #000000;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 16.9px;
   font-weight: 500;
 }
 
 .land-plan li svg {
-  width: 13px;
-  height: 13px;
-  margin-top: 2px;
+  width: 16px;
+  height: 16px;
   flex: none;
-  color: var(--land-blue);
+  color: #4424d7;
 }
 
 .land-plan-cta {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 45px;
+  height: 44.8px;
+  margin-top: auto;
   border-radius: 100px;
   background: #fff;
   border: 1px solid rgba(4, 4, 74, 0.15);
   color: #000000;
   text-decoration: none;
   font-size: 14px;
+  line-height: 16.8px;
   font-weight: 600;
+  transition: transform 0.2s ease;
 }
 
 .land-plan-cta:hover {
-  border-color: rgba(15, 23, 42, 0.28);
+  transform: translateY(-1px);
 }
 
 .land-plan-featured {
-  border-color: rgba(249, 115, 22, 0.45);
+  background: linear-gradient(154.6deg, #080c40 8.49%, #182480 54.15%, #4054cc 91.51%);
+  color: #ffffff;
+  box-shadow: 0 20px 40px rgba(10, 110, 255, 0.25);
 }
 
 .land-plan-featured .land-plan-tag {
-  color: #c2410c;
-  border-color: rgba(249, 115, 22, 0.28);
-  background: var(--land-accent-soft);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.35);
+  background: transparent;
+}
+
+.land-plan-featured .land-plan-price strong,
+.land-plan-featured .land-plan-desc {
+  color: #ffffff;
+}
+
+.land-plan-featured .land-plan-price span,
+.land-plan-featured .land-plan-note {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.land-plan-featured .land-plan-body {
+  background: #ffffff;
 }
 
 .land-plan-featured .land-plan-cta {
   border-color: transparent;
-  background: var(--land-blue);
+  background: #4424d7;
   color: #fff;
 }
 
 .land-plan-featured .land-plan-cta:hover {
-  background: #1e3a8a;
+  background: #3b1fc0;
 }
 
 .land-faq-inner {
@@ -1640,6 +1748,7 @@ html.land-locked {
 }
 
 .land-footer-brand .land-brand {
+  color: #ffffff;
   font-size: 13px;
 }
 
@@ -1679,7 +1788,7 @@ html.land-locked {
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.48);
+  color: rgba(255, 255, 255, 0.72);
 }
 
 .land-footer-bottom {
@@ -1706,7 +1815,7 @@ html.land-locked {
 
   .land-plan-grid {
     grid-template-columns: 1fr;
-    max-width: 440px;
+    max-width: 520px;
     margin: 0 auto;
     width: 100%;
   }
@@ -1733,46 +1842,113 @@ html.land-locked {
     display: block;
   }
 
+  .land-menu-backdrop {
+    pointer-events: auto;
+    display: block;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    height: calc(100dvh - 64px);
+    border: 0;
+    background: rgba(15, 23, 42, 0.4);
+  }
+
+  .land-menu-backdrop[hidden],
+  .land-menu-sheet[hidden] {
+    display: none;
+  }
+
   .land-menu-sheet {
     pointer-events: auto;
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    position: fixed;
-    inset: 0;
-    z-index: 1;
-    padding: 80px 16px 24px;
-    background: var(--land-paper);
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 3;
+    width: min(340px, 92vw);
+    height: calc(100dvh - 64px);
+    padding: 18px 14px 20px;
+    overflow-y: auto;
+    background: #ffffff;
+    color: var(--land-ink);
+    border-left: 1px solid var(--land-line);
+    box-shadow: -18px 0 40px rgba(15, 23, 42, 0.14);
+  }
+
+  .land-menu-kicker {
+    margin: 0 8px 10px;
+    color: var(--land-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .land-menu-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .land-menu-sheet a {
+    width: 100%;
+    padding: 12px 10px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--land-ink);
+    text-align: left;
+  }
+
+  .land-menu-sheet a:hover {
+    background: #f8fafc;
+  }
+
+  .land-menu-sheet a strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
     color: var(--land-ink);
   }
 
-  .land-menu-sheet[hidden] {
-    display: none;
+  .land-menu-sheet a span {
+    display: block;
+    margin-top: 2px;
+    color: var(--land-muted);
+    font-size: 12px;
+    font-weight: 400;
   }
 
-  .land-menu-sheet a,
-  .land-menu-products {
-    width: 100%;
-    margin-bottom: 6px;
-    padding: 13px 14px;
-    border: 1px solid var(--land-line);
-    border-radius: 10px;
-    background: #fff;
-    text-align: left;
+  .land-menu-foot {
+    display: grid;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 16px;
   }
 
   .land-menu-sheet .land-nav-cta {
     height: 48px;
     background: var(--land-blue);
-    color: #fff;
-    border-color: transparent;
+    color: #ffffff;
     text-align: center;
     justify-content: center;
   }
 
   .land-menu-login {
-    background: transparent !important;
-    border-color: transparent !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    border: 1px solid var(--land-line-strong);
+    border-radius: 999px;
+    background: #ffffff;
+    color: var(--land-ink);
+    font-size: 14px;
+    font-weight: 600;
   }
 }
 
@@ -1783,23 +1959,13 @@ html.land-locked {
   }
 
   .land-nav-bar {
-    min-height: 52px;
+    min-height: 64px;
     margin: 0;
-    padding: 0 6px 0 12px;
-    border-radius: 0;
-    border-left: 0;
-    border-right: 0;
-    background: transparent;
-  }
-
-  .land-header.is-scrolled .land-nav-bar,
-  .land-header.is-open .land-nav-bar,
-  .land-header.is-drop .land-nav-bar {
-    background: rgba(248, 250, 252, 0.94);
+    padding: 8px var(--land-gutter);
   }
 
   .land-hero-inner {
-    padding: 76px var(--land-gutter) 28px;
+    padding: 92px var(--land-gutter) 28px;
   }
 
   .land-hero h1 {
@@ -1890,6 +2056,20 @@ html.land-locked {
     line-height: 30px;
   }
 
+  .land-pricing {
+    padding: 60px 20px;
+  }
+
+  .land-pricing .land-pricing-inner {
+    gap: 60px;
+  }
+
+  .land-pricing .land-head h2 {
+    font-size: 34px;
+    line-height: 40px;
+    letter-spacing: -0.68px;
+  }
+
   .land-cta-card {
     min-height: 0;
     padding: 32px 16px;
@@ -1904,6 +2084,12 @@ html.land-locked {
 }
 
 @media (max-width: 420px) {
+  .land-pricing .land-head h2 {
+    font-size: 30px;
+    line-height: 36px;
+    letter-spacing: -0.6px;
+  }
+
   .land-hero h1 {
     font-size: 32px;
     line-height: 36px;

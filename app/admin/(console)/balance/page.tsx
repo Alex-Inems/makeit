@@ -94,7 +94,7 @@ export default function BalancePage() {
             {data?.copy?.available || "Ready — settled to your payout account on the usual schedule."}
           </p>
           <Link href="/admin/settings/payments" className="mt-3 inline-block text-[13px] font-medium text-accent">
-            Payout account →
+            Payout account
           </Link>
         </Card>
       </div>

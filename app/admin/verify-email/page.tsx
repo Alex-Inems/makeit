@@ -79,10 +79,11 @@ function VerifyForm() {
   }
 
   return (
-    <main className="admin-app flex min-h-svh items-center justify-center bg-ink px-6">
+    <main className="admin-app flex min-h-svh items-center justify-center bg-background px-6">
       <div className="p-card w-full max-w-[400px] p-8">
-        <div className="flex justify-center">
-          <MakeitMark />
+        <div className="flex items-center justify-center gap-2">
+          <MakeitMark fill="#1E40AF" />
+          <span className="text-[15px] font-semibold">Yangaa</span>
         </div>
         <h1 className="mt-4 text-center text-[20px] font-semibold">Verify your email</h1>
         <p className="mt-2 text-center text-[13px] text-muted">

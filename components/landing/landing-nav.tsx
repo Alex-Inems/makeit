@@ -13,19 +13,29 @@ const PRODUCTS = [
 
 export function LandingNav() {
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [products, setProducts] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     document.documentElement.classList.toggle("land-locked", open);
-    return () => document.documentElement.classList.remove("land-locked");
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        setProducts(false);
+      }
+    };
+    const onScroll = () => {
+      setScrolled(window.scrollY > 16);
+      setProducts(false);
+    };
+    onScroll();
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      document.documentElement.classList.remove("land-locked");
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, [open]);
 
   const close = () => {
@@ -34,7 +44,7 @@ export function LandingNav() {
   };
 
   return (
-    <header className={`land-header${scrolled || products ? " is-scrolled" : ""}${open ? " is-open" : ""}${products ? " is-drop" : ""}`}>
+    <header className={`land-header${scrolled ? " is-solid" : ""}${open ? " is-open" : ""}${products ? " is-drop" : ""}`}>
       <nav className="land-nav-bar" aria-label="Primary">
         <Link href="/" className="land-brand" onClick={close}>
           <MakeitMark fill="#1E40AF" />
@@ -48,6 +58,7 @@ export function LandingNav() {
           >
             <button type="button" aria-expanded={products} onClick={() => setProducts((value) => !value)}>
               Products
+              <span className="land-nav-caret" aria-hidden="true" />
             </button>
             <div className="land-nav-panel">
               {PRODUCTS.map((item) => (
@@ -74,6 +85,7 @@ export function LandingNav() {
           type="button"
           className="land-menu"
           aria-expanded={open}
+          aria-controls="land-side-nav"
           aria-label={open ? "Close menu" : "Open menu"}
           onClick={() => setOpen((value) => !value)}
         >
@@ -81,33 +93,35 @@ export function LandingNav() {
           <span />
         </button>
       </nav>
-      <div className="land-menu-sheet" hidden={!open}>
-        <Link href="/admin/signup" className="land-nav-cta" onClick={close}>
-          Get started free
-        </Link>
-        <Link href="/admin/login" className="land-menu-login" onClick={close}>
-          Log in
-        </Link>
-        <button type="button" className="land-menu-products" aria-expanded={products} onClick={() => setProducts((value) => !value)}>
-          Products
-        </button>
-        {products
-          ? PRODUCTS.map((item) => (
-              <a key={item.title} href={item.href} onClick={close}>
-                {item.title}
-              </a>
-            ))
-          : null}
-        <a href="#features" onClick={close}>
-          Features
-        </a>
-        <a href="#pricing" onClick={close}>
-          Pricing
-        </a>
-        <a href="#faq" onClick={close}>
-          Resources
-        </a>
-      </div>
+      <button type="button" className="land-menu-backdrop" hidden={!open} aria-label="Close menu" onClick={close} />
+      <aside id="land-side-nav" className="land-menu-sheet" hidden={!open} aria-label="Site">
+        <p className="land-menu-kicker">Menu</p>
+        <nav className="land-menu-list">
+          {PRODUCTS.map((item) => (
+            <a key={item.title} href={item.href} onClick={close}>
+              <strong>{item.title}</strong>
+              <span>{item.text}</span>
+            </a>
+          ))}
+          <a href="#features" onClick={close}>
+            Features
+          </a>
+          <a href="#pricing" onClick={close}>
+            Pricing
+          </a>
+          <a href="#faq" onClick={close}>
+            Resources
+          </a>
+        </nav>
+        <div className="land-menu-foot">
+          <Link href="/admin/signup" className="land-nav-cta" onClick={close}>
+            Get started free
+          </Link>
+          <Link href="/admin/login" className="land-menu-login" onClick={close}>
+            Log in
+          </Link>
+        </div>
+      </aside>
     </header>
   );
 }

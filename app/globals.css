@@ -7,16 +7,16 @@
   --line: rgba(17, 24, 39, 0.1);
   --ink: #111827;
   --panel: #ffffff;
-  --accent: #e87b45;
-  --accent-hover: #d66a36;
+  --accent: #1e40af;
+  --accent-hover: #1e3a8a;
   --topbar: #ffffff;
   --sidebar: #ffffff;
   --danger: #dc2626;
   --warning: #d97706;
-  --focus: #e87b45;
+  --focus: #1e40af;
   --surface-2: #f3f4f6;
   --cream: #f5f6f8;
-  --gold: #e87b45;
+  --gold: #1e40af;
 }
 
 @theme inline {
@@ -46,7 +46,7 @@ body {
 }
 
 ::selection {
-  background: #e87b45;
+  background: #1e40af;
   color: #ffffff;
 }
 
@@ -91,15 +91,15 @@ select {
 
 .p-btn-primary {
   color: #ffffff;
-  background: #e87b45;
+  background: #1e40af;
 }
 
 .p-btn-primary:hover {
-  background-color: #d66a36;
+  background-color: #1e3a8a;
 }
 
 .p-btn-primary:active {
-  background-color: #c45d2d;
+  background-color: #1e3a8a;
 }
 
 .p-btn-secondary {
@@ -1004,9 +1004,9 @@ select {
   justify-content: center;
   padding: 24px 16px 40px;
   background:
-    radial-gradient(1200px 480px at 10% -10%, rgba(176, 137, 86, 0.18), transparent 60%),
-    radial-gradient(900px 420px at 110% 10%, rgba(15, 118, 110, 0.12), transparent 55%),
-    var(--cream);
+    radial-gradient(1200px 480px at 10% -10%, rgba(30, 64, 175, 0.1), transparent 60%),
+    radial-gradient(900px 420px at 110% 10%, rgba(30, 64, 175, 0.06), transparent 55%),
+    var(--background);
   color: var(--ink);
 }
 
@@ -1027,7 +1027,12 @@ select {
 
 .onboard-mark {
   display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 8px;
+  color: #111827;
+  font-size: 15px;
+  font-weight: 650;
 }
 
 .onboard-step {
@@ -1267,8 +1272,8 @@ a.onboard-next {
   width: 100%;
   border: 0;
   border-radius: 999px;
-  background: var(--ink);
-  color: #fffdf8;
+  background: #1e40af;
+  color: #ffffff;
   font-size: 17px;
   font-weight: 650;
   text-decoration: none;
