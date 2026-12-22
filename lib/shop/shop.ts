@@ -58,13 +58,13 @@ export async function listShopsForAccount(accountId: string) {
   const ids = await shopIdsForAccount(accountId);
   if (!ids.length) return [] as ShopListRow[];
   const domainCol = await shopDomainColumn();
-  const { data, error } = await db
-    .from("shops")
-    .select(`id, name, ${domainCol}, plan, city, currency, email, created_at`)
-    .in("id", ids)
-    .order("created_at");
+  const select =
+    domainCol === "myshopify_domain"
+      ? "id, name, myshopify_domain, plan, city, currency, email, created_at"
+      : "id, name, shop_domain, plan, city, currency, email, created_at";
+  const { data, error } = await db.from("shops").select(select).in("id", ids).order("created_at");
   if (error) throw new Error(error.message);
-  return normalizeShopRows(data) as ShopListRow[];
+  return normalizeShopRows((data ?? []) as Array<Record<string, unknown>>) as ShopListRow[];
 }
 
 export async function listShops() {
@@ -79,7 +79,11 @@ export async function findShopBySlug(slug: string, host?: string | null) {
   const db = supabaseAdmin();
   const hosts = hostsForSlug(handle, host);
   const domainCol = await shopDomainColumn();
-  const { data, error } = await db.from("shops").select("*").in(domainCol, hosts).maybeSingle();
+  const query = db.from("shops").select("*");
+  const { data, error } =
+    domainCol === "myshopify_domain"
+      ? await query.in("myshopify_domain", hosts).maybeSingle()
+      : await query.in("shop_domain", hosts).maybeSingle();
   if (error) {
     if (isMissingRelation(error)) return null;
     throw new Error(error.message);
@@ -105,7 +109,11 @@ export async function findShopByHost(host: string) {
     if (data) return normalizeShopRow(data) as Shop;
   }
   const domainCol = await shopDomainColumn();
-  const { data } = await db.from("shops").select("*").or(`${domainCol}.eq.${hostname},primary_domain.eq.${hostname}`).maybeSingle();
+  const domainFilter =
+    domainCol === "myshopify_domain"
+      ? `myshopify_domain.eq.${hostname},primary_domain.eq.${hostname}`
+      : `shop_domain.eq.${hostname},primary_domain.eq.${hostname}`;
+  const { data } = await db.from("shops").select("*").or(domainFilter).maybeSingle();
   if (data) return normalizeShopRow(data) as Shop;
   const slug = shopSlugFromHost(hostname);
   if (slug) return findShopBySlug(slug, hostname);

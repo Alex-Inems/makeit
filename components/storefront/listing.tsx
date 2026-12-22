@@ -102,13 +102,9 @@ export function ProductListing({
     chooseCollection("all");
   }
 
-  const promoHero = hero && brand.hero_style === "promo";
-  const adImage = sortedMedia(sourceProducts.find((product) => sortedMedia(product).length) ?? {})[0]?.src || undefined;
-
   return (
     <main className="sf-page">
-      {hero && !promoHero ? <StoreHero brand={brand} /> : null}
-      {hero ? null : <h1 className="sf-title">{heading}</h1>}
+      {hero ? <StoreHero brand={brand} /> : <h1 className="sf-title">{heading}</h1>}
       <form className="sf-search" role="search" onSubmit={(event) => event.preventDefault()}>
         <span className="sf-search-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
@@ -125,9 +121,7 @@ export function ProductListing({
           aria-label="Search products"
         />
       </form>
-      <StoreAdBanner brand={brand} image={adImage} />
-      {promoHero ? <StoreHero brand={brand} /> : null}
-      {hero ? <ShopReviews /> : null}
+      <StoreAdBanner />
       <div className="sf-toolbar">
         <div className="sf-sort">
           <button type="button" className="sf-sort-btn" aria-haspopup="listbox" aria-expanded={sortOpen} onClick={() => setSortOpen((open) => !open)}>
@@ -208,6 +202,7 @@ export function ProductListing({
           ))}
         </div>
       )}
+      {hero ? <ShopReviews /> : null}
       {hero ? <HomeVideo url={brand.video_url} poster={brand.video_poster_url || brand.banner_url} /> : null}
       {hero ? <StoreCloser brand={brand} /> : null}
     </main>
