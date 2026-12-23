@@ -242,18 +242,12 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
               </a>
             ) : null}
             {shop.email ? <a href={`mailto:${shop.email}`}>{shop.email}</a> : null}
-            <dl className="sf-footer-facts">
-              <div>
-                <dt>Payments</dt>
-                <dd>{payments || DEFAULT_PAYMENTS}</dd>
-              </div>
-              <div>
-                <dt>Delivery</dt>
-                <dd>{DEFAULT_DELIVERY}</dd>
-              </div>
-            </dl>
           </div>
         </div>
+        <p className="sf-footer-meta">
+          <span>Payments</span> {payments || DEFAULT_PAYMENTS}
+          <span>Delivery</span> {DEFAULT_DELIVERY}
+        </p>
         <div className="sf-footer-bottom">
           <p>© {new Date().getFullYear()} {shop.name}</p>
         </div>
