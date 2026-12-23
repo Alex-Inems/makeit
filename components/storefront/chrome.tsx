@@ -200,25 +200,63 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
       ) : null}
       <div className="sf-main">{children}</div>
       <footer className="sf-footer">
-        <p className="sf-footer-name">{shop.name}</p>
-        <p className="sf-footer-tagline">{copy.tagline}</p>
-        {whatsapp ? (
-          <p>
-            <a href={whatsapp} rel="noopener noreferrer">
-              Chat on WhatsApp
-            </a>
-          </p>
-        ) : null}
-        <p>Payment methods: {payments || DEFAULT_PAYMENTS}.</p>
-        <p>{DEFAULT_DELIVERY}</p>
-        <nav className="sf-footer-links" aria-label="Policies">
-          <Link href={href("/policies/refund-policy")}>Returns</Link>
-          <Link href={href("/policies/privacy-policy")}>Privacy</Link>
-          <Link href={href("/policies/terms-of-service")}>Terms</Link>
-          <Link href={href("/policies/shipping-policy")}>Delivery</Link>
-          <Link href={href("/policies/contact-information")}>Contact</Link>
-          <Link href={href("/policies/legal-notice")}>Legal</Link>
-        </nav>
+        <div className="sf-footer-grid">
+          <div className="sf-footer-brand">
+            <Link href={href("/")} className="sf-brand">
+              {shop.logo_url ? (
+                <img src={shop.logo_url} alt="" className="sf-logo" />
+              ) : (
+                <span className="sf-logo-initial" aria-hidden="true">
+                  {storeInitial(shop.name)}
+                </span>
+              )}
+              <span className="sf-store-name">{shop.name}</span>
+            </Link>
+            <p className="sf-footer-tagline">{copy.tagline}</p>
+            {shop.city ? <p className="sf-footer-note">Ships from {shop.city}</p> : null}
+          </div>
+
+          <nav className="sf-footer-col" aria-label="Shop">
+            <h2>Shop</h2>
+            <Link href={href("/")}>Home</Link>
+            <Link href={href("/account/login?next=/account")}>Account</Link>
+            <Link href={href("/saved")}>Saved</Link>
+            <Link href={href("/cart")}>Cart</Link>
+          </nav>
+
+          <nav className="sf-footer-col" aria-label="Policies">
+            <h2>Policies</h2>
+            <Link href={href("/policies/refund-policy")}>Returns</Link>
+            <Link href={href("/policies/privacy-policy")}>Privacy</Link>
+            <Link href={href("/policies/terms-of-service")}>Terms</Link>
+            <Link href={href("/policies/shipping-policy")}>Delivery</Link>
+            <Link href={href("/policies/contact-information")}>Contact</Link>
+            <Link href={href("/policies/legal-notice")}>Legal</Link>
+          </nav>
+
+          <div className="sf-footer-col">
+            <h2>Help</h2>
+            {whatsapp ? (
+              <a href={whatsapp} rel="noopener noreferrer">
+                Chat on WhatsApp
+              </a>
+            ) : null}
+            {shop.email ? <a href={`mailto:${shop.email}`}>{shop.email}</a> : null}
+            <dl className="sf-footer-facts">
+              <div>
+                <dt>Payments</dt>
+                <dd>{payments || DEFAULT_PAYMENTS}</dd>
+              </div>
+              <div>
+                <dt>Delivery</dt>
+                <dd>{DEFAULT_DELIVERY}</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+        <div className="sf-footer-bottom">
+          <p>© {new Date().getFullYear()} {shop.name}</p>
+        </div>
       </footer>
       </div>
       <WhatsAppWidget phone={shop.phone} storeName={shop.name} />
