@@ -2165,6 +2165,7 @@ body:has(.store-app) {
 .sf-footer-col a {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   min-height: 22px;
   color: var(--text-secondary);
   font-size: 13px;
@@ -2175,7 +2176,20 @@ body:has(.store-app) {
   color: var(--text);
 }
 
+.sf-foot-icon {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.sf-foot-icon.is-whatsapp {
+  color: var(--whatsapp);
+}
+
 .sf-footer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
   max-width: 1100px;
   margin: 8px auto 0;
   color: var(--text-muted);
@@ -2183,17 +2197,67 @@ body:has(.store-app) {
   line-height: 1.35;
 }
 
-.sf-footer-meta span {
-  margin-right: 4px;
+.sf-footer-meta p {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.sf-footer-logos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-footer-logos li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 8px 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
   color: var(--text);
+  font-size: 12px;
   font-weight: 650;
 }
 
-.sf-footer-meta span + span {
-  margin-left: 12px;
+.sf-pay-logo {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border-radius: 4px;
+  color: #fff;
+}
+
+.sf-pay-logo.is-card {
+  background: #1d4ed8;
+}
+
+.sf-pay-logo.is-bank {
+  background: #334155;
+}
+
+.sf-pay-logo.is-cash {
+  background: #059669;
+}
+
+.sf-pay-logo.is-link {
+  background: #d97706;
 }
 
 .sf-footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
   max-width: 1100px;
   margin: 6px auto 0;
   padding-top: 6px;
@@ -2205,6 +2269,21 @@ body:has(.store-app) {
   margin: 0;
   color: var(--text-muted);
   font-size: 12px;
+}
+
+.sf-footer-yangaa {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.sf-footer-yangaa svg {
+  width: 16px;
+  height: 16px;
 }
 
 @media (max-width: 800px) {

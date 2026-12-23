@@ -6,7 +6,8 @@ import { Suspense, useEffect, useState } from "react";
 import type { StoreBrand } from "@/lib/storefront/model";
 import { whatsappHref } from "@/lib/storefront/model";
 import { checkoutMethods, normalizeMethod, paymentLabel, type PaymentMethodId } from "@/lib/shop/payments";
-import { brandCopy, DEFAULT_DELIVERY, DEFAULT_PAYMENTS, emptyStoreBrand } from "@/lib/storefront/defaults";
+import { MakeitMark } from "@/components/admin/icons";
+import { brandCopy, DEFAULT_DELIVERY, emptyStoreBrand } from "@/lib/storefront/defaults";
 import { storeFetch, storeHref, currentStoreSlug } from "@/lib/storefront/client";
 import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
 import { storeInitial, themeVars } from "@/lib/storefront/theme";
@@ -148,12 +149,12 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
 
   const whatsapp = whatsappHref(shop.phone);
   const copy = brandCopy(shop);
-  const payments = checkoutMethods(
+  const payMethods = checkoutMethods(
     shop.payments.map(normalizeMethod).filter(Boolean) as PaymentMethodId[],
     shop.pay,
-  )
-    .map(paymentLabel)
-    .join(", ");
+  );
+  const shownPay = payMethods.length ? payMethods : (["transfer", "cash"] as PaymentMethodId[]);
+  const yangaaHome = (process.env.NEXT_PUBLIC_APP_URL || "https://www.yangaa.store").replace(/\/$/, "");
 
   return (
     <div className="store-app" style={themeVars(shop.brand_color)}>
@@ -218,38 +219,55 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
 
           <nav className="sf-footer-col" aria-label="Shop">
             <h2>Shop</h2>
-            <Link href={href("/")}>Home</Link>
-            <Link href={href("/account/login?next=/account")}>Account</Link>
-            <Link href={href("/saved")}>Saved</Link>
-            <Link href={href("/cart")}>Cart</Link>
+            <Link href={href("/")}><FootIcon kind="home" />Home</Link>
+            <Link href={href("/account/login?next=/account")}><FootIcon kind="account" />Account</Link>
+            <Link href={href("/saved")}><FootIcon kind="saved" />Saved</Link>
+            <Link href={href("/cart")}><FootIcon kind="cart" />Cart</Link>
           </nav>
 
           <nav className="sf-footer-col" aria-label="Policies">
             <h2>Policies</h2>
-            <Link href={href("/policies/refund-policy")}>Returns</Link>
-            <Link href={href("/policies/privacy-policy")}>Privacy</Link>
-            <Link href={href("/policies/terms-of-service")}>Terms</Link>
-            <Link href={href("/policies/shipping-policy")}>Delivery</Link>
-            <Link href={href("/policies/contact-information")}>Contact</Link>
-            <Link href={href("/policies/legal-notice")}>Legal</Link>
+            <Link href={href("/policies/refund-policy")}><FootIcon kind="returns" />Returns</Link>
+            <Link href={href("/policies/privacy-policy")}><FootIcon kind="privacy" />Privacy</Link>
+            <Link href={href("/policies/terms-of-service")}><FootIcon kind="terms" />Terms</Link>
+            <Link href={href("/policies/shipping-policy")}><FootIcon kind="delivery" />Delivery</Link>
+            <Link href={href("/policies/contact-information")}><FootIcon kind="contact" />Contact</Link>
+            <Link href={href("/policies/legal-notice")}><FootIcon kind="legal" />Legal</Link>
           </nav>
 
           <div className="sf-footer-col">
             <h2>Help</h2>
             {whatsapp ? (
               <a href={whatsapp} rel="noopener noreferrer">
-                Chat on WhatsApp
+                <FootIcon kind="whatsapp" />
+                WhatsApp
               </a>
             ) : null}
-            {shop.email ? <a href={`mailto:${shop.email}`}>{shop.email}</a> : null}
+            {shop.email ? (
+              <a href={`mailto:${shop.email}`}>
+                <FootIcon kind="mail" />
+                Email
+              </a>
+            ) : null}
           </div>
         </div>
-        <p className="sf-footer-meta">
-          <span>Payments</span> {payments || DEFAULT_PAYMENTS}
-          <span>Delivery</span> {DEFAULT_DELIVERY}
-        </p>
+        <div className="sf-footer-meta">
+          <ul className="sf-footer-logos">
+            {shownPay.map((id) => (
+              <li key={id}>
+                <PayLogo id={id} />
+                <span>{paymentLabel(id)}</span>
+              </li>
+            ))}
+          </ul>
+          <p><FootIcon kind="delivery" />{DEFAULT_DELIVERY}</p>
+        </div>
         <div className="sf-footer-bottom">
           <p>© {new Date().getFullYear()} {shop.name}</p>
+          <a className="sf-footer-yangaa" href={yangaaHome}>
+            <MakeitMark />
+            Yangaa
+          </a>
         </div>
       </footer>
       </div>
@@ -281,5 +299,140 @@ function AccountIcon() {
       <circle cx="12" cy="8" r="3.2" />
       <path d="M5.5 19c1.8-3.2 4-4.8 6.5-4.8S16.7 15.8 18.5 19" />
     </svg>
+  );
+}
+
+function FootIcon({ kind }: { kind: "home" | "account" | "saved" | "cart" | "returns" | "privacy" | "terms" | "delivery" | "contact" | "legal" | "whatsapp" | "mail" }) {
+  const common = {
+    viewBox: "0 0 24 24",
+    width: 14,
+    height: 14,
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+    className: `sf-foot-icon${kind === "whatsapp" ? " is-whatsapp" : ""}`,
+  };
+  if (kind === "home") {
+    return (
+      <svg {...common}>
+        <path d="M4 11.5 12 4l8 7.5" />
+        <path d="M7 10.5V20h10v-9.5" />
+      </svg>
+    );
+  }
+  if (kind === "account") {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="8" r="3.2" />
+        <path d="M5.5 19c1.8-3.2 4-4.8 6.5-4.8S16.7 15.8 18.5 19" />
+      </svg>
+    );
+  }
+  if (kind === "saved") {
+    return (
+      <svg {...common}>
+        <path d="M7 4h10v16l-5-3.2L7 20V4Z" />
+      </svg>
+    );
+  }
+  if (kind === "cart") {
+    return (
+      <svg {...common}>
+        <path d="M6 8h12l-1 12H7L6 8Z" />
+        <path d="M9 8V7a3 3 0 0 1 6 0v1" />
+      </svg>
+    );
+  }
+  if (kind === "returns") {
+    return (
+      <svg {...common}>
+        <path d="M8 8H5.5V5.5" />
+        <path d="M5.8 8A7 7 0 1 1 5 12" />
+      </svg>
+    );
+  }
+  if (kind === "privacy") {
+    return (
+      <svg {...common}>
+        <path d="M12 3.5 19 6.2v5.3c0 4.2-2.8 7.2-7 8.9-4.2-1.7-7-4.7-7-8.9V6.2L12 3.5Z" />
+      </svg>
+    );
+  }
+  if (kind === "terms") {
+    return (
+      <svg {...common}>
+        <path d="M7 3.5h7l4 4V20H7V3.5Z" />
+        <path d="M14 3.5V8h4M9.5 12h5M9.5 15.5h5" />
+      </svg>
+    );
+  }
+  if (kind === "delivery") {
+    return (
+      <svg {...common}>
+        <path d="M3 7.5h10v8H3v-8Z" />
+        <path d="M13 10.5h4.2L20 13.2V15.5h-7V10.5Z" />
+        <path d="M7 18.2a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6ZM17 18.2a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Z" />
+      </svg>
+    );
+  }
+  if (kind === "contact") {
+    return (
+      <svg {...common}>
+        <path d="M6.5 4.5h11v15h-11v-15Z" />
+        <path d="M9 8h6M9 11.5h6M9 15h3.5" />
+      </svg>
+    );
+  }
+  if (kind === "legal") {
+    return (
+      <svg {...common}>
+        <path d="M12 3.5v17" />
+        <path d="M12 6.5 6 9.2l6 2.6 6-2.6-6-2.7Z" />
+        <path d="M8 19.5h8" />
+      </svg>
+    );
+  }
+  if (kind === "whatsapp") {
+    return (
+      <svg {...common}>
+        <path d="M12 4.5a7 7 0 0 0-6.1 10.4L5 19.5l4.7-.9A7 7 0 1 0 12 4.5Z" />
+        <path d="M9.2 10.2c.2 1.4 1.6 2.8 3 3.2" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M5 7.5h14v9H5v-9Z" />
+      <path d="m5 8 7 5 7-5" />
+    </svg>
+  );
+}
+
+function PayLogo({ id }: { id: PaymentMethodId }) {
+  const tone = id === "cash" ? "cash" : id === "transfer" ? "bank" : id === "link" ? "link" : "card";
+  return (
+    <span className={`sf-pay-logo is-${tone}`} aria-hidden="true">
+      {tone === "bank" ? (
+        <svg viewBox="0 0 24 24" width="14" height="14">
+          <path fill="currentColor" d="M12 4 4 8.5h16L12 4Zm-6 6h2.2v5H6v-5Zm4.9 0h2.2v5h-2.2v-5ZM16 10h2.2v5H16v-5ZM4 17.5h16V20H4v-2.5Z" />
+        </svg>
+      ) : tone === "cash" ? (
+        <svg viewBox="0 0 24 24" width="14" height="14">
+          <path fill="currentColor" d="M4 7.5h16v9H4v-9Zm8 7a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4ZM6 10.2h1.4V9H6v1.2Zm10.6 4.8H18V16h-1.4v-1Z" />
+        </svg>
+      ) : tone === "link" ? (
+        <svg viewBox="0 0 24 24" width="14" height="14">
+          <path fill="none" stroke="currentColor" strokeWidth="2" d="M10 13a4 4 0 0 0 6 0l2-2a4 4 0 0 0-6-6l-1 1" />
+          <path fill="none" stroke="currentColor" strokeWidth="2" d="M14 11a4 4 0 0 0-6 0l-2 2a4 4 0 0 0 6 6l1-1" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" width="14" height="14">
+          <path fill="currentColor" d="M3.5 7.5h17v9h-17v-9Zm0 2.8h17V10h-17v.3Z" />
+        </svg>
+      )}
+    </span>
   );
 }
