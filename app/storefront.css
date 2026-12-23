@@ -1136,6 +1136,71 @@ body:has(.store-app) {
   margin-top: 28px;
 }
 
+.sf-promo-subscribe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: auto;
+}
+
+.sf-promo-subscribe input {
+  flex: 1 1 160px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--text);
+  font-size: 16px;
+}
+
+.sf-promo-subscribe input::placeholder {
+  color: var(--text-muted);
+}
+
+.sf-promo-subscribe input:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45);
+}
+
+.sf-promo-subscribe .sf-promo-claim {
+  border: 0;
+  cursor: pointer;
+}
+
+.sf-promo-subscribe .sf-promo-claim:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.sf-promo-done,
+.sf-promo-error {
+  margin: 0;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sf-promo-error {
+  flex: 1 1 100%;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .sf-promo-subscribe {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sf-promo-subscribe .sf-promo-claim {
+    width: 100%;
+  }
+}
+
 .sf-promo-closer .sf-promo-tagline {
   -webkit-line-clamp: 3;
 }

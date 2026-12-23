@@ -1,14 +1,11 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { storeFetch } from "@/lib/storefront/client";
 import type { StoreBrand } from "@/lib/storefront/model";
 import { whatsappHref } from "@/lib/storefront/model";
-import {
-  DEFAULT_CLOSER_BODY,
-  DEFAULT_CLOSER_TITLE,
-  brandCopy,
-  scrollToHash,
-} from "@/lib/storefront/defaults";
+import { brandCopy, scrollToHash } from "@/lib/storefront/defaults";
 
 function PromoBanner({
   brand,
@@ -27,7 +24,6 @@ function PromoBanner({
 }) {
   const copy = brandCopy(brand);
   const photo = brand.banner_url.trim();
-  const whatsapp = closer ? whatsappHref(brand.phone, `Hello, I want to order from ${brand.name}`) : "";
 
   return (
     <section
@@ -47,16 +43,7 @@ function PromoBanner({
           {closer ? <h2 id={titleId}>{title}</h2> : <h1 id={titleId}>{title}</h1>}
           <p className="sf-promo-tagline">{body}</p>
           {closer ? (
-            <div className="sf-promo-actions">
-              <a className="sf-promo-claim" href={copy.ctaUrl} onClick={(event) => scrollToHash(event, copy.ctaUrl)}>
-                {copy.ctaLabel}
-              </a>
-              {whatsapp ? (
-                <a className="sf-promo-wa" href={whatsapp} rel="noopener noreferrer">
-                  WhatsApp
-                </a>
-              ) : null}
-            </div>
+            <CloserSubscribe />
           ) : (
             <a className="sf-promo-claim" href={copy.ctaUrl} onClick={(event) => scrollToHash(event, copy.ctaUrl)}>
               {copy.ctaLabel}
@@ -131,13 +118,53 @@ export function StoreHero({ brand }: { brand: StoreBrand }) {
   return <ClassicHero brand={brand} />;
 }
 
+function CloserSubscribe() {
+  const pathname = usePathname();
+  const [email, setEmail] = useState("");
+  const [status, setStatus] = useState<"idle" | "saving" | "ok" | "error">("idle");
+
+  async function onSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    setStatus("saving");
+    const res = await storeFetch(
+      "/api/shop/newsletter",
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) },
+      pathname,
+    );
+    setStatus(res.ok ? "ok" : "error");
+  }
+
+  if (status === "ok") return <p className="sf-promo-done">You’re subscribed.</p>;
+
+  return (
+    <form className="sf-promo-subscribe" onSubmit={(event) => void onSubmit(event)}>
+      <label className="sf-sr" htmlFor="store-closer-email">
+        Email
+      </label>
+      <input
+        id="store-closer-email"
+        type="email"
+        required
+        autoComplete="email"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+        placeholder="Enter your email address"
+      />
+      <button type="submit" className="sf-promo-claim" disabled={status === "saving"}>
+        {status === "saving" ? "Subscribing…" : "Subscribe"}
+      </button>
+      {status === "error" ? <p className="sf-promo-error">Could not subscribe. Try again.</p> : null}
+    </form>
+  );
+}
+
 export function StoreCloser({ brand }: { brand: StoreBrand }) {
   return (
     <PromoBanner
       brand={brand}
-      badge="Ready?"
-      title={DEFAULT_CLOSER_TITLE}
-      body={DEFAULT_CLOSER_BODY}
+      badge="Updates"
+      title="Stay in the Loop"
+      body="Get exclusive deals and updates."
       titleId="store-closer-heading"
       closer
     />
