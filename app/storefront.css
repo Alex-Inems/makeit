@@ -416,7 +416,7 @@ body:has(.store-app) {
   border-radius: 999px;
   background: #fff;
   color: var(--text);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .sf-news-form input::placeholder {
@@ -539,11 +539,11 @@ body:has(.store-app) {
   .sf-news-form input,
   .sf-news-submit {
     height: 40px;
-    font-size: 13px;
   }
 
   .sf-news-submit {
     padding: 0 14px;
+    font-size: 13px;
   }
 }
 
@@ -2814,5 +2814,12 @@ body:has(.store-app) {
   .sf-auth-row {
     grid-template-columns: 1fr;
   }
+}
+
+/* iOS Safari zooms the page when a focused field is under 16px. */
+.store-app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="file"]),
+.store-app textarea,
+.store-app select {
+  font-size: 16px !important;
 }
 
