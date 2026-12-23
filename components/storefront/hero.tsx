@@ -148,7 +148,7 @@ function CloserSubscribe() {
         autoComplete="email"
         value={email}
         onChange={(event) => setEmail(event.target.value)}
-        placeholder="Enter your email address"
+        placeholder="Email"
       />
       <button type="submit" className="sf-promo-claim" disabled={status === "saving"}>
         {status === "saving" ? "Subscribing…" : "Subscribe"}
@@ -162,7 +162,7 @@ export function StoreCloser({ brand }: { brand: StoreBrand }) {
   return (
     <PromoBanner
       brand={brand}
-      badge="Updates"
+      badge="Updates?"
       title="Stay in the Loop"
       body="Get exclusive deals and updates."
       titleId="store-closer-heading"
