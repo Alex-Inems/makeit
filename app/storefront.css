@@ -1138,19 +1138,19 @@ body:has(.store-app) {
 
 .sf-promo-subscribe {
   display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 6px;
-  width: 100%;
-  max-width: 240px;
+  width: auto;
+  max-width: 100%;
   margin-top: auto;
 }
 
 .sf-promo-subscribe input {
-  flex: 1 1 auto;
-  width: auto;
+  flex: 0 0 auto;
+  width: 148px;
   min-width: 0;
-  max-width: 148px;
+  max-width: 100%;
   height: 34px;
   padding: 0 12px;
   border: 0;
