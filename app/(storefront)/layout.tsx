@@ -1,5 +1,5 @@
 import "./../storefront.css";
-import type { Viewport } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { StoreChrome } from "@/components/storefront/chrome";
 import { getStorefrontBrand } from "@/lib/storefront/brand";
@@ -10,6 +10,24 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
 };
+
+const YANGAA_ICON = "/icon.svg";
+const YANGAA_APPLE = "/admin/icons/apple-touch-icon.png";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const shop = await storefrontReady();
+  const brand = shop ? await getStorefrontBrand(shop) : null;
+  const logo = brand?.logo_url?.trim() || "";
+  const icon = logo || YANGAA_ICON;
+  const svg = icon.endsWith(".svg");
+  return {
+    icons: {
+      icon: [{ url: icon, ...(svg ? { type: "image/svg+xml" } : {}) }],
+      shortcut: [icon],
+      apple: svg ? YANGAA_APPLE : icon,
+    },
+  };
+}
 
 export default function StorefrontLayout({ children }: { children: React.ReactNode }) {
   return (
