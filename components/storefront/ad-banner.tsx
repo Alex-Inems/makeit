@@ -79,10 +79,6 @@ export function StoreAdBanner() {
 
   if (!current) return null;
 
-  function go(next: number) {
-    setIndex((next + ads.length) % ads.length);
-  }
-
   return (
     <aside className="sf-ad" aria-label="Advertisement" aria-roledescription="carousel">
       <div
@@ -120,29 +116,6 @@ export function StoreAdBanner() {
             <span className="sf-ad-cta">{current.cta || (current.kind === "brand" ? "Learn more" : "Shop now")}</span>
           </span>
         </a>
-        {ads.length > 1 ? (
-          <>
-            <button type="button" className="sf-ad-nav is-prev" aria-label="Previous ad" onClick={() => go(index - 1)}>
-              ‹
-            </button>
-            <button type="button" className="sf-ad-nav is-next" aria-label="Next ad" onClick={() => go(index + 1)}>
-              ›
-            </button>
-            <div className="sf-ad-dots" role="tablist" aria-label="Ads">
-              {ads.map((ad, adIndex) => (
-                <button
-                  key={ad.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={adIndex === index}
-                  aria-label={`Show ${ad.name}`}
-                  className={adIndex === index ? "is-on" : ""}
-                  onClick={() => setIndex(adIndex)}
-                />
-              ))}
-            </div>
-          </>
-        ) : null}
       </div>
     </aside>
   );

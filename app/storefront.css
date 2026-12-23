@@ -504,12 +504,46 @@ body:has(.store-app) {
   .sf-news {
     flex-direction: column;
     align-items: stretch;
-    gap: 16px;
-    padding: 20px 16px;
+    gap: 10px;
+    margin-top: 16px;
+    padding: 14px 14px;
+  }
+
+  .sf-news-copy {
+    gap: 10px;
+  }
+
+  .sf-news-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .sf-news-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .sf-news h2 {
+    font-size: 16px;
+  }
+
+  .sf-news p {
+    font-size: 12px;
   }
 
   .sf-news-form {
     grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .sf-news-form input,
+  .sf-news-submit {
+    height: 40px;
+    font-size: 13px;
+  }
+
+  .sf-news-submit {
+    padding: 0 14px;
   }
 }
 
@@ -566,12 +600,16 @@ body:has(.store-app) {
   flex-direction: column;
   justify-content: flex-end;
   gap: 6px;
-  padding: 20px 52px 34px 52px;
+  padding: 20px 20px 20px;
 }
 
 .sf-ad-kicker {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
   margin: 0;
-  color: rgba(255, 255, 255, 0.78);
+  color: #fff;
   font-size: 10px;
   font-weight: 650;
   letter-spacing: 0.16em;
@@ -604,58 +642,6 @@ body:has(.store-app) {
   font-weight: 700;
 }
 
-.sf-ad-nav {
-  position: absolute;
-  top: 50%;
-  z-index: 2;
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 999px;
-  background: rgba(17, 24, 39, 0.38);
-  color: #fff;
-  font-size: 20px;
-  line-height: 1;
-  transform: translateY(-50%);
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-}
-
-.sf-ad-nav.is-prev {
-  left: 10px;
-}
-
-.sf-ad-nav.is-next {
-  right: 10px;
-}
-
-.sf-ad-dots {
-  position: absolute;
-  left: 52px;
-  bottom: 12px;
-  z-index: 2;
-  display: flex;
-  justify-content: flex-start;
-  gap: 6px;
-}
-
-.sf-ad-dots button {
-  width: 6px;
-  height: 6px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.38);
-  cursor: pointer;
-}
-
-.sf-ad-dots button.is-on {
-  width: 16px;
-  background: #fff;
-}
-
 @media (min-width: 768px) {
   .sf-ad-banner,
   .sf-ad-copy {
@@ -665,7 +651,7 @@ body:has(.store-app) {
   .sf-ad-copy {
     max-width: 68%;
     gap: 8px;
-    padding: 32px 72px 40px 68px;
+    padding: 32px 32px 28px;
   }
 
   .sf-ad-title {
@@ -679,11 +665,6 @@ body:has(.store-app) {
   .sf-ad-cta {
     padding: 10px 16px;
     font-size: 13px;
-  }
-
-  .sf-ad-dots {
-    left: 68px;
-    bottom: 16px;
   }
 }
 
@@ -712,6 +693,10 @@ body:has(.store-app) {
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
+}
+
+.sf-sort-btn {
+  border-radius: 10px;
 }
 
 .sf-chips {
