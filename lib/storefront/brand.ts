@@ -19,8 +19,8 @@ type BrandJson = {
   hero_style?: string;
 };
 
-function heroStyle(value?: string): "classic" | "promo" {
-  return value === "promo" ? "promo" : "classic";
+function heroStyle(): "classic" {
+  return "classic";
 }
 
 export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null; payments?: unknown } | null): StoreBrand {
@@ -41,7 +41,7 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     video_poster_url: String(brand.video_poster_url || "").trim(),
     cta_label: String(brand.cta_label || "Shop products").trim() || "Shop products",
     cta_url: String(brand.cta_url || "#products").trim() || "#products",
-    hero_style: heroStyle(brand.hero_style),
+    hero_style: heroStyle(),
     city: shop.city,
     email: shop.customer_email || shop.email,
     payments: pay.supported,

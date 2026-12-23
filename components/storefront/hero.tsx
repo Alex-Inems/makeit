@@ -102,19 +102,6 @@ function ClassicHero({ brand }: { brand: StoreBrand }) {
 }
 
 export function StoreHero({ brand }: { brand: StoreBrand }) {
-  if (brand.hero_style === "promo") {
-    const copy = brandCopy(brand);
-    const badge = brand.city ? `From ${brand.city}` : "Limited time!";
-    return (
-      <PromoBanner
-        brand={brand}
-        badge={badge}
-        title={brand.name}
-        body={copy.tagline}
-        titleId="store-hero-heading"
-      />
-    );
-  }
   return <ClassicHero brand={brand} />;
 }
 
