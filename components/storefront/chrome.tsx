@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import type { StoreBrand } from "@/lib/storefront/model";
-import { whatsappHref } from "@/lib/storefront/model";
 import { checkoutMethods, normalizeMethod, paymentLabel, type PaymentMethodId } from "@/lib/shop/payments";
 import { MakeitMark } from "@/components/admin/icons";
 import { brandCopy, DEFAULT_DELIVERY, emptyStoreBrand } from "@/lib/storefront/defaults";
@@ -147,7 +146,6 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
     return () => window.removeEventListener("makeit:cart", onCart);
   }, [pathname, storeHandle, brand?.name]);
 
-  const whatsapp = whatsappHref(shop.phone);
   const copy = brandCopy(shop);
   const payMethods = checkoutMethods(
     shop.payments.map(normalizeMethod).filter(Boolean) as PaymentMethodId[],
@@ -201,7 +199,7 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
       ) : null}
       <div className="sf-main">{children}</div>
       <footer className="sf-footer">
-        <div className="sf-footer-grid">
+        <div className="sf-footer-top">
           <div className="sf-footer-brand">
             <Link href={href("/")} className="sf-brand">
               {shop.logo_url ? (
@@ -214,19 +212,9 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
               <span className="sf-store-name">{shop.name}</span>
             </Link>
             <p className="sf-footer-tagline">{copy.tagline}</p>
-            {shop.city ? <p className="sf-footer-note">Ships from {shop.city}</p> : null}
           </div>
 
-          <nav className="sf-footer-col" aria-label="Shop">
-            <h2>Shop</h2>
-            <Link href={href("/")}><FootIcon kind="home" />Home</Link>
-            <Link href={href("/account/login?next=/account")}><FootIcon kind="account" />Account</Link>
-            <Link href={href("/saved")}><FootIcon kind="saved" />Saved</Link>
-            <Link href={href("/cart")}><FootIcon kind="cart" />Cart</Link>
-          </nav>
-
-          <nav className="sf-footer-col" aria-label="Policies">
-            <h2>Policies</h2>
+          <nav className="sf-footer-links" aria-label="Policies">
             <Link href={href("/policies/refund-policy")}><FootIcon kind="returns" />Returns</Link>
             <Link href={href("/policies/privacy-policy")}><FootIcon kind="privacy" />Privacy</Link>
             <Link href={href("/policies/terms-of-service")}><FootIcon kind="terms" />Terms</Link>
@@ -234,22 +222,6 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
             <Link href={href("/policies/contact-information")}><FootIcon kind="contact" />Contact</Link>
             <Link href={href("/policies/legal-notice")}><FootIcon kind="legal" />Legal</Link>
           </nav>
-
-          <div className="sf-footer-col">
-            <h2>Help</h2>
-            {whatsapp ? (
-              <a href={whatsapp} rel="noopener noreferrer">
-                <FootIcon kind="whatsapp" />
-                WhatsApp
-              </a>
-            ) : null}
-            {shop.email ? (
-              <a href={`mailto:${shop.email}`}>
-                <FootIcon kind="mail" />
-                Email
-              </a>
-            ) : null}
-          </div>
         </div>
         <div className="sf-footer-meta">
           <ul className="sf-footer-logos">
@@ -302,7 +274,7 @@ function AccountIcon() {
   );
 }
 
-function FootIcon({ kind }: { kind: "home" | "account" | "saved" | "cart" | "returns" | "privacy" | "terms" | "delivery" | "contact" | "legal" | "whatsapp" | "mail" }) {
+function FootIcon({ kind }: { kind: "returns" | "privacy" | "terms" | "delivery" | "contact" | "legal" }) {
   const common = {
     viewBox: "0 0 24 24",
     width: 14,
@@ -313,39 +285,8 @@ function FootIcon({ kind }: { kind: "home" | "account" | "saved" | "cart" | "ret
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
     "aria-hidden": true,
-    className: `sf-foot-icon${kind === "whatsapp" ? " is-whatsapp" : ""}`,
+    className: "sf-foot-icon",
   };
-  if (kind === "home") {
-    return (
-      <svg {...common}>
-        <path d="M4 11.5 12 4l8 7.5" />
-        <path d="M7 10.5V20h10v-9.5" />
-      </svg>
-    );
-  }
-  if (kind === "account") {
-    return (
-      <svg {...common}>
-        <circle cx="12" cy="8" r="3.2" />
-        <path d="M5.5 19c1.8-3.2 4-4.8 6.5-4.8S16.7 15.8 18.5 19" />
-      </svg>
-    );
-  }
-  if (kind === "saved") {
-    return (
-      <svg {...common}>
-        <path d="M7 4h10v16l-5-3.2L7 20V4Z" />
-      </svg>
-    );
-  }
-  if (kind === "cart") {
-    return (
-      <svg {...common}>
-        <path d="M6 8h12l-1 12H7L6 8Z" />
-        <path d="M9 8V7a3 3 0 0 1 6 0v1" />
-      </svg>
-    );
-  }
   if (kind === "returns") {
     return (
       <svg {...common}>
@@ -386,27 +327,11 @@ function FootIcon({ kind }: { kind: "home" | "account" | "saved" | "cart" | "ret
       </svg>
     );
   }
-  if (kind === "legal") {
-    return (
-      <svg {...common}>
-        <path d="M12 3.5v17" />
-        <path d="M12 6.5 6 9.2l6 2.6 6-2.6-6-2.7Z" />
-        <path d="M8 19.5h8" />
-      </svg>
-    );
-  }
-  if (kind === "whatsapp") {
-    return (
-      <svg {...common}>
-        <path d="M12 4.5a7 7 0 0 0-6.1 10.4L5 19.5l4.7-.9A7 7 0 1 0 12 4.5Z" />
-        <path d="M9.2 10.2c.2 1.4 1.6 2.8 3 3.2" />
-      </svg>
-    );
-  }
   return (
     <svg {...common}>
-      <path d="M5 7.5h14v9H5v-9Z" />
-      <path d="m5 8 7 5 7-5" />
+      <path d="M12 3.5v17" />
+      <path d="M12 6.5 6 9.2l6 2.6 6-2.6-6-2.7Z" />
+      <path d="M8 19.5h8" />
     </svg>
   );
 }

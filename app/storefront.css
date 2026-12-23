@@ -2100,16 +2100,18 @@ body:has(.store-app) {
 .sf-footer {
   min-height: 0;
   margin-top: 8px;
-  padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-secondary);
 }
 
-.sf-footer-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
-  gap: 10px 24px;
+.sf-footer-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 20px;
   max-width: 1100px;
   margin: 0 auto;
 }
@@ -2123,16 +2125,28 @@ body:has(.store-app) {
   font-size: 13px;
 }
 
+.sf-footer-brand {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 220px;
+  align-items: center;
+  gap: 10px;
+}
+
 .sf-footer-brand .sf-brand {
+  flex: none;
   align-items: center;
 }
 
 .sf-footer-tagline {
-  margin: 4px 0 0;
-  max-width: 28rem;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
   color: var(--text-secondary);
   font-size: 13px;
   line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sf-footer-note {
@@ -2147,42 +2161,30 @@ body:has(.store-app) {
   overflow-wrap: anywhere;
 }
 
-.sf-footer-col {
+.sf-footer-links {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
 }
 
-.sf-footer-col h2 {
-  margin: 0 0 2px;
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.01em;
-}
-
-.sf-footer-col a {
+.sf-footer-links a {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-height: 22px;
   color: var(--text-secondary);
   font-size: 13px;
   line-height: 1.25;
 }
 
-.sf-footer-col a:hover {
+.sf-footer-links a:hover {
   color: var(--text);
 }
 
 .sf-foot-icon {
   flex: none;
   color: var(--text-muted);
-}
-
-.sf-foot-icon.is-whatsapp {
-  color: var(--whatsapp);
 }
 
 .sf-footer-meta {
@@ -2284,17 +2286,6 @@ body:has(.store-app) {
 .sf-footer-yangaa svg {
   width: 16px;
   height: 16px;
-}
-
-@media (max-width: 800px) {
-  .sf-footer-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px 12px;
-  }
-
-  .sf-footer-brand {
-    grid-column: 1 / -1;
-  }
 }
 
 .sf-page {
