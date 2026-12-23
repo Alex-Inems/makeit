@@ -10,6 +10,7 @@ import { brandCopy, DEFAULT_DELIVERY, DEFAULT_PAYMENTS, emptyStoreBrand } from "
 import { storeFetch, storeHref, currentStoreSlug } from "@/lib/storefront/client";
 import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
 import { storeInitial, themeVars } from "@/lib/storefront/theme";
+import { AnnouncementBar } from "./announcement-bar";
 import { ProductCard } from "./product-card";
 import { WhatsAppWidget } from "./whatsapp-widget";
 
@@ -157,6 +158,7 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
   return (
     <div className="store-app" style={themeVars(shop.brand_color)}>
       <div className="sf-shell">
+      <AnnouncementBar brand={shop} />
       <header className="sf-header">
         <div className="sf-header-inner">
           <Link href={href("/")} className="sf-brand">
