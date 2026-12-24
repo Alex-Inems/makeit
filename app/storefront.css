@@ -1606,6 +1606,29 @@ body:has(.store-app) {
   text-align: center;
 }
 
+.sf-empty-saved {
+  display: flex;
+  min-height: 420px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding-top: 8px;
+}
+
+.sf-empty-saved img {
+  width: min(320px, 86vw);
+  height: auto;
+  border-radius: 28px;
+}
+
+.sf-empty-saved p {
+  margin: 12px 0 0;
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 700;
+}
+
 .sf-link {
   color: var(--link);
   text-decoration: underline;

@@ -46,7 +46,8 @@ export default function SavedPage() {
       <h1 className="sf-title">Saved</h1>
       {loading ? <p className="sf-meta">Loading…</p> : null}
       {!loading && !products.length && !media.length ? (
-        <div className="sf-empty">
+        <div className="sf-empty sf-empty-saved">
+          <img src="/store/empty-saved.jpg" alt="" width="640" height="640" />
           <p>Nothing saved yet</p>
           <Link href={storeHref("/", pathname)} className="sf-link">
             Browse products
