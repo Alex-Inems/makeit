@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import type { StoreBrand } from "@/lib/storefront/model";
 import { checkoutMethods, normalizeMethod, paymentLabel, type PaymentMethodId } from "@/lib/shop/payments";
 import { MakeitMark } from "@/components/admin/icons";
@@ -30,6 +30,8 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
   const [count, setCount] = useState(0);
   const [error, setError] = useState("");
   const [dashboardUrl, setDashboardUrl] = useState("");
+  const [topHeight, setTopHeight] = useState(96);
+  const topRef = useRef<HTMLDivElement>(null);
   const href = (path: string) => storeHref(path, pathname);
   const shop = live ?? brand ?? emptyStoreBrand;
 
@@ -146,6 +148,16 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
     return () => window.removeEventListener("makeit:cart", onCart);
   }, [pathname, storeHandle, brand?.name]);
 
+  useEffect(() => {
+    const node = topRef.current;
+    if (!node) return;
+    const apply = () => setTopHeight(node.offsetHeight);
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [shop.name]);
+
   const copy = brandCopy(shop);
   const payMethods = checkoutMethods(
     shop.payments.map(normalizeMethod).filter(Boolean) as PaymentMethodId[],
@@ -155,8 +167,11 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
   const yangaaHome = (process.env.NEXT_PUBLIC_APP_URL || "https://www.yangaa.store").replace(/\/$/, "");
 
   return (
-    <div className="store-app" style={themeVars(shop.brand_color)}>
-      <div className="sf-shell">
+    <div
+      className="store-app"
+      style={{ ...themeVars(shop.brand_color), ["--sf-top" as string]: `${topHeight}px` }}
+    >
+      <div ref={topRef} className="sf-topbar">
       <AnnouncementBar brand={shop} />
       <header className="sf-header">
         <div className="sf-header-inner">
@@ -189,6 +204,8 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
           </div>
         </div>
       </header>
+      </div>
+      <div className="sf-shell">
       {error ? (
         <p className="sf-error" style={{ minHeight: 0, padding: "12px 16px" }}>
           {error}{" "}
@@ -243,8 +260,41 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
         </div>
       </footer>
       </div>
+      <nav className="sf-tabbar" aria-label="Store">
+        <Link href={href("/")} className={tabOn("/", pathname) ? "is-on" : ""}>
+          <HomeIcon />
+          Home
+        </Link>
+        <Link href={href("/saved")} className={tabOn("/saved", pathname) ? "is-on" : ""}>
+          <SaveIcon />
+          Saved
+        </Link>
+        <Link href={href("/cart")} className={`sf-cart-btn${tabOn("/cart", pathname) ? " is-on" : ""}`}>
+          <CartIcon />
+          {count > 0 ? <span className="sf-cart-badge">{count > 99 ? "99+" : count}</span> : null}
+          Cart
+        </Link>
+        <Link href={href("/account/login?next=/account")} className={tabOn("/account", pathname) ? "is-on" : ""}>
+          <AccountIcon />
+          Account
+        </Link>
+      </nav>
       <WhatsAppWidget phone={shop.phone} storeName={shop.name} />
     </div>
+  );
+}
+
+function tabOn(path: string, current: string) {
+  if (path === "/") return current === "/";
+  return current === path || current.startsWith(`${path}/`);
+}
+
+function HomeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M4 11.2 12 4l8 7.2" />
+      <path d="M7 10.2V20h10v-9.8" />
+    </svg>
   );
 }
 

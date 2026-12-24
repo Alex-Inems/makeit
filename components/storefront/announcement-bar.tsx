@@ -21,6 +21,8 @@ function announcementLines(brand: StoreBrand) {
 export function AnnouncementBar({ brand }: { brand: StoreBrand }) {
   const storageKey = `sf-offer-closed:${brand.handle || brand.name}`;
   const [closed, setClosed] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [leaving, setLeaving] = useState(false);
   const lines = announcementLines(brand);
 
   useEffect(() => {
@@ -30,6 +32,22 @@ export function AnnouncementBar({ brand }: { brand: StoreBrand }) {
       setClosed(false);
     }
   }, [storageKey]);
+
+  useEffect(() => {
+    if (lines.length < 2) return;
+    let swap = 0;
+    const interval = window.setInterval(() => {
+      setLeaving(true);
+      swap = window.setTimeout(() => {
+        setIndex((current) => (current + 1) % lines.length);
+        setLeaving(false);
+      }, 280);
+    }, 2800);
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(swap);
+    };
+  }, [lines.length]);
 
   if (closed || !brand.name || brand.name === "Store") return null;
 
@@ -44,14 +62,11 @@ export function AnnouncementBar({ brand }: { brand: StoreBrand }) {
 
   return (
     <div className="sf-announce" role="region" aria-label="Store offers">
-      <p className="sf-announce-text">
+      <p className="sf-announce-text" aria-live="polite">
         <TruckIcon />
-        {lines.map((line, index) => (
-          <span key={line}>
-            {index > 0 ? <span className="sf-announce-dot" aria-hidden="true" /> : null}
-            {line}
-          </span>
-        ))}
+        <span className={`sf-announce-line${leaving ? " is-out" : ""}`} key={lines[index]}>
+          {lines[index]}
+        </span>
       </p>
       <button type="button" className="sf-announce-close" onClick={close} aria-label="Close offers">
         ×
