@@ -43,16 +43,8 @@ export const icons: Record<string, ReactNode> = {
   ),
 };
 
-export function MakeitMark({ fill = "#1E40AF" }: { fill?: string }) {
-  return (
-    <svg viewBox="0 0 36 36" className="h-8 w-8" aria-hidden>
-      <circle cx="18" cy="18" r="18" fill={fill} />
-      <path
-        fill="#fffdf8"
-        d="M8.4 8.6h5.1L18 16.4l4.5-7.8h5.1l-7.2 12.1V27.4h-4.8V20.7L8.4 8.6Z"
-      />
-    </svg>
-  );
+export function MakeitMark({ fill: _fill = "#1E40AF" }: { fill?: string }) {
+  return <img src="/yangaa-logo.png" alt="" className="h-8 w-8" />;
 }
 
 export function BagLogo() {

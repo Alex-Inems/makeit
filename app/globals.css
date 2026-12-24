@@ -7,16 +7,16 @@
   --line: rgba(17, 24, 39, 0.1);
   --ink: #111827;
   --panel: #ffffff;
-  --accent: #1e40af;
-  --accent-hover: #1e3a8a;
+  --accent: #c2410c;
+  --accent-hover: #9a3412;
   --topbar: #ffffff;
   --sidebar: #ffffff;
   --danger: #dc2626;
   --warning: #d97706;
-  --focus: #1e40af;
+  --focus: #c2410c;
   --surface-2: #f3f4f6;
   --cream: #f5f6f8;
-  --gold: #1e40af;
+  --gold: #e04e00;
 }
 
 @theme inline {
@@ -46,7 +46,7 @@ body {
 }
 
 ::selection {
-  background: #1e40af;
+  background: #e04e00;
   color: #ffffff;
 }
 
@@ -91,15 +91,15 @@ select {
 
 .p-btn-primary {
   color: #ffffff;
-  background: #1e40af;
+  background: #e04e00;
 }
 
 .p-btn-primary:hover {
-  background-color: #1e3a8a;
+  background-color: #c2410c;
 }
 
 .p-btn-primary:active {
-  background-color: #1e3a8a;
+  background-color: #c2410c;
 }
 
 .p-btn-secondary {
@@ -1272,7 +1272,7 @@ a.onboard-next {
   width: 100%;
   border: 0;
   border-radius: 999px;
-  background: #1e40af;
+  background: #e04e00;
   color: #ffffff;
   font-size: 17px;
   font-weight: 650;
@@ -1727,7 +1727,7 @@ a.onboard-back {
 }
 
 .admin-app.stores-app .p-btn-primary {
-  border: 1px solid #1e40af;
+  border: 1px solid #e04e00;
 }
 
 .admin-app.stores-app .p-btn-secondary {

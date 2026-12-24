@@ -6,10 +6,10 @@
   --land-card: #ffffff;
   --land-line: rgba(15, 23, 42, 0.08);
   --land-line-strong: rgba(15, 23, 42, 0.14);
-  --land-accent: #1e40af;
-  --land-accent-hover: #1e3a8a;
-  --land-accent-soft: #eff6ff;
-  --land-blue: #1e40af;
+  --land-accent: #e04e00;
+  --land-accent-hover: #c2410c;
+  --land-accent-soft: #fff3eb;
+  --land-blue: #c2410c;
   --land-success: #16a34a;
   --land-container: 1120px;
   --land-gutter: 24px;
@@ -83,7 +83,8 @@ html.land-locked {
   letter-spacing: -0.03em;
 }
 
-.land .land-brand svg {
+.land .land-brand svg,
+.land .land-brand img {
   width: 28px;
   height: 28px;
 }
@@ -135,7 +136,7 @@ html.land-locked {
 .land-nav-links a:hover,
 .land-nav-links button:hover,
 .land-nav-login:hover {
-  background: rgba(30, 64, 175, 0.06);
+  background: rgba(224, 78, 0, 0.08);
   color: var(--land-blue);
 }
 
@@ -236,14 +237,15 @@ html.land-locked {
   height: 40px;
   padding: 0 18px;
   border-radius: 999px;
-  background: var(--land-blue);
+  background: var(--land-accent);
   color: #ffffff;
   font-size: 13px;
   font-weight: 600;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease, transform 0.16s ease;
 }
 
 .land-nav-cta:hover {
-  background: #1e3a8a;
+  background: var(--land-accent-hover);
   color: #ffffff;
 }
 
@@ -304,7 +306,7 @@ html.land-locked {
   isolation: isolate;
   overflow: hidden;
   min-height: 100svh;
-  background: #0b1220;
+  background: #2a1208;
   color: #ffffff;
 }
 
@@ -361,7 +363,7 @@ html.land-locked {
   overflow: hidden;
   border: 0;
   border-radius: 0;
-  background: #0b1220;
+  background: #2a1208;
 }
 
 .land-hero-media::after {
@@ -369,8 +371,8 @@ html.land-locked {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(8, 12, 24, 0.78) 0%, rgba(8, 12, 24, 0.42) 42%, rgba(8, 12, 24, 0.08) 68%, rgba(8, 12, 24, 0.18) 100%),
-    linear-gradient(180deg, rgba(8, 12, 24, 0.28) 0%, rgba(8, 12, 24, 0) 22%, rgba(0, 0, 0, 0.55) 100%);
+    linear-gradient(90deg, rgba(42, 18, 8, 0.78) 0%, rgba(42, 18, 8, 0.42) 42%, rgba(42, 18, 8, 0.08) 68%, rgba(42, 18, 8, 0.18) 100%),
+    linear-gradient(180deg, rgba(42, 18, 8, 0.28) 0%, rgba(42, 18, 8, 0) 22%, rgba(0, 0, 0, 0.55) 100%);
 }
 
 .land-hero-media img {
@@ -450,7 +452,7 @@ html.land-locked {
 .land-hero-bubble.is-me {
   border-color: transparent;
   border-radius: 12px 12px 4px 12px;
-  background: var(--land-blue);
+  background: var(--land-accent);
   color: #fff;
 }
 
@@ -478,7 +480,7 @@ html.land-locked {
   font-weight: 500;
   letter-spacing: -0.01em;
   text-decoration: none;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.16s ease;
 }
 
 .land-btn:focus-visible,
@@ -494,7 +496,7 @@ html.land-locked {
 .land-btn-light,
 .land-btn-dark,
 .land-btn-accent {
-  background: var(--land-blue);
+  background: var(--land-accent);
   color: #fff;
 }
 
@@ -502,7 +504,7 @@ html.land-locked {
 .land-btn-light:hover,
 .land-btn-dark:hover,
 .land-btn-accent:hover {
-  background: #1e3a8a;
+  background: var(--land-accent-hover);
 }
 
 .land-hero .land-btn-primary {
@@ -535,6 +537,22 @@ html.land-locked {
   border-color: rgba(15, 23, 42, 0.28);
 }
 
+@media (hover: hover) {
+  .land-btn:hover,
+  .land-nav-cta:hover,
+  .land-plan-cta:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(42, 18, 8, 0.16);
+  }
+}
+
+.land-btn:active,
+.land-nav-cta:active,
+.land-plan-cta:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: none;
+}
+
 .land-features,
 .land-benefits,
 .land-pricing,
@@ -559,7 +577,7 @@ html.land-locked {
 }
 
 .land-hero {
-  background: #0b1220;
+  background: #2a1208;
 }
 
 .land-pricing,
@@ -634,7 +652,7 @@ html.land-locked {
   align-self: flex-start;
   height: 46px;
   padding: 0 12px;
-  border: 1px solid rgba(4, 4, 74, 0.2);
+  border: 1px solid rgba(80, 32, 8, 0.18);
   border-radius: 100px;
   background: transparent;
   color: #000000;
@@ -662,9 +680,9 @@ html.land-locked {
   padding: 0 8px;
   border: 1px solid var(--land-line);
   border-radius: 999px;
-  background: #eff6ff;
+  background: var(--land-accent-soft);
   color: var(--land-blue);
-  border-color: rgba(30, 64, 175, 0.16);
+  border-color: rgba(224, 78, 0, 0.2);
   font-size: 11.5px;
   font-weight: 500;
   letter-spacing: 0.01em;
@@ -692,7 +710,7 @@ html.land-locked {
   border-radius: var(--land-radius);
   background: var(--land-paper);
   color: var(--land-ink);
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .land-features .land-feature {
@@ -718,17 +736,17 @@ html.land-locked {
 }
 
 .land-features .land-feature-store::after {
-  background: radial-gradient(ellipse at 6% 92%, rgba(37, 99, 235, 0.98), rgba(37, 99, 235, 0.35) 28%, transparent 58%);
+  background: radial-gradient(ellipse at 6% 92%, rgba(255, 117, 31, 0.98), rgba(224, 78, 0, 0.4) 28%, transparent 58%);
 }
 
 .land-features .land-feature-pay::after {
   background:
-    radial-gradient(ellipse at 0% 100%, rgba(56, 132, 255, 1), rgba(37, 99, 235, 0.42) 32%, transparent 62%),
-    linear-gradient(160deg, transparent 35%, rgba(29, 78, 216, 0.45) 100%);
+    radial-gradient(ellipse at 0% 100%, rgba(255, 117, 31, 1), rgba(224, 78, 0, 0.45) 32%, transparent 62%),
+    linear-gradient(160deg, transparent 35%, rgba(194, 65, 12, 0.5) 100%);
 }
 
 .land-features .land-feature-dm::after {
-  background: radial-gradient(ellipse at 100% 100%, rgba(37, 99, 235, 0.92), rgba(30, 64, 175, 0.36) 30%, transparent 60%);
+  background: radial-gradient(ellipse at 100% 100%, rgba(255, 117, 31, 0.95), rgba(194, 65, 12, 0.4) 30%, transparent 60%);
 }
 
 .land-features .land-feature h3,
@@ -759,6 +777,8 @@ html.land-locked {
 
 .land-features .land-feature:hover {
   border-color: transparent;
+  transform: translateY(-4px);
+  box-shadow: 0 16px 32px rgba(42, 18, 8, 0.18);
 }
 
 .land-feature-wide {
@@ -807,7 +827,7 @@ html.land-locked {
 
 .land-tag {
   color: var(--land-blue);
-  background: #eff6ff;
+  background: var(--land-accent-soft);
 }
 
 .land-label {
@@ -1416,7 +1436,7 @@ html.land-locked {
 
 .land-pricing .land-pill {
   gap: 6px;
-  border-color: rgba(4, 4, 74, 0.2);
+  border-color: rgba(80, 32, 8, 0.18);
 }
 
 .land-pricing .land-head h2 {
@@ -1452,6 +1472,16 @@ html.land-locked {
   border-radius: 40px;
   background: #ffffff;
   color: #000000;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+@media (hover: hover) {
+  .land-plan:hover,
+  .land-step-card:hover,
+  .land-cat:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 30px rgba(42, 18, 8, 0.1);
+  }
 }
 
 .land-plan-head {
@@ -1465,10 +1495,10 @@ html.land-locked {
 .land-pricing .land-plan-tag {
   height: 27.6px;
   padding: 0 12px;
-  border: 1px solid rgba(4, 4, 74, 0.15);
+  border: 1px solid rgba(80, 32, 8, 0.14);
   border-radius: 100px;
   background: transparent;
-  color: #0a0a1e;
+  color: #1c1008;
   font-size: 13px;
   line-height: 15.6px;
   font-weight: 500;
@@ -1551,7 +1581,7 @@ html.land-locked {
   width: 16px;
   height: 16px;
   flex: none;
-  color: #4424d7;
+  color: var(--land-accent);
 }
 
 .land-plan-cta {
@@ -1562,13 +1592,13 @@ html.land-locked {
   margin-top: auto;
   border-radius: 100px;
   background: #fff;
-  border: 1px solid rgba(4, 4, 74, 0.15);
+  border: 1px solid rgba(80, 32, 8, 0.14);
   color: #000000;
   text-decoration: none;
   font-size: 14px;
   line-height: 16.8px;
   font-weight: 600;
-  transition: transform 0.2s ease;
+  transition: transform 0.16s ease, background-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .land-plan-cta:hover {
@@ -1576,9 +1606,9 @@ html.land-locked {
 }
 
 .land-plan-featured {
-  background: linear-gradient(154.6deg, #080c40 8.49%, #182480 54.15%, #4054cc 91.51%);
+  background: linear-gradient(154.6deg, #8a2e0a 8.49%, #e04e00 54.15%, #ff751f 91.51%);
   color: #ffffff;
-  box-shadow: 0 20px 40px rgba(10, 110, 255, 0.25);
+  box-shadow: 0 20px 40px rgba(224, 78, 0, 0.28);
 }
 
 .land-plan-featured .land-plan-tag {
@@ -1603,12 +1633,12 @@ html.land-locked {
 
 .land-plan-featured .land-plan-cta {
   border-color: transparent;
-  background: #4424d7;
+  background: #9a3412;
   color: #fff;
 }
 
 .land-plan-featured .land-plan-cta:hover {
-  background: #3b1fc0;
+  background: #7c2d12;
 }
 
 .land-faq-inner {
@@ -1640,6 +1670,15 @@ html.land-locked {
   background: #ffffff;
   border: 1px solid var(--land-line);
   border-radius: 12px;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.land-faq-item:hover {
+  border-color: rgba(224, 78, 0, 0.4);
+}
+
+.land-faq-item button:active {
+  background: var(--land-accent-soft);
 }
 
 .land-faq-item button {
@@ -1932,7 +1971,7 @@ html.land-locked {
 
   .land-menu-sheet .land-nav-cta {
     height: 48px;
-    background: var(--land-blue);
+    background: var(--land-accent);
     color: #ffffff;
     text-align: center;
     justify-content: center;
@@ -1984,7 +2023,7 @@ html.land-locked {
 
   .land-hero-media::after {
     background:
-      linear-gradient(180deg, rgba(8, 12, 24, 0.55) 0%, rgba(8, 12, 24, 0.42) 46%, rgba(0, 0, 0, 0.62) 100%);
+      linear-gradient(180deg, rgba(42, 18, 8, 0.55) 0%, rgba(42, 18, 8, 0.42) 46%, rgba(0, 0, 0, 0.62) 100%);
   }
 
   .land-btn {
@@ -2107,7 +2146,13 @@ html.land-locked {
   .land-cat img,
   .land-phone-msg,
   .land-toast,
-  .land-btn {
+  .land-btn,
+  .land-nav-cta,
+  .land-plan-cta,
+  .land-feature,
+  .land-plan,
+  .land-step-card,
+  .land-cat {
     opacity: 1;
     transform: none;
     transition: none;

@@ -11,7 +11,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-const YANGAA_ICON = "/icon.svg";
+const YANGAA_ICON = "/yangaa-logo.png";
 const YANGAA_APPLE = "/admin/icons/apple-touch-icon.png";
 
 export async function generateMetadata(): Promise<Metadata> {

@@ -12,10 +12,10 @@ export async function GET(request: Request) {
     const target = logo.startsWith("http") ? logo : new URL(logo, request.url).toString();
     return NextResponse.redirect(target);
   }
-  const svg = await readFile(path.join(process.cwd(), "app", "icon.svg"));
-  return new NextResponse(svg, {
+  const png = await readFile(path.join(process.cwd(), "public", "yangaa-logo.png"));
+  return new NextResponse(png, {
     headers: {
-      "Content-Type": "image/svg+xml",
+      "Content-Type": "image/png",
       "Cache-Control": "public, max-age=86400",
     },
   });
