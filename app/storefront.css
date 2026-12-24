@@ -2502,9 +2502,36 @@ body:has(.store-app) {
   color: var(--primary);
 }
 
+.sf-tabbar svg {
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+}
+
+.sf-tabbar .sf-tab-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sf-tabbar .sf-tab-solid {
+  display: none;
+  fill: currentColor;
+}
+
+.sf-tabbar a.is-on .sf-tab-line {
+  display: none;
+}
+
+.sf-tabbar a.is-on .sf-tab-solid {
+  display: block;
+}
+
 .sf-tabbar .sf-cart-badge {
-  top: 4px;
-  right: calc(50% - 24px);
+  top: 2px;
+  right: calc(50% - 22px);
 }
 
 @media (prefers-reduced-motion: reduce) {
