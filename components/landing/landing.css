@@ -42,18 +42,24 @@ html.land-locked {
   z-index: 40;
   pointer-events: none;
   color: #ffffff;
-  background: transparent;
-  border-bottom: 1px solid transparent;
-  box-shadow: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.1));
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  backdrop-filter: blur(18px) saturate(1.7);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
   transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .land-header.is-solid,
 .land-header.is-open {
   color: var(--land-ink);
-  background: #ffffff;
-  border-bottom-color: var(--land-line);
-  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.5));
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  backdrop-filter: blur(22px) saturate(1.8);
+  border-bottom-color: rgba(255, 255, 255, 0.66);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 10px 28px rgba(42, 18, 8, 0.08);
 }
 
 .land-nav-bar {
@@ -401,7 +407,7 @@ html.land-locked {
   align-content: end;
   gap: 7px;
   width: min(300px, 100%);
-  height: 228px;
+  height: 268px;
   margin-top: 6px;
 }
 
@@ -456,10 +462,76 @@ html.land-locked {
   color: #fff;
 }
 
-.land-hero-bubble.is-btn {
-  background: var(--land-accent);
-  color: #fff;
-  font-weight: 600;
+.land-hero-bubble.is-me.is-btn,
+.land-phone-msg.is-btn {
+  display: grid;
+  justify-items: stretch;
+  gap: 0;
+  max-width: 86%;
+  padding: 0;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--land-line);
+  border-radius: 11px;
+  box-shadow: 0 1px 1px rgba(15, 23, 42, 0.03);
+  color: var(--land-ink);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.land-hero-bubble.is-me.is-btn {
+  width: 176px;
+  max-width: 176px;
+}
+
+.land-link-card {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--land-line);
+  background: #fff;
+}
+
+.land-link-label {
+  padding: 7px 9px;
+  background: #fff4ec;
+  color: var(--land-accent);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 650;
+  text-align: right;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.land-link-card img {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.land-link-card strong,
+.land-link-card span span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.land-link-card strong {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.land-link-card span span {
+  color: var(--land-muted);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 14px;
 }
 
 .land-hero-actions {
@@ -1051,15 +1123,13 @@ html.land-locked {
 
 .land-phone-msg.is-me {
   margin-left: auto;
-  background: var(--land-success);
+  background: var(--land-accent);
   color: #fff;
 }
 
-.land-phone-msg.is-btn {
-  background: var(--land-accent);
-  color: #fff;
-  text-align: center;
-  font-weight: 600;
+.land-phone-msg.is-me.is-btn {
+  background: #fff;
+  color: var(--land-ink);
 }
 
 .land-phone-input {
@@ -2038,7 +2108,7 @@ html.land-locked {
 
   .land-hero-chat {
     width: min(280px, 100%);
-    height: 208px;
+    height: 248px;
   }
 
   .land-feature-grid,
@@ -2145,6 +2215,7 @@ html.land-locked {
   .land-hero-media img,
   .land-cat img,
   .land-phone-msg,
+  .land-hero-bubble.is-btn,
   .land-toast,
   .land-btn,
   .land-nav-cta,

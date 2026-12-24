@@ -36,15 +36,51 @@ function useLoop(length: number, hold = 2400) {
 const WHATSAPP = [
   { side: "them", text: "Do you have the tote in black?" },
   { side: "us", text: "Yes. Order it from the shop link." },
-  { side: "us", text: "Open store", button: true },
+  {
+    side: "us",
+    text: "Open store",
+    button: true,
+    preview: { image: "/landing/look-fashion.jpg", title: "Black tote", detail: "Ada’s store · Ready to order" },
+  },
   { side: "them", text: "Done. I just paid." },
 ] as const;
 
 const INBOX = [
   { side: "them", text: "Hi, is the shea butter still in stock?" },
   { side: "us", text: "Yes. Tap below to pick a size." },
-  { side: "us", text: "Shop now", button: true },
+  {
+    side: "us",
+    text: "Shop now",
+    button: true,
+    preview: { image: "/landing/look-beauty.jpg", title: "Shea butter", detail: "In stock · Pick a size" },
+  },
+  { side: "them", text: "Perfect. Ordering it now." },
 ] as const;
+
+export function LinkPreview({
+  label,
+  image,
+  title,
+  detail,
+}: {
+  label: string;
+  image: string;
+  title: string;
+  detail: string;
+}) {
+  return (
+    <>
+      <span className="land-link-card">
+        <img src={image} alt="" />
+        <span>
+          <strong>{title}</strong>
+          <span>{detail}</span>
+        </span>
+      </span>
+      <span className="land-link-label">{label}</span>
+    </>
+  );
+}
 
 export function WhatsAppPhone() {
   const step = useLoop(WHATSAPP.length);
@@ -64,7 +100,11 @@ export function WhatsAppPhone() {
             key={line.text}
             className={`land-phone-msg${line.side === "us" ? " is-me" : ""}${index < step ? " is-in" : ""}${"button" in line && line.button ? " is-btn" : ""}`}
           >
-            {line.text}
+            {"button" in line && line.button ? (
+              <LinkPreview label={line.text} image={line.preview.image} title={line.preview.title} detail={line.preview.detail} />
+            ) : (
+              line.text
+            )}
           </div>
         ))}
       </div>
@@ -92,7 +132,11 @@ export function InboxPhone() {
             key={line.text}
             className={`land-phone-msg${line.side === "us" ? " is-me" : ""}${index < step ? " is-in" : ""}${"button" in line && line.button ? " is-btn" : ""}`}
           >
-            {line.text}
+            {"button" in line && line.button ? (
+              <LinkPreview label={line.text} image={line.preview.image} title={line.preview.title} detail={line.preview.detail} />
+            ) : (
+              line.text
+            )}
           </div>
         ))}
       </div>

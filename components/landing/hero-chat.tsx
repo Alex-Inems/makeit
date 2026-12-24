@@ -1,11 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LinkPreview } from "@/components/landing/demo-phones";
 
 const SCRIPT = [
   { side: "them", text: "Is the Ankara dress still available?", avatar: true },
   { side: "us", text: "Yes. Open the shop link to order." },
-  { side: "us", text: "Shop now", button: true },
+  {
+    side: "us",
+    text: "Shop now",
+    button: true,
+    preview: { image: "/landing/look-fashion.jpg", title: "Ankara dress", detail: "Still available · Order from the shop" },
+  },
   { side: "them", text: "Just paid. Thank you!", avatar: true },
 ] as const;
 
@@ -57,7 +63,11 @@ export function HeroChat() {
         >
           {line.side === "them" ? <img src="/landing/avatar-ada.jpg" alt="" /> : null}
           <div className={`land-hero-bubble${line.side === "us" ? " is-me" : ""}${"button" in line && line.button ? " is-btn" : ""}`}>
-            {line.text}
+            {"button" in line && line.button ? (
+              <LinkPreview label={line.text} image={line.preview.image} title={line.preview.title} detail={line.preview.detail} />
+            ) : (
+              line.text
+            )}
           </div>
         </div>
       ))}
