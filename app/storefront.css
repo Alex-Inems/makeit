@@ -1734,38 +1734,139 @@ body:has(.store-app) {
 
 .sf-account-orders a {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 12px;
-  align-items: center;
-  padding: 14px 16px;
+  gap: 0;
+  overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--surface);
   color: inherit;
   text-decoration: none;
   transition: transform 0.15s ease;
 }
 
+.sf-account-lines {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-account-lines li {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+}
+
+.sf-account-lines li + li {
+  border-top: 1px solid var(--border);
+}
+
+.sf-account-line-media {
+  width: 96px;
+  height: 96px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #f3f4f6;
+}
+
+.sf-account-line-media img,
+.sf-account-line-media .sf-placeholder {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sf-account-line-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sf-account-line-name,
+.sf-account-line-desc,
+.sf-account-line-price {
+  display: block;
+}
+
+.sf-account-line-name {
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.sf-account-line-name em {
+  margin-left: 6px;
+  color: var(--text-muted);
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.sf-account-line-desc {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sf-account-line-price {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 750;
+}
+
 .sf-account-orders a:active {
   transform: scale(0.98);
 }
 
-.sf-account-order-name {
-  font-weight: 700;
+.sf-account-order-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: #fafafa;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.sf-account-order-foot strong {
+  margin-left: auto;
+  color: var(--text);
+  font-size: 15px;
 }
 
 .sf-account-status {
   padding: 3px 8px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--primary) 14%, white);
-  color: var(--primary);
+  background: #f3f4f6;
+  color: var(--text-secondary);
   font-size: 12px;
   font-weight: 700;
 }
 
-.sf-account-total {
-  grid-column: 1 / -1;
-  font-weight: 650;
+.sf-account-status.is-good {
+  background: #ecfdf3;
+  color: #047857;
+}
+
+.sf-account-status.is-wait {
+  background: color-mix(in srgb, var(--primary) 14%, white);
+  color: var(--primary);
+}
+
+.sf-account-status.is-bad {
+  background: #fef2f2;
+  color: #b91c1c;
 }
 
 .sf-account-empty {
@@ -2775,49 +2876,11 @@ body:has(.store-app) {
   display: none !important;
 }
 
-.sf-header .sf-brand {
-  flex: 0 1 auto;
-  max-width: 46%;
-}
-
 .sf-header-actions {
-  display: flex;
-  flex: 1 1 auto;
-  min-width: 0;
+  display: inline-flex;
+  flex: none;
   align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.sf-header-search {
-  position: relative;
-  flex: 1 1 140px;
-  min-width: 0;
-  max-width: 280px;
-}
-
-.sf-header-search .sf-search-icon {
-  left: 12px;
-  top: 50%;
-  bottom: auto;
-  transform: translateY(-50%);
-}
-
-.sf-header-search input {
-  width: 100%;
-  height: 36px;
-  min-height: 36px;
-  padding: 0 12px 0 34px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-  color: var(--text);
-}
-
-.sf-header-search input:focus {
-  background: #fff;
-  border-color: var(--primary);
-  outline: none;
+  gap: 2px;
 }
 
 .sf-dash-link {

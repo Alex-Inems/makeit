@@ -191,15 +191,16 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
                 Dashboard
               </a>
             ) : null}
-            <form className="sf-header-search" action={href("/search")} method="get" role="search">
-              <span className="sf-search-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M20 20l-3.5-3.5" />
-                </svg>
-              </span>
-              <input name="q" type="search" placeholder="Search" aria-label="Search products" />
-            </form>
+            <Link href={href("/account/login?next=/account")} className="sf-icon-btn" aria-label="Account">
+              <AccountIcon />
+            </Link>
+            <Link href={href("/saved")} className="sf-icon-btn" aria-label="Saved">
+              <SaveIcon />
+            </Link>
+            <Link href={href("/cart")} className="sf-icon-btn sf-cart-btn" aria-label="Cart">
+              <CartIcon />
+              {count > 0 ? <span className="sf-cart-badge">{count > 99 ? "99+" : count}</span> : null}
+            </Link>
           </div>
         </div>
       </header>
@@ -322,6 +323,41 @@ function TabAccount() {
       <circle className="sf-tab-line" cx="12" cy="8" r="3.1" />
       <path className="sf-tab-line" d="M5.2 19.2c1.6-3.3 3.8-4.8 6.8-4.8s5.2 1.5 6.8 4.8" />
       <path className="sf-tab-solid" d="M12 3.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4ZM4.6 19.6c1.7-3.8 4.2-5.6 7.4-5.6s5.7 1.8 7.4 5.6A1.2 1.2 0 0 1 18.3 21H5.7a1.2 1.2 0 0 1-1.1-1.4Z" />
+    </svg>
+  );
+}
+
+function HomeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M4 11.2 12 4l8 7.2" />
+      <path d="M7 10.2V20h10v-9.8" />
+    </svg>
+  );
+}
+
+function CartIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M6 8h12l-1 12H7L6 8Z" />
+      <path d="M9 8V7a3 3 0 0 1 6 0v1" />
+    </svg>
+  );
+}
+
+function SaveIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M7 4h10v16l-5-3.2L7 20V4Z" />
+    </svg>
+  );
+}
+
+function AccountIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <circle cx="12" cy="8" r="3.2" />
+      <path d="M5.5 19c1.8-3.2 4-4.8 6.5-4.8S16.7 15.8 18.5 19" />
     </svg>
   );
 }

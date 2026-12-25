@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { formatMoney } from "@/lib/shop/money";
 import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { ProductImage } from "@/components/storefront/placeholder";
 
 export default function AccountPage() {
   return (
@@ -19,7 +20,14 @@ function AccountBody() {
   const router = useRouter();
   const [data, setData] = useState<{
     customer: { email: string; first_name: string | null } | null;
-    orders: Array<{ id: string; name: string; total_price: number; financial_status: string }>;
+    orders: Array<{
+      id: string;
+      name: string;
+      total_price: number;
+      financial_status: string;
+      created_at?: string | null;
+      lines?: Array<{ id: string; title: string; quantity: number; price: number; image: string | null; description: string | null }>;
+    }>;
     accountsEnabled?: boolean;
   } | null>(null);
 
@@ -81,9 +89,36 @@ function AccountBody() {
             {data.orders.map((order) => (
               <li key={order.id}>
                 <Link href={storeHref(`/account/orders/${order.id}`, pathname)}>
-                  <span className="sf-account-order-name">{order.name}</span>
-                  <span className="sf-account-status">{orderStatus(order.financial_status)}</span>
-                  <span className="sf-account-total">{formatMoney(order.total_price)}</span>
+                  {(order.lines ?? []).length ? (
+                    <ul className="sf-account-lines">
+                      {order.lines?.map((line) => (
+                        <li key={line.id}>
+                          <div className="sf-account-line-media">
+                            <ProductImage src={line.image} alt={line.title} />
+                          </div>
+                          <div className="sf-account-line-copy">
+                            <span className="sf-account-line-name">
+                              {line.title}
+                              {line.quantity > 1 ? <em>× {line.quantity}</em> : null}
+                            </span>
+                            {line.description ? <span className="sf-account-line-desc">{line.description}</span> : null}
+                            <span className="sf-account-line-price">{formatMoney(line.price * line.quantity)}</span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <span className="sf-account-line-name">{order.name}</span>
+                  )}
+                  <div className="sf-account-order-foot">
+                    <span>
+                      {orderWhen(order.created_at)}
+                      {orderWhen(order.created_at) ? " · " : ""}
+                      {order.name}
+                    </span>
+                    <span className={`sf-account-status ${orderTone(order.financial_status)}`}>{orderStatus(order.financial_status)}</span>
+                    <strong>{formatMoney(order.total_price)}</strong>
+                  </div>
                 </Link>
               </li>
             ))}
@@ -98,4 +133,17 @@ function orderStatus(status: string) {
   const words = status.replaceAll("_", " ").trim();
   if (!words) return "Pending";
   return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function orderTone(status: string) {
+  if (/paid|fulfilled/i.test(status) && !/unpaid|partially/i.test(status)) return "is-good";
+  if (/refund|void|fail|cancel/i.test(status)) return "is-bad";
+  return "is-wait";
+}
+
+function orderWhen(value?: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
