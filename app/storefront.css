@@ -1619,7 +1619,24 @@ body:has(.store-app) {
 .sf-empty-saved img {
   width: min(320px, 86vw);
   height: auto;
-  border-radius: 28px;
+  transform-origin: center bottom;
+  animation: sf-bag-bounce 2.2s ease-in-out infinite;
+}
+
+@keyframes sf-bag-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  32% {
+    transform: translateY(-18px) scale(1.04, 0.96);
+  }
+  52% {
+    transform: translateY(0) scale(0.97, 1.04);
+  }
+  72% {
+    transform: translateY(-8px) scale(1.02, 0.98);
+  }
 }
 
 .sf-empty-saved p {
