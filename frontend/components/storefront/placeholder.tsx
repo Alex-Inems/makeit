@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
 export function ProductPlaceholder({ label = "Product image placeholder" }: { label?: string }) {
   return (
     <div className="sf-placeholder" role="img" aria-label={label}>
@@ -13,22 +17,30 @@ export function ProductPlaceholder({ label = "Product image placeholder" }: { la
 export function ProductImage({
   src,
   alt,
+  fallback,
   lazy = true,
   priority = false,
 }: {
   src?: string | null;
   alt: string;
+  /** Used when `src` fails, for example a full-size photo after a missing grid image. */
+  fallback?: string | null;
   lazy?: boolean;
   priority?: boolean;
 }) {
-  if (!src) return <ProductPlaceholder label={alt || "Product image placeholder"} />;
+  const [current, setCurrent] = useState(src);
+  useEffect(() => setCurrent(src), [src]);
+  if (!current) return <ProductPlaceholder label={alt || "Product image placeholder"} />;
   return (
     <img
-      src={src}
+      src={current}
       alt={alt}
       loading={priority || !lazy ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : "auto"}
       decoding="async"
+      onError={() => {
+        if (fallback && current !== fallback) setCurrent(fallback);
+      }}
     />
   );
 }

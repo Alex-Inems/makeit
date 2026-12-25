@@ -2,7 +2,9 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { shopError } from "@/lib/shop/guard";
 import { peekStorefrontShop, publicShop, isMissingRelation } from "@/lib/shop/shop";
 import { storeBrandFrom } from "@/lib/storefront/brand";
-import { listableProducts, productHasImage, PRODUCT_SELECT } from "@/lib/storefront/model";
+import { productHasImage, PRODUCT_SELECT } from "@/lib/storefront/model";
+import { listStoreProducts } from "@/lib/shop/catalog-grid";
+import { gridSort } from "@/lib/shop/catalog-page";
 
 export async function GET(request: Request) {
   try {
@@ -12,6 +14,9 @@ export async function GET(request: Request) {
     const handle = searchParams.get("handle");
     const collection = searchParams.get("collection");
     const q = searchParams.get("q");
+    const offset = Number(searchParams.get("offset") || "0");
+    const sort = gridSort(searchParams.get("sort"));
+    const group = searchParams.get("group");
     const db = supabaseAdmin();
     const { data: settings } = await db.from("shop_settings").select("brand, payments").eq("shop_id", shop.id).maybeSingle();
     const brand = storeBrandFrom(shop, settings);
@@ -52,19 +57,14 @@ export async function GET(request: Request) {
       }
       return Response.json({ collection: col, shop: shopPayload });
     }
-    let query = db.from("products").select(PRODUCT_SELECT).eq("shop_id", shop.id).eq("status", "active").order("created_at", { ascending: false });
-    if (q) query = query.ilike("title", `%${q}%`);
-    const { data: products, error } = await query;
-    if (error) return shopError(error);
-    const { data: collections } = await db
-      .from("collections")
-      .select("id, title, handle, image_src, collection_products(products(handle))")
-      .eq("shop_id", shop.id);
+    const page = await listStoreProducts(db, shop.id, { q: q || undefined, offset, sort, collection: group });
+    const { data: collections } = await db.from("collections").select("id, title, handle, image_src").eq("shop_id", shop.id);
     const { data: pages } = await db.from("pages").select("id, title, handle").eq("shop_id", shop.id);
     const { data: policies } = await db.from("policies").select("handle, title").eq("shop_id", shop.id);
     const body = {
       shop: shopPayload,
-      products: listableProducts(products),
+      products: page.products,
+      hasMore: page.hasMore,
       collections: collections ?? [],
       pages: pages ?? [],
       policies: policies ?? [],

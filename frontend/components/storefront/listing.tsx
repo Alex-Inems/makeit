@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { currentStoreSlug } from "@/lib/storefront/client";
-import { collectionHandles, sortedMedia, type StoreBrand, type StoreCollection, type StoreProduct } from "@/lib/storefront/model";
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { currentStoreSlug, storeFetch } from "@/lib/storefront/client";
+import { type StoreBrand, type StoreCollection, type StoreProduct } from "@/lib/storefront/model";
 import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
 import { StoreAdBanner } from "./ad-banner";
 import { StoreCloser, StoreHero } from "./hero";
@@ -21,10 +22,6 @@ const SORTS = [
 
 type SortId = (typeof SORTS)[number]["id"];
 
-function variantPrice(product: StoreProduct) {
-  return product.product_variants?.[0]?.price ?? 0;
-}
-
 export function ProductListing({
   heading,
   products,
@@ -33,6 +30,7 @@ export function ProductListing({
   hero = false,
   activeCollection = "all",
   initialQuery = "",
+  hasMore = false,
   loading = false,
   error = "",
   onRetry,
@@ -45,17 +43,28 @@ export function ProductListing({
   hero?: boolean;
   activeCollection?: string;
   initialQuery?: string;
+  hasMore?: boolean;
   loading?: boolean;
   error?: string;
   onRetry?: () => void;
   onCollectionChange?: (handle: string) => void;
 }) {
+  const pathname = usePathname();
   const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState<SortId>("newest");
   const [sortOpen, setSortOpen] = useState(false);
   const [collection, setCollection] = useState(activeCollection);
+  const [items, setItems] = useState(products);
+  const [more, setMore] = useState(hasMore);
+  const [pending, setPending] = useState(false);
   const [cachedProducts, setCachedProducts] = useState<StoreProduct[]>([]);
   const [cachedCollections, setCachedCollections] = useState<StoreCollection[]>([]);
+  const skipFilterFetch = useRef(true);
+
+  useEffect(() => {
+    setItems(products);
+    setMore(hasMore);
+  }, [products, hasMore]);
 
   useEffect(() => {
     const key = brand.handle || currentStoreSlug() || "store";
@@ -68,31 +77,38 @@ export function ProductListing({
     if (cached?.collections?.length) setCachedCollections(cached.collections);
   }, [brand, products, collections]);
 
-  const sourceProducts = products.length ? products : cachedProducts;
+  useEffect(() => {
+    if (skipFilterFetch.current) {
+      skipFilterFetch.current = false;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void loadPage(0, true);
+    }, query.trim() ? 300 : 0);
+    return () => window.clearTimeout(timer);
+    // loadPage closes over the latest filters. The timer resets whenever they change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, sort, collection]);
+
+  async function loadPage(offset: number, replace: boolean) {
+    setPending(true);
+    try {
+      const params = new URLSearchParams({ offset: String(offset), sort, q: query.trim() });
+      if (collection && collection !== "all") params.set("group", collection);
+      const res = await storeFetch(`/api/shop/catalog?${params}`, undefined, pathname);
+      const json = await res.json();
+      const next = (json.products ?? []) as StoreProduct[];
+      setItems((current) => (replace ? next : [...current, ...next]));
+      setMore(Boolean(json.hasMore));
+    } finally {
+      setPending(false);
+    }
+  }
+
   const sourceCollections = collections.length ? collections : cachedCollections.length ? cachedCollections : collections;
+  const visible = items.length ? items : cachedProducts;
   const chips = sourceCollections.filter((item) => item.handle !== "all");
   const hasFilters = Boolean(query.trim()) || (collection !== "all" && collection !== "");
-
-  const visible = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    const selected = sourceCollections.find((item) => item.handle === collection);
-    const members = collection !== "all" && selected ? new Set(collectionHandles(selected)) : null;
-    const filtered = sourceProducts.filter((product) => {
-      if (!sortedMedia(product).length) return false;
-      if (members && !members.has(product.handle)) return false;
-      if (needle && !product.title.toLowerCase().includes(needle) && !(product.body_html || "").toLowerCase().includes(needle)) {
-        return false;
-      }
-      return true;
-    });
-    const sorted = filtered.slice().sort((a, b) => {
-      if (sort === "price-asc") return variantPrice(a) - variantPrice(b);
-      if (sort === "price-desc") return variantPrice(b) - variantPrice(a);
-      if (sort === "name") return a.title.localeCompare(b.title);
-      return String(b.created_at || "").localeCompare(String(a.created_at || ""));
-    });
-    return sorted;
-  }, [sourceProducts, query, sort, collection, sourceCollections]);
 
   function chooseCollection(handle: string) {
     setCollection(handle);
@@ -205,6 +221,13 @@ export function ProductListing({
           ))}
         </div>
       )}
+      {more && visible.length > 0 ? (
+        <div className="sf-more">
+          <button type="button" className="sf-more-btn" disabled={pending} onClick={() => void loadPage(visible.length, false)}>
+            {pending ? "Loading…" : "Load more"}
+          </button>
+        </div>
+      ) : null}
       <StoreAdBanner />
       {hero ? <ShopReviews /> : null}
       {hero ? <HomeVideo url={brand.video_url} poster={brand.video_poster_url || brand.banner_url} /> : null}

@@ -1,0 +1,54 @@
+import "server-only";
+
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { listableProducts } from "@/lib/storefront/model";
+import { GRID_PAGE, catalogPageRange, catalogSearch, pageFromRows, type GridSort } from "./catalog-page";
+
+type ShopDb = ReturnType<typeof supabaseAdmin>;
+
+const GRID_COLUMNS =
+  "id, handle, title, created_at, product_variants(id, price, compare_at_price, position), product_media!inner(id, src, alt, position)";
+
+export async function listStoreProducts(
+  db: ShopDb,
+  shopId: string,
+  options: { sort?: GridSort; offset?: number; q?: string; collection?: string | null },
+) {
+  const term = catalogSearch(options.q);
+  let collectionId = "";
+  if (options.collection && options.collection !== "all") {
+    const { data: collection } = await db
+      .from("collections")
+      .select("id")
+      .eq("shop_id", shopId)
+      .eq("handle", options.collection)
+      .maybeSingle();
+    if (!collection?.id) return { products: [], hasMore: false };
+    collectionId = collection.id;
+  }
+
+  const select = collectionId ? `${GRID_COLUMNS}, collection_products!inner(collection_id)` : GRID_COLUMNS;
+  let query = db.from("products").select(select).eq("shop_id", shopId).eq("status", "active");
+  if (collectionId) query = query.eq("collection_products.collection_id", collectionId);
+  if (term) query = query.or(`title.ilike.%${term}%,body_html.ilike.%${term}%`);
+
+  const sort = options.sort || "newest";
+  if (sort === "name") query = query.order("title", { ascending: true });
+  else if (sort === "price-asc" || sort === "price-desc") {
+    query = query.order("price", { foreignTable: "product_variants", ascending: sort === "price-asc" });
+  } else query = query.order("created_at", { ascending: false });
+
+  const { from, to } = catalogPageRange(options.offset ?? 0, GRID_PAGE);
+  const { data, error } = await query.range(from, to);
+  if (error) throw new Error(error.message);
+  const rows = data ?? [];
+  const seen = new Set<string>();
+  const unique = rows.filter((row) => {
+    const id = String((row as { id?: string }).id || "");
+    if (!id || seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+  const page = pageFromRows(listableProducts((unique as Array<{ product_media?: Array<{ src?: string | null }> | null }>) ?? []));
+  return { products: page.items, hasMore: page.hasMore };
+}

@@ -62,6 +62,7 @@ async function StoreHome() {
       collections={(catalog.collections ?? []) as StoreCollection[]}
       brand={brand}
       hero
+      hasMore={Boolean(catalog.hasMore)}
     />
   );
 }

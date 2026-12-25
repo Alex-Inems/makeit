@@ -1,5 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { listableProducts, productHasImage, PRODUCT_SELECT } from "@/lib/storefront/model";
+import { listStoreProducts } from "./catalog-grid";
+import type { GridSort } from "./catalog-page";
 import { ensureStorePolicies, policyByHandle, policyShopFrom } from "./policies";
 import { getStorefrontShop, isMissingRelation } from "./shop";
 
@@ -89,16 +91,14 @@ export async function getPolicy(handle: string) {
   return policyByHandle(handle, policyShopFrom(shop));
 }
 
-export async function getHomeCatalog(shopId: string) {
+export async function getHomeCatalog(
+  shopId: string,
+  options: { q?: string; collection?: string | null; sort?: GridSort } = {},
+) {
   const db = supabaseAdmin();
-  const [{ data: products }, { data: collections }, { data: articles }] = await Promise.all([
-    db
-      .from("products")
-      .select(PRODUCT_SELECT)
-      .eq("shop_id", shopId)
-      .eq("status", "active")
-      .order("title"),
-    db.from("collections").select("handle, title, body_html, image_src, collection_products(products(handle))").eq("shop_id", shopId).order("title"),
+  const [{ products, hasMore }, { data: collections }, { data: articles }] = await Promise.all([
+    listStoreProducts(db, shopId, options),
+    db.from("collections").select("handle, title, image_src").eq("shop_id", shopId).order("title"),
     db
       .from("articles")
       .select("handle, title, summary_html, published_at")
@@ -107,7 +107,8 @@ export async function getHomeCatalog(shopId: string) {
       .limit(4),
   ]);
   return {
-    products: listableProducts(products),
+    products,
+    hasMore,
     collections: collections ?? [],
     articles: articles ?? [],
   };

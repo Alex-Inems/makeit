@@ -29,7 +29,7 @@ async function Body({ searchParams }: { searchParams: Promise<{ q?: string }> })
     );
   }
   const brand = await getStorefrontBrand(shop);
-  const catalog = await getHomeCatalog(shop.id);
+  const catalog = await getHomeCatalog(shop.id, { q });
   return (
     <ProductListing
       heading="Search products"
@@ -37,6 +37,7 @@ async function Body({ searchParams }: { searchParams: Promise<{ q?: string }> })
       collections={(catalog.collections ?? []) as StoreCollection[]}
       brand={brand}
       initialQuery={q}
+      hasMore={Boolean(catalog.hasMore)}
     />
   );
 }

@@ -6,6 +6,7 @@ import { useState, type MouseEvent } from "react";
 import { discountPercent, formatMoney } from "@/lib/shop/money";
 import { primaryVariant, productPurchasable, sortedMedia, type StoreProduct } from "@/lib/storefront/model";
 import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { gridImageSrc } from "@/lib/storefront/images";
 import { ProductImage } from "./placeholder";
 
 function cartCount(lines: Array<{ quantity?: number }>) {
@@ -64,7 +65,7 @@ export function ProductCard({
         <div className="sf-card-media">
           {onSale ? <span className="sf-badge">{off ? `-${off}%` : "Sale"}</span> : null}
           {!inStock ? <span className="sf-badge sf-badge-muted">Out of stock</span> : null}
-          <ProductImage src={media?.src} alt={alt} lazy={!eager} priority={eager} />
+          <ProductImage src={gridImageSrc(media.src)} fallback={media.src} alt={alt} lazy={!eager} priority={eager} />
         </div>
         <p className="sf-card-name">{product.title}</p>
         <p className={`sf-price${onSale ? " sf-price-sale" : ""}`}>

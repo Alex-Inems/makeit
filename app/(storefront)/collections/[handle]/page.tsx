@@ -34,7 +34,7 @@ async function Body({ params }: { params: Promise<{ handle: string }> }) {
     );
   }
   const brand = await getStorefrontBrand(shop);
-  const catalog = await getHomeCatalog(shop.id);
+  const catalog = await getHomeCatalog(shop.id, { collection: handle });
   const collections = (catalog.collections ?? []) as StoreCollection[];
   const current = collections.find((item) => item.handle === handle);
   return (
@@ -44,6 +44,7 @@ async function Body({ params }: { params: Promise<{ handle: string }> }) {
       collections={collections}
       brand={brand}
       activeCollection={handle}
+      hasMore={Boolean(catalog.hasMore)}
     />
   );
 }

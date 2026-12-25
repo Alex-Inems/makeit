@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import sharp from "sharp";
 
 export const MAX_PAGE_ASSET_BYTES = Math.floor(1.5 * 1024 * 1024);
 export const MAX_HOME_VIDEO_BYTES = 50 * 1024 * 1024;
@@ -23,10 +24,9 @@ export function mediaExt(type: string, name = "") {
   return "";
 }
 
-async function putPublic(shopId: string, folder: string, file: File, ext: string, type: string) {
-  const bytes = Buffer.from(await file.arrayBuffer());
+async function putBytes(shopId: string, folder: string, name: string, bytes: Buffer, type: string) {
   const db = supabaseAdmin();
-  const path = `${shopId}/${folder}/${crypto.randomUUID()}.${ext}`;
+  const path = `${shopId}/${folder}/${name}`;
   try {
     await db.storage.createBucket("storefront", { public: true });
   } catch {
@@ -37,13 +37,27 @@ async function putPublic(shopId: string, folder: string, file: File, ext: string
   return db.storage.from("storefront").getPublicUrl(path).data.publicUrl;
 }
 
+async function putPublic(shopId: string, folder: string, file: File, ext: string, type: string) {
+  const bytes = Buffer.from(await file.arrayBuffer());
+  return putBytes(shopId, folder, `${crypto.randomUUID()}.${ext}`, bytes, type);
+}
+
 export async function uploadShopImage(shopId: string, file: File) {
   if (!file.size) throw new Error("Choose an image.");
   if (file.size > MAX_BYTES) throw new Error("Images must be 8MB or smaller.");
   const type = file.type || "image/jpeg";
   const ext = mediaExt(type, file.name);
   if (!ext) throw new Error("Use a JPG, PNG, WEBP, or GIF image.");
-  return putPublic(shopId, "products", file, ext, type);
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const id = crypto.randomUUID();
+  const src = await putBytes(shopId, "products", `${id}.${ext}`, bytes, type);
+  try {
+    const grid = await sharp(bytes).rotate().resize({ width: 600, withoutEnlargement: true }).webp({ quality: 72 }).toBuffer();
+    await putBytes(shopId, "products", `${id}.grid.webp`, grid, "image/webp");
+  } catch {
+    /* The card falls back to the original when the grid file is missing. */
+  }
+  return src;
 }
 
 export async function uploadBrandImage(shopId: string, file: File, kind: "logo" | "banner") {

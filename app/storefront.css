@@ -1394,6 +1394,30 @@ body:has(.store-app) {
   }
 }
 
+.sf-more {
+  display: flex;
+  justify-content: center;
+  margin: 16px 0 4px;
+}
+
+.sf-more-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.sf-more-btn:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
 @media (min-width: 1100px) {
   .sf-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
