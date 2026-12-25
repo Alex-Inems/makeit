@@ -8,7 +8,7 @@ import { storeFetch, storeHref } from "@/lib/storefront/client";
 
 export default function AccountOrderPage() {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-3xl px-4 py-20 text-sm text-muted">Loading order…</main>}>
+    <Suspense fallback={<main className="sf-page"><h1 className="sf-title">Order</h1></main>}>
       <OrderInner />
     </Suspense>
   );
@@ -29,10 +29,13 @@ function OrderInner() {
   const [shop, setShop] = useState<ReceiptShop>({ name: "Store" });
   const [downloads, setDownloads] = useState<DownloadItem[]>([]);
 
+  const [ready, setReady] = useState(false);
+
   useEffect(() => {
     void storeFetch(`/api/shop/orders/${id}`, undefined, pathname)
       .then((res) => res.json())
-      .then((json) => setOrder(json.order || null));
+      .then((json) => setOrder(json.order || null))
+      .finally(() => setReady(true));
     void storeFetch(`/api/shop/orders/${id}/downloads`, undefined, pathname)
       .then((res) => res.json())
       .then((json) => setDownloads(Array.isArray(json.items) ? json.items : []))
@@ -52,31 +55,51 @@ function OrderInner() {
       });
   }, [id, pathname]);
 
-  if (!order) return <main className="mx-auto max-w-3xl px-4 py-20 text-sm text-muted">Loading order…</main>;
+  if (!ready) {
+    return (
+      <main className="sf-page">
+        <h1 className="sf-title">Order</h1>
+      </main>
+    );
+  }
+
+  if (!order) {
+    return (
+      <main className="sf-page">
+        <h1 className="sf-title">Order</h1>
+        <div className="sf-account-empty">
+          <p>We couldn’t find that order</p>
+          <Link href={storeHref("/account", pathname)} className="sf-link">
+            Back to account
+          </Link>
+        </div>
+      </main>
+    );
+  }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-12">
-      <div className="mb-4 no-print">
-        <Link href={storeHref("/account", pathname)} className="text-sm text-accent">
-          ← Back to account
+    <main className="sf-page sf-account">
+      <p className="sf-account-back">
+        <Link href={storeHref("/account", pathname)} className="sf-link">
+          Back to account
         </Link>
-      </div>
+      </p>
       {downloads.length ? (
-        <section className="mb-6 rounded-2xl border border-line p-4 no-print">
-          <h2 className="text-[15px] font-semibold">Downloads</h2>
-          <ul className="mt-3 space-y-3">
+        <section className="sf-account-downloads">
+          <h2 className="sf-section-title">Downloads</h2>
+          <ul>
             {downloads.map((item) => (
-              <li key={item.product_id} className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="font-medium">{item.title}</p>
-                  <p className="text-[12px] text-muted">{item.filename || "Digital file"}</p>
+              <li key={item.product_id}>
+                <div>
+                  <p>{item.title}</p>
+                  <p className="sf-meta">{item.filename || "Digital file"}</p>
                 </div>
                 {item.ready && item.download_path ? (
-                  <a href={item.download_path} className="p-btn p-btn-secondary">
+                  <a href={item.download_path} className="sf-btn-secondary">
                     Download
                   </a>
                 ) : (
-                  <span className="text-[12px] text-muted">Unlocks after payment</span>
+                  <span className="sf-meta">Unlocks after payment</span>
                 )}
               </li>
             ))}

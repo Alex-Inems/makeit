@@ -10,7 +10,7 @@ type Mode = "login" | "register";
 
 export default function AccountLogin() {
   return (
-    <Suspense fallback={<main className="sf-auth"><p className="sf-meta">Loading…</p></main>}>
+    <Suspense fallback={<main className="sf-auth" />}>
       <LoginBody />
     </Suspense>
   );
