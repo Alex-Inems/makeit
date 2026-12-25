@@ -17,7 +17,7 @@ function sleep(ms: number) {
 export async function runGalleryDiscoverTick(job: ProcessingJob): Promise<TickResult> {
   const db = supabaseAdmin();
   const { data: source } = await db.from("template_sources").select("id").eq("slug", "design-galleries").maybeSingle();
-  if (!source) throw new Error("design-galleries source missing — run supabase/migrations/0002_design_galleries.sql");
+  if (!source) throw new Error("design-galleries source missing — run database/migrations/0002_design_galleries.sql");
 
   const cursor = (job.cursor as GalleryCursor) ?? { adapter: "galleries" as const, page: 1, limit: 2000 };
   const page = cursor.page ?? 1;

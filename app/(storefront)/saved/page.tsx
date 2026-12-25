@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ProductCard } from "@/components/storefront/product-card";
 import { ProductImage } from "@/components/storefront/placeholder";
 import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { emptySaved } from "@/lib/storefront/empty";
 import type { StoreProduct } from "@/lib/storefront/model";
 
 type SavedMedia = {
@@ -46,10 +47,10 @@ export default function SavedPage() {
       <h1 className="sf-title">Saved</h1>
       {!loading && !products.length && !media.length ? (
         <div className="sf-empty sf-empty-art">
-          <img src="/store/empty-saved.png" alt="" width="640" height="640" />
-          <p>Nothing saved yet</p>
+          <img src={emptySaved.image} alt="" width="640" height="640" />
+          <p>{emptySaved.title}</p>
           <Link href={storeHref("/", pathname)} className="sf-link">
-            Browse products
+            {emptySaved.action}
           </Link>
         </div>
       ) : null}

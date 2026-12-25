@@ -3,11 +3,11 @@
  * Usage: npx --yes tsx --env-file=.env.local scripts/seed-sweers.ts
  */
 import { createClient } from "@supabase/supabase-js";
-import { shopDomainColumn } from "../lib/shop/domain-column";
-import { provisionShop } from "../lib/shop/provision";
-import { nairaToKobo } from "../lib/shop/money";
-import { handleize } from "../lib/shop/handle";
-import { storefrontOrigin } from "../lib/shop/url";
+import { shopDomainColumn } from "../backend/shop/domain-column";
+import { provisionShop } from "../backend/shop/provision";
+import { nairaToKobo } from "../backend/shop/money";
+import { handleize } from "../backend/shop/handle";
+import { storefrontOrigin } from "../backend/shop/url";
 
 const PRODUCTS: Array<{
   title: string;

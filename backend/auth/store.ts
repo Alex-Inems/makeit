@@ -114,7 +114,7 @@ export async function createAccount(input: {
     if (!allowFileFallback()) throw error instanceof Error ? error : new Error("Could not create account");
   }
   if (!allowFileFallback()) {
-    throw new Error("Accounts are not set up. Run supabase/migrations/0004_accounts.sql in the project database.");
+    throw new Error("Accounts are not set up. Run database/migrations/0004_accounts.sql in the project database.");
   }
   return fileCreateAccount(input);
 }
@@ -233,7 +233,7 @@ export async function linkAccountShop(accountId: string, shopId: string) {
     if (!allowFileFallback()) throw error;
   }
   if (!allowFileFallback()) {
-    throw new Error("Accounts are not set up. Run supabase/migrations/0004_accounts.sql in the project database.");
+    throw new Error("Accounts are not set up. Run database/migrations/0004_accounts.sql in the project database.");
   }
   const db = await readFileDB();
   if (!db.memberships.some((row) => row.account_id === accountId && row.shop_id === shopId)) {

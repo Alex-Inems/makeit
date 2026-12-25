@@ -1,29 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { checkoutMethods, normalizeMethod, paymentLabel, type PaymentMethodId } from "@/lib/shop/payments";
 import type { StoreBrand } from "@/lib/storefront/model";
-
-function announcementLines(brand: StoreBrand) {
-  const methods = checkoutMethods(
-    (brand.payments || []).map(normalizeMethod).filter(Boolean) as PaymentMethodId[],
-    brand.pay,
-  ).map(paymentLabel);
-  const pay = methods.includes("Pay on delivery")
-    ? "Pay on delivery available"
-    : methods[0]
-      ? `${methods[0]} available`
-      : "Secure checkout";
-  const delivery = brand.city ? `Delivery from ${brand.city}` : "Fast delivery";
-  return [delivery, pay, "Easy returns within 14 days"];
-}
+import { offerLines } from "@/lib/storefront/offers";
 
 export function AnnouncementBar({ brand }: { brand: StoreBrand }) {
   const storageKey = `sf-offer-closed:${brand.handle || brand.name}`;
   const [closed, setClosed] = useState(false);
   const [index, setIndex] = useState(0);
   const [leaving, setLeaving] = useState(false);
-  const lines = announcementLines(brand);
+  const lines = offerLines(brand);
 
   useEffect(() => {
     try {
@@ -33,6 +19,7 @@ export function AnnouncementBar({ brand }: { brand: StoreBrand }) {
     }
   }, [storageKey]);
 
+  // One line is visible. It leaves, then the next line enters. 280ms matches the CSS.
   useEffect(() => {
     if (lines.length < 2) return;
     let swap = 0;

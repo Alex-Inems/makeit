@@ -9,6 +9,7 @@ import { MakeitMark } from "@/components/admin/icons";
 import { brandCopy, DEFAULT_DELIVERY, emptyStoreBrand } from "@/lib/storefront/defaults";
 import { storeFetch, storeHref, currentStoreSlug } from "@/lib/storefront/client";
 import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
+import { isStoreTabActive } from "@/lib/storefront/nav";
 import { storeInitial, themeVars } from "@/lib/storefront/theme";
 import { AnnouncementBar } from "./announcement-bar";
 import { ProductCard } from "./product-card";
@@ -261,20 +262,20 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
       </footer>
       </div>
       <nav className="sf-tabbar" aria-label="Store">
-        <Link href={href("/")} className={tabOn("/", pathname) ? "is-on" : ""}>
+        <Link href={href("/")} className={isStoreTabActive("/", pathname) ? "is-on" : ""}>
           <TabHome />
           Home
         </Link>
-        <Link href={href("/saved")} className={tabOn("/saved", pathname) ? "is-on" : ""}>
+        <Link href={href("/saved")} className={isStoreTabActive("/saved", pathname) ? "is-on" : ""}>
           <TabSaved />
           Saved
         </Link>
-        <Link href={href("/cart")} className={`sf-cart-btn${tabOn("/cart", pathname) ? " is-on" : ""}`}>
+        <Link href={href("/cart")} className={`sf-cart-btn${isStoreTabActive("/cart", pathname) ? " is-on" : ""}`}>
           <TabCart />
           {count > 0 ? <span className="sf-cart-badge">{count > 99 ? "99+" : count}</span> : null}
           Cart
         </Link>
-        <Link href={href("/account/login?next=/account")} className={tabOn("/account", pathname) ? "is-on" : ""}>
+        <Link href={href("/account/login?next=/account")} className={isStoreTabActive("/account", pathname) ? "is-on" : ""}>
           <TabAccount />
           Account
         </Link>
@@ -282,11 +283,6 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
       <WhatsAppWidget phone={shop.phone} storeName={shop.name} />
     </div>
   );
-}
-
-function tabOn(path: string, current: string) {
-  if (path === "/") return current === "/";
-  return current === path || current.startsWith(`${path}/`);
 }
 
 function TabHome() {

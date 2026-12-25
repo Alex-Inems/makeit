@@ -12,12 +12,20 @@ export async function POST(request: Request) {
       return Response.json({ error: "Enter a valid email" }, { status: 400 });
     }
     const db = supabaseAdmin();
-    const { data: existing } = await db.from("customers").select("id").eq("shop_id", shop.id).eq("email", email).maybeSingle();
+    const { data: existing, error: lookupError } = await db
+      .from("customers")
+      .select("id, tags")
+      .eq("shop_id", shop.id)
+      .ilike("email", email)
+      .maybeSingle();
+    if (lookupError) return shopError(lookupError);
     if (existing?.id) {
-      await db
+      const tags = [...new Set([...(existing.tags ?? []), "newsletter"])];
+      const { error } = await db
         .from("customers")
-        .update({ accepts_marketing: true, accepts_marketing_updated_at: new Date().toISOString(), tags: ["newsletter"] })
+        .update({ accepts_marketing: true, accepts_marketing_updated_at: new Date().toISOString(), tags })
         .eq("id", existing.id);
+      if (error) return shopError(error);
     } else {
       const { error } = await db.from("customers").insert({
         shop_id: shop.id,

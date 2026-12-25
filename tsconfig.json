@@ -19,6 +19,11 @@
       }
     ],
     "paths": {
+      "@/components/*": ["./frontend/components/*"],
+      "@/lib/storefront/*": ["./frontend/storefront/*"],
+      "@/lib/shop/*": ["./backend/shop/*"],
+      "@/lib/auth/*": ["./backend/auth/*"],
+      "@/lib/supabase/*": ["./backend/supabase/*"],
       "@/*": ["./*"]
     }
   },

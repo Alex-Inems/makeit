@@ -8,64 +8,10 @@ import { CUSTOMER_EMAIL_COOKIE, guestCookieOptions, resolveStoreVisitor } from "
 import { ensureShopCustomer, toE164Phone } from "@/lib/auth/supabase-bridge";
 import { supabaseAuthConfigured } from "@/lib/env";
 import { copyResponseCookies, createRouteSupabase } from "@/lib/supabase/route";
+import { withOrderProducts, type CustomerOrderRow } from "@/lib/shop/account-orders";
 
 function emailCookie(maxAge = 60 * 60 * 24 * 90) {
   return { path: "/", httpOnly: true, sameSite: "lax" as const, maxAge };
-}
-
-function plainText(value: string | null | undefined) {
-  if (!value) return null;
-  const text = value
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (!text) return null;
-  return text.length > 160 ? `${text.slice(0, 157).trim()}…` : text;
-}
-
-async function withOrderProducts(
-  db: ReturnType<typeof supabaseAdmin>,
-  orders: Array<{ id: string; name: string; total_price: number; financial_status: string }>,
-) {
-  if (!orders.length) return [];
-  const { data: lineRows } = await db
-    .from("order_line_items")
-    .select("id, order_id, product_id, title, quantity, price")
-    .in("order_id", orders.map((order) => order.id));
-  const lines = lineRows ?? [];
-  const productIds = [...new Set(lines.map((line) => line.product_id).filter(Boolean))] as string[];
-  const descriptions = new Map<string, string | null>();
-  const images = new Map<string, string>();
-  if (productIds.length) {
-    const [{ data: products }, { data: media }] = await Promise.all([
-      db.from("products").select("id, body_html").in("id", productIds),
-      db.from("product_media").select("product_id, src, position").in("product_id", productIds).order("position"),
-    ]);
-    for (const product of products ?? []) descriptions.set(product.id, plainText(product.body_html));
-    for (const item of media ?? []) {
-      if (item.src && !images.has(item.product_id)) images.set(item.product_id, item.src);
-    }
-  }
-  const byOrder = new Map<string, Array<{ id: string; title: string; quantity: number; price: number; image: string | null; description: string | null }>>();
-  for (const line of lines) {
-    const group = byOrder.get(line.order_id) ?? [];
-    group.push({
-      id: line.id,
-      title: line.title,
-      quantity: line.quantity,
-      price: line.price,
-      image: line.product_id ? images.get(line.product_id) ?? null : null,
-      description: line.product_id ? descriptions.get(line.product_id) ?? null : null,
-    });
-    byOrder.set(line.order_id, group);
-  }
-  return orders.map((order) => ({ ...order, lines: byOrder.get(order.id) ?? [] }));
 }
 
 function withCustomer(response: NextResponse, email: string) {
@@ -133,7 +79,7 @@ export async function GET(request: Request) {
 
     return Response.json({
       customer,
-      orders: await withOrderProducts(db, orders ?? []),
+      orders: await withOrderProducts(db, (orders ?? []) as CustomerOrderRow[]),
       accountsEnabled,
       checkoutRequiresLogin,
       authConfigured: supabaseAuthConfigured(),

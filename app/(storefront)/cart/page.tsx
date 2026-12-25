@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { formatMoney } from "@/lib/shop/money";
 import type { CartLine } from "@/lib/storefront/model";
 import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { emptyCart } from "@/lib/storefront/empty";
 import { ProductImage } from "@/components/storefront/placeholder";
 import { QuantityStepper } from "@/components/storefront/quantity-stepper";
 
@@ -91,10 +92,10 @@ function CartBody() {
       <h1 className="sf-title">Cart</h1>
       {(cart.lines ?? []).length === 0 ? (
         <div className="sf-empty sf-empty-art">
-          <img src="/store/empty-cart.png" alt="" width="640" height="640" />
-          <p>Your cart is empty</p>
+          <img src={emptyCart.image} alt="" width="640" height="640" />
+          <p>{emptyCart.title}</p>
           <Link href={storeHref("/", pathname)} className="sf-link">
-            Back to shop
+            {emptyCart.action}
           </Link>
         </div>
       ) : (

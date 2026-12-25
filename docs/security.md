@@ -11,7 +11,7 @@
 | | `XAI_API_KEY`, `GITHUB_TOKEN`, R2 keys |
 
 - Public env helpers live in `lib/env/public.ts`.
-- Secrets and service clients use `import "server-only"` (`lib/env.ts`, `lib/supabase/admin.ts`, `lib/hosting/vercel-domains.ts`, `lib/auth/session.ts`, `lib/shop/paystack.ts`, …).
+- Secrets and service clients use `import "server-only"` (`lib/env.ts`, `backend/supabase/admin.ts`, `lib/hosting/vercel-domains.ts`, `backend/auth/session.ts`, `backend/shop/paystack.ts`, …).
 - Never prefix a secret with `NEXT_PUBLIC_`.
 
 ## Custom domains
