@@ -1606,7 +1606,7 @@ body:has(.store-app) {
   text-align: center;
 }
 
-.sf-empty-saved {
+.sf-empty-art {
   display: flex;
   min-height: 420px;
   flex-direction: column;
@@ -1617,19 +1617,19 @@ body:has(.store-app) {
   animation: sf-empty-in 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.sf-empty-saved img {
+.sf-empty-art img {
   width: min(320px, 86vw);
   height: auto;
   transform-origin: center bottom;
   animation: sf-bag-bounce 2.2s ease-in-out infinite;
 }
 
-.sf-empty-saved p,
-.sf-empty-saved .sf-link {
+.sf-empty-art p,
+.sf-empty-art .sf-link {
   animation: sf-empty-float 2.2s ease-in-out infinite;
 }
 
-.sf-empty-saved .sf-link {
+.sf-empty-art .sf-link {
   animation-delay: 0.14s;
 }
 
@@ -1676,7 +1676,7 @@ body:has(.store-app) {
   }
 }
 
-.sf-empty-saved p {
+.sf-empty-art p {
   margin: 12px 0 0;
   color: var(--text);
   font-size: 20px;

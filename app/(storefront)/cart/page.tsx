@@ -27,7 +27,6 @@ function CartFallback() {
   return (
     <main className="sf-page">
       <h1 className="sf-title">Cart</h1>
-      <div className="sf-skel sf-skel-line" />
     </main>
   );
 }
@@ -91,8 +90,9 @@ function CartBody() {
     <main className="sf-page">
       <h1 className="sf-title">Cart</h1>
       {(cart.lines ?? []).length === 0 ? (
-        <div className="sf-empty">
-          <p>Your cart is empty.</p>
+        <div className="sf-empty sf-empty-art">
+          <img src="/store/empty-cart.png" alt="" width="640" height="640" />
+          <p>Your cart is empty</p>
           <Link href={storeHref("/", pathname)} className="sf-link">
             Back to shop
           </Link>

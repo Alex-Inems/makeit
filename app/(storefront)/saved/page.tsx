@@ -45,7 +45,7 @@ export default function SavedPage() {
     <main className="sf-page">
       <h1 className="sf-title">Saved</h1>
       {!loading && !products.length && !media.length ? (
-        <div className="sf-empty sf-empty-saved">
+        <div className="sf-empty sf-empty-art">
           <img src="/store/empty-saved.png" alt="" width="640" height="640" />
           <p>Nothing saved yet</p>
           <Link href={storeHref("/", pathname)} className="sf-link">
