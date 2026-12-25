@@ -1614,6 +1614,7 @@ body:has(.store-app) {
   justify-content: center;
   gap: 4px;
   padding-top: 8px;
+  animation: sf-empty-in 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sf-empty-saved img {
@@ -1621,6 +1622,26 @@ body:has(.store-app) {
   height: auto;
   transform-origin: center bottom;
   animation: sf-bag-bounce 2.2s ease-in-out infinite;
+}
+
+.sf-empty-saved p,
+.sf-empty-saved .sf-link {
+  animation: sf-empty-float 2.2s ease-in-out infinite;
+}
+
+.sf-empty-saved .sf-link {
+  animation-delay: 0.14s;
+}
+
+@keyframes sf-empty-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @keyframes sf-bag-bounce {
@@ -1636,6 +1657,22 @@ body:has(.store-app) {
   }
   72% {
     transform: translateY(-8px) scale(1.02, 0.98);
+  }
+}
+
+@keyframes sf-empty-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  32% {
+    transform: translateY(-10px);
+  }
+  52% {
+    transform: translateY(2px);
+  }
+  72% {
+    transform: translateY(-5px);
   }
 }
 

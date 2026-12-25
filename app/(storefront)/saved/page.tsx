@@ -44,7 +44,6 @@ export default function SavedPage() {
   return (
     <main className="sf-page">
       <h1 className="sf-title">Saved</h1>
-      {loading ? <p className="sf-meta">Loading…</p> : null}
       {!loading && !products.length && !media.length ? (
         <div className="sf-empty sf-empty-saved">
           <img src="/store/empty-saved.png" alt="" width="640" height="640" />
