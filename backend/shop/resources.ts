@@ -1,7 +1,7 @@
 export const resourceMap = {
-  products: {
-    table: "products",
-    select: "id, title, handle, status, vendor, product_type, tags, updated_at, product_variants(id, price, sku)",
+  variants: {
+    table: "product_variants",
+    select: "id, title, sku, price, product_id, products(title)",
   },
   collections: {
     table: "collections",
@@ -9,7 +9,7 @@ export const resourceMap = {
   },
   customers: {
     table: "customers",
-    select: "id, email, first_name, last_name, orders_count, total_spent, state, tags, created_at",
+    select: "id, email, first_name, last_name, orders_count, total_spent, state, tags, accepts_marketing, created_at",
   },
   orders: {
     table: "orders",

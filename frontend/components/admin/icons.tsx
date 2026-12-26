@@ -38,6 +38,12 @@ export const icons: Record<string, ReactNode> = {
   ),
   Apps: wrap(<path d="M3 3h6v6H3V3Zm8 0h6v6h-6V3ZM3 11h6v6H3v-6Zm8 2h2v2h-2v-2Zm4 0h2v2h-2v-2Zm-4 4h2v2h-2v-2Zm4 0h2v2h-2v-2Z" />),
   "Get paid": wrap(<path d="M3 6h14v10H3V6Zm2 2v6h10V8H5Zm2 2h6v2H7v-2Z" />),
+  Wallet: wrap(<path d="M3 5h14v11H3V5Zm2 2v7h10V7H5Zm7 2.2h3v2.6h-3V9.2Z" />),
+  Sales: wrap(
+    <>
+      <path d="M4 5h12v2H4V5Zm0 4h12v2H4V9Zm0 4h8v2H4v-2Z" />
+    </>,
+  ),
   Settings: wrap(
     <path d="M10 7.2A2.8 2.8 0 1 0 10 12.8 2.8 2.8 0 0 0 10 7.2ZM8.2 2h3.6l.5 2.2 2-.9 1.8 1.8-.9 2 2.2.5v3.6l-2.2.5.9 2-1.8 1.8-2-.9-.5 2.2H8.2l-.5-2.2-2 .9-1.8-1.8.9-2L2.6 11.8V8.2l2.2-.5-.9-2L5.7 3.9l2 .9L8.2 2Z" />,
   ),

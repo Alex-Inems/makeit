@@ -1,31 +1,79 @@
-export type NavChild = { href: string; label: string; hint?: string };
-export type NavItem = { href: string; label: string; exact?: boolean };
+export type SideLink = { href: string; label: string; exact?: boolean; badge?: string };
+export type SideItem = SideLink & { children?: SideLink[] };
 
-export const adminNav: NavItem[] = [
+/** Creator menu, same jobs as Selar’s Sell & earn sidebar. */
+export const sellNav: SideItem[] = [
   { href: "/admin", label: "Home", exact: true },
-  { href: "/admin/orders", label: "Orders" },
-  { href: "/admin/products", label: "Products" },
-  { href: "/admin/collections", label: "Categories" },
-  { href: "/admin/analytics", label: "Analytics" },
-  { href: "/admin/online-store", label: "Website" },
-  { href: "/admin/settings", label: "Settings" },
+  {
+    href: "/admin/products",
+    label: "Products",
+    exact: true,
+    children: [
+      { href: "/admin/products", label: "Products", exact: true },
+      { href: "/admin/products/new", label: "Add product", exact: true },
+      { href: "/admin/products/featured", label: "Featured products", exact: true },
+      { href: "/admin/subscribers", label: "Subscribers" },
+      { href: "/admin/collections", label: "Product categories" },
+      { href: "/admin/products/variations", label: "Variation assets", exact: true },
+      { href: "/admin/product-groups", label: "Product groups" },
+    ],
+  },
+  { href: "/admin/balance", label: "Wallet & Payouts" },
+  {
+    href: "/admin/orders",
+    label: "Sales",
+    exact: true,
+    children: [
+      { href: "/admin/orders", label: "Sales", exact: true },
+      { href: "/admin/orders/abandoned", label: "Abandoned" },
+    ],
+  },
+  { href: "/admin/customers", label: "Customers" },
+  {
+    href: "/admin/marketing",
+    label: "Marketing",
+    badge: "New",
+    exact: true,
+    children: [
+      { href: "/admin/marketing", label: "Campaigns", exact: true },
+      { href: "/admin/discounts", label: "Coupons" },
+      { href: "/admin/marketing/automations", label: "Automations" },
+    ],
+  },
+  { href: "/admin/show-love", label: "Show Love" },
+  { href: "/admin/refer", label: "Refer & Earn" },
+  {
+    href: "/admin/analytics",
+    label: "Analytics",
+    badge: "New",
+    exact: true,
+    children: [
+      { href: "/admin/analytics", label: "Overview", exact: true },
+      { href: "/admin/analytics/reports", label: "Reports" },
+    ],
+  },
+  { href: "/admin/online-store/pages", label: "Pages" },
+  { href: "/admin/settings/apps", label: "Integrations" },
+  { href: "/admin/settings", label: "Settings", exact: true },
+  { href: "/admin/settings/billing", label: "Plans & billing" },
 ];
 
-export const bottomNav: NavItem[] = [
+export const bottomNav: SideLink[] = [
   { href: "/admin", label: "Home", exact: true },
-  { href: "/admin/orders", label: "Orders" },
-  { href: "/admin/products", label: "Products" },
-  { href: "/admin/analytics", label: "Analytics" },
-  { href: "/admin/settings", label: "Settings" },
+  { href: "/admin/orders", label: "Sales", exact: true },
+  { href: "/admin/products", label: "Products", exact: true },
+  { href: "/admin/balance", label: "Wallet" },
+  { href: "/admin/settings", label: "Settings", exact: true },
 ];
 
-export const settingsNav: NavChild[] = [
+export const settingsNav: Array<{ href: string; label: string; hint?: string }> = [
   { href: "/admin/settings/general", label: "Shop", hint: "Name, phone, and address" },
   { href: "/admin/settings/payments", label: "Get paid", hint: "Pay on delivery, transfer, or Paystack" },
-  { href: "/admin/balance", label: "Balance", hint: "Pending and available from online sales" },
+  { href: "/admin/balance", label: "Wallet & Payouts", hint: "Pending and available from online sales" },
   { href: "/admin/settings/customer-accounts", label: "Customer accounts", hint: "Let shoppers create accounts" },
   { href: "/admin/settings/shipping", label: "Delivery", hint: "How you send orders" },
   { href: "/admin/settings/domains", label: "Shop link", hint: "Your website address" },
   { href: "/admin/settings/notifications", label: "Alerts", hint: "When a new order comes in" },
+  { href: "/admin/settings/billing", label: "Plans & billing", hint: "Your Yangaa plan" },
   { href: "/admin/settings/account", label: "Delete", hint: "Remove a shop or close this login" },
 ];

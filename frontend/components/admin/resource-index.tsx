@@ -30,6 +30,7 @@ export function ResourceIndex({
   emptyTitle,
   emptyDescription,
   tabs,
+  match,
 }: {
   title: string;
   subtitle?: string;
@@ -42,6 +43,7 @@ export function ResourceIndex({
   emptyTitle?: string;
   emptyDescription?: string;
   tabs?: Array<string | { id: string; label: string }>;
+  match?: (row: Record<string, unknown>) => boolean;
 }) {
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [q, setQ] = useState("");
@@ -75,6 +77,7 @@ export function ResourceIndex({
 
   const filters = tabs ?? ["All"];
   const visible = rows.filter((row) => {
+    if (match && !match(row)) return false;
     if (tab === "All" || tab === "all") return true;
     const status = String(row.status ?? "").toLowerCase();
     const pay = String(row.financial_status ?? "").toLowerCase();
