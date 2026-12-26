@@ -28,7 +28,7 @@ export default function Page() {
             video_poster_url: String(form.get("video_poster_url") || ""),
             cta_label: String(form.get("cta_label") || "Shop products"),
             cta_url: String(form.get("cta_url") || "#products"),
-            hero_style: "classic",
+            hero_style: String(form.get("hero_style") || "classic") === "promo" ? "promo" : "classic",
             whatsapp: String(form.get("phone") || ""),
           },
         },
@@ -81,6 +81,12 @@ function BrandFields({
       <Field label="WhatsApp / phone">
         <input name="phone" defaultValue={shopValue(current.shop, "phone") || brand.whatsapp || ""} className={inputClass} placeholder="0803 000 0000" />
         <p className="mt-1 text-[12px] text-muted">This number is the small WhatsApp button on the bottom right of your store.</p>
+      </Field>
+      <Field label="Top of shop">
+        <select name="hero_style" defaultValue={brand.hero_style === "promo" ? "promo" : "classic"} className={inputClass}>
+          <option value="classic">Full photo hero</option>
+          <option value="promo">Promo card</option>
+        </select>
       </Field>
       <Field label="Tagline">
         <input name="tagline" defaultValue={brand.tagline || brand.slogan || ""} className={inputClass} />
