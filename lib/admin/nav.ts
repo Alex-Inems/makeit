@@ -1,8 +1,11 @@
 export type SideLink = { href: string; label: string; exact?: boolean; badge?: string };
 export type SideItem = SideLink & { children?: SideLink[] };
 
-/** Creator menu, same jobs as Selar’s Sell & earn sidebar. */
-export const sellNav: SideItem[] = [
+/** Creator menu, grouped the same way as Selar’s sidebar. */
+export const sideGroups: Array<{ label: string; items: SideItem[] }> = [
+  {
+    label: "SELL & EARN",
+    items: [
   { href: "/admin", label: "Home", exact: true },
   {
     href: "/admin/products",
@@ -29,6 +32,11 @@ export const sellNav: SideItem[] = [
     ],
   },
   { href: "/admin/customers", label: "Customers" },
+    ],
+  },
+  {
+    label: "GROW",
+    items: [
   {
     href: "/admin/marketing",
     label: "Marketing",
@@ -52,10 +60,17 @@ export const sellNav: SideItem[] = [
       { href: "/admin/analytics/reports", label: "Reports" },
     ],
   },
+    ],
+  },
+  {
+    label: "STORE SETUP",
+    items: [
   { href: "/admin/online-store/pages", label: "Pages" },
   { href: "/admin/settings/apps", label: "Integrations" },
   { href: "/admin/settings", label: "Settings", exact: true },
   { href: "/admin/settings/billing", label: "Plans & billing" },
+    ],
+  },
 ];
 
 export const bottomNav: SideLink[] = [
