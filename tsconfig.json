@@ -24,6 +24,7 @@
       "@/lib/shop/*": ["./backend/shop/*"],
       "@/lib/auth/*": ["./backend/auth/*"],
       "@/lib/supabase/*": ["./backend/supabase/*"],
+      "@/lib/platform/*": ["./backend/platform/*"],
       "@/*": ["./*"]
     }
   },

@@ -99,7 +99,20 @@ export async function proxy(request: NextRequest) {
   const hostname = hostnameOf(host);
   let hostSlug = shopSlugFromHost(host);
 
-  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+  if (
+    pathname === "/admin" ||
+    pathname === "/admin/stores" ||
+    pathname.startsWith("/admin/stores/") ||
+    pathname === "/admin/orders" ||
+    pathname === "/admin/merchants"
+  ) {
+    if (hostSlug || (hostname && !isPlatformApex(hostname))) {
+      return redirectToHost(request, platformHost(request), pathname);
+    }
+    return nextWithPreview(request);
+  }
+
+  if (pathname.startsWith("/admin/")) {
     const nextPath = `/dashboard${pathname.slice("/admin".length)}`;
     const destHost =
       hostSlug || (hostname && !isPlatformApex(hostname)) ? platformHost(request) : withPort(hostname || "localhost", hostPort(request));
@@ -134,7 +147,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (hostSlug) {
-    if (pathname.startsWith("/dashboard") || pathname.startsWith("/admin") || pathname.startsWith("/stores")) {
+    if (pathname.startsWith("/dashboard") || pathname.startsWith("/stores")) {
       return redirectToHost(request, platformHost(request));
     }
     if (pathname.startsWith("/api")) {
