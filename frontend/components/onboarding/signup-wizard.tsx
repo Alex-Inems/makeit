@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { GoogleSignInButton } from "@/components/admin/google-sign-in";
 import { saveShopLook, markLookSet } from "@/components/admin/save-look";
 import { DoneStep } from "@/components/onboarding/done-step";
 import { LookStep } from "@/components/onboarding/look-step";
@@ -52,8 +54,9 @@ function SuggestRow({
 }
 
 export function SignupWizard() {
+  const params = useSearchParams();
   const [step, setStep] = useState(1);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(params.get("error") || "");
   const [busy, setBusy] = useState(false);
   const [emailBusy, setEmailBusy] = useState(false);
   const [you, setYou] = useState({ first_name: "", email: "", password: "" });
@@ -339,7 +342,7 @@ export function SignupWizard() {
         step={1}
         total={TOTAL}
         title="Hi. Let’s make your shop."
-        hint="Just your name, email, and a password."
+        hint="Continue with Google, or use your name, email, and a password."
         error={error}
         onSubmit={() => void nextFromYou()}
         actions={
@@ -353,6 +356,8 @@ export function SignupWizard() {
         }
       >
         <div className="onboard-fields">
+          <GoogleSignInButton from="signup" />
+          <p className="onboard-login">or create with email</p>
           <label className="onboard-label">
             Your name
             <input

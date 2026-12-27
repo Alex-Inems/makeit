@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { GoogleSignInButton } from "@/components/admin/google-sign-in";
 import { MakeitMark } from "@/components/admin/icons";
 import { readJson } from "@/lib/http/json";
 
@@ -25,7 +26,7 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [token, setToken] = useState("");
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(params.get("error") || "");
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(event: React.FormEvent) {
@@ -73,9 +74,14 @@ function LoginForm() {
           <span className="text-[15px] font-semibold">Yangaa</span>
         </div>
         <h1 className="mt-4 text-center text-[20px] font-semibold">Log in to Yangaa</h1>
-        <p className="mt-1 text-center text-[13px] text-muted">Email, phone code, or password</p>
+        <p className="mt-1 text-center text-[13px] text-muted">Google, email, phone code, or password</p>
 
-        <div className="mt-5 grid grid-cols-3 gap-1 rounded-xl bg-[#f5f6f8] p-1 text-[12px] font-medium">
+        <div className="mt-5">
+          <GoogleSignInButton from="login" next={params.get("from") || undefined} />
+        </div>
+        <p className="mt-4 text-center text-[12px] text-muted">or continue with</p>
+
+        <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-[#f5f6f8] p-1 text-[12px] font-medium">
           {(
             [
               ["password", "Password"],

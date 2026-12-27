@@ -1,0 +1,32 @@
+import { NextResponse, type NextRequest } from "next/server";
+import {
+  GOOGLE_NEXT_COOKIE,
+  GOOGLE_STATE_COOKIE,
+  GOOGLE_VERIFIER_COOKIE,
+  createGooglePkce,
+  googleAuthConfigured,
+  googleAuthorizeUrl,
+  googleCookieOptions,
+  safeGoogleNext,
+} from "@/lib/auth/google";
+import { supabaseAuthConfigured } from "@/lib/env";
+
+export async function GET(request: NextRequest) {
+  const from = request.nextUrl.searchParams.get("from") === "signup" ? "/admin/signup" : "/admin/login";
+  if (!supabaseAuthConfigured() || !googleAuthConfigured()) {
+    const url = new URL(from, request.url);
+    url.searchParams.set("error", "Google sign-in is not configured.");
+    return NextResponse.redirect(url);
+  }
+
+  const pkce = createGooglePkce();
+  const next = safeGoogleNext(request.nextUrl.searchParams.get("next"));
+  const response = NextResponse.redirect(
+    googleAuthorizeUrl({ request, state: pkce.state, challenge: pkce.challenge }),
+  );
+  const cookie = googleCookieOptions(request);
+  response.cookies.set(GOOGLE_STATE_COOKIE, pkce.state, cookie);
+  response.cookies.set(GOOGLE_VERIFIER_COOKIE, pkce.verifier, cookie);
+  response.cookies.set(GOOGLE_NEXT_COOKIE, next || from, cookie);
+  return response;
+}
