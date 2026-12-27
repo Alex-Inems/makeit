@@ -48,6 +48,10 @@ function StoresList() {
         }),
       )
       .then((json) => {
+        if (json.error === "Unauthorized") {
+          window.location.replace("/admin/signup");
+          return;
+        }
         setShops(json.shops ?? []);
         setCurrentId(json.currentId ?? null);
         setSlots(json.slots ?? null);

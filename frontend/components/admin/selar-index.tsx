@@ -73,6 +73,10 @@ export function SelarIndex({
     void fetch(url)
       .then(async (res) => {
         const json = await res.json();
+        if (res.status === 401 || json.error === "Unauthorized") {
+          window.location.replace("/admin/signup");
+          return;
+        }
         if (!cancelled) {
           setRows(json.rows ?? []);
           setError(json.error || "");
@@ -157,7 +161,7 @@ export function SelarIndex({
         </div>
       )}
 
-      {error ? <p className="mb-3 text-[13px] text-danger">{error}</p> : null}
+      {error && error !== "Unauthorized" ? <p className="mb-3 text-[13px] text-danger">{error}</p> : null}
 
       <div className="overflow-hidden rounded-2xl border border-[#ece7f2] bg-white">
         {visible.length === 0 ? (

@@ -129,9 +129,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!hasSupabaseAuthRequest(request)) {
-    const login = new URL("/admin/login", request.url);
-    login.searchParams.set("from", pathname);
-    return NextResponse.redirect(login);
+    return NextResponse.redirect(new URL("/admin/signup", request.url));
   }
   return nextWithPreview(request);
 }

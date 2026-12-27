@@ -64,6 +64,10 @@ export function ResourceIndex({
     void fetch(url)
       .then(async (res) => {
         const json = await res.json();
+        if (res.status === 401 || json.error === "Unauthorized") {
+          window.location.replace("/admin/signup");
+          return;
+        }
         if (!cancelled) {
           setRows(json.rows ?? []);
           setError(json.error || "");
@@ -126,7 +130,7 @@ export function ResourceIndex({
         subtitle={subtitle}
         primary={createHref ? <Button href={createHref}>{createLabel}</Button> : null}
       />
-      {error ? <p className="mb-3 text-[13px] text-danger">{error}</p> : null}
+      {error && error !== "Unauthorized" ? <p className="mb-3 text-[13px] text-danger">{error}</p> : null}
       <Card>
         <div className="flex flex-col gap-2 border-b border-line px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center">
           {filters.length > 1 ? (

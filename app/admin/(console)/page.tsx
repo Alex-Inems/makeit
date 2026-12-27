@@ -46,8 +46,14 @@ export default function AdminHome() {
 
   useEffect(() => {
     void fetch("/api/shop/bootstrap")
-      .then((res) => res.json())
-      .then(setData);
+      .then(async (res) => {
+        const json = await res.json();
+        if (res.status === 401 || json.error === "Unauthorized") {
+          window.location.replace("/admin/signup");
+          return;
+        }
+        setData(json);
+      });
     void fetch("/api/shop/analytics")
       .then((res) => res.json())
       .then((json) => setVisits(json.stats || null))
@@ -91,7 +97,7 @@ export default function AdminHome() {
         <InstallDashboard />
       </div>
 
-      {data?.error ? <Card className="mb-4 p-4 text-[13px] text-danger">{data.error}</Card> : null}
+      {data?.error && data.error !== "Unauthorized" ? <Card className="mb-4 p-4 text-[13px] text-danger">{data.error}</Card> : null}
       {data?.emailVerification && !data.emailVerification.verified ? (
         <Card className="mb-4 p-4">
           <p className="text-[15px] font-semibold">Verify your email to start selling</p>

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import { AdminAuthGate } from "@/components/admin/auth-gate";
 import { AdminShell } from "@/components/admin/shell";
+import { requireMerchantPage } from "@/lib/auth/require-merchant-page";
 
 export const metadata: Metadata = {
   title: "Yangaa",
@@ -29,11 +31,14 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function ConsoleLayout({ children }: { children: React.ReactNode }) {
+export default async function ConsoleLayout({ children }: { children: React.ReactNode }) {
+  await requireMerchantPage();
   return (
     <div className="admin-app">
       <Suspense fallback={<div className="min-h-svh bg-background" />}>
-        <AdminShell>{children}</AdminShell>
+        <AdminAuthGate>
+          <AdminShell>{children}</AdminShell>
+        </AdminAuthGate>
       </Suspense>
     </div>
   );
