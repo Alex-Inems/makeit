@@ -854,22 +854,23 @@ function CreateProductForm() {
             ))}
           </select>
         </label>
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <label className="block text-[16px] font-medium">
+          New category
           <input
             value={newCategory}
             onChange={(event) => setNewCategory(event.target.value)}
-            placeholder="New category name"
-            className="h-12 min-w-0 flex-1 rounded-xl border border-[#ece7f2] px-3 text-[16px] text-[#1d2433]"
+            placeholder="Type a category name, for example Fashion or Courses"
+            className="mt-1.5 h-14 w-full rounded-xl border border-[#ece7f2] px-4 text-[18px] text-[#1d2433]"
           />
-          <button
-            type="button"
-            disabled={creatingCategory}
-            onClick={() => void createCategory()}
-            className="h-12 rounded-full border border-[#ece7f2] px-4 text-[16px] font-semibold text-[#1d2433] sm:text-[14px]"
-          >
-            {creatingCategory ? "Creating…" : "Create category"}
-          </button>
-        </div>
+        </label>
+        <button
+          type="button"
+          disabled={creatingCategory}
+          onClick={() => void createCategory()}
+          className="h-14 w-full rounded-full border border-[#ff751f] bg-[#fff1e8] text-[16px] font-semibold text-[#c4320a]"
+        >
+          {creatingCategory ? "Creating…" : "Create category"}
+        </button>
       </section>
 
       <section className="mb-4 space-y-3 rounded-2xl border border-[#ece7f2] bg-white p-5">

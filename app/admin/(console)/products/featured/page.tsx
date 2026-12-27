@@ -74,7 +74,10 @@ export default function FeaturedProductsPage() {
 
   return (
     <div>
-      <h1 className="text-[28px] font-semibold tracking-tight text-[#1d2433]">Featured Products</h1>
+      <h1 className="flex items-center gap-3 text-[28px] font-semibold tracking-tight text-[#1d2433]">
+        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#fff1e8] text-[22px] text-[#c4320a]">★</span>
+        Featured Products
+      </h1>
       <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-[#344054]">
         Featured products show before other products on your store home page. Search your catalog and tap Feature to add one.
       </p>
@@ -93,8 +96,8 @@ export default function FeaturedProductsPage() {
       {error ? <p className="mt-3 text-[14px] text-danger">{error}</p> : null}
 
       <section className="mt-5 overflow-hidden rounded-2xl border border-[#ece7f2] bg-white">
-        <div className="border-b border-[#ece7f2] px-4 py-3">
-          <h2 className="text-[16px] font-semibold text-[#1d2433]">Featured now</h2>
+        <div className="border-b border-[#ece7f2] bg-[#fff7ed] px-4 py-3">
+          <h2 className="text-[16px] font-semibold text-[#c4320a]">Featured now</h2>
         </div>
         {featured.length === 0 ? (
           <p className="px-4 py-8 text-center text-[15px] text-[#344054]">
@@ -125,8 +128,8 @@ export default function FeaturedProductsPage() {
       </section>
 
       <section className="mt-4 overflow-hidden rounded-2xl border border-[#ece7f2] bg-white">
-        <div className="border-b border-[#ece7f2] px-4 py-3">
-          <h2 className="text-[16px] font-semibold text-[#1d2433]">Available to feature</h2>
+        <div className="border-b border-[#ece7f2] bg-[#ecfdf3] px-4 py-3">
+          <h2 className="text-[16px] font-semibold text-[#027a48]">Available to feature</h2>
         </div>
         {available.length === 0 ? (
           <p className="px-4 py-8 text-center text-[15px] text-[#344054]">

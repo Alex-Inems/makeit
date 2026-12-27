@@ -6,47 +6,71 @@ const TYPES = [
   {
     href: "/admin/products/create?type=digital_product",
     title: "Digital Product",
+    color: "#6941c6",
+    wash: "#f4ebff",
+    mark: "⬇",
     description:
       "Sell your knowledge and creativity effortlessly with digital products from ebooks, templates, printables, and more that customers can access instantly.",
   },
   {
     href: "/admin/products/create?type=ticket_product",
     title: "Ticket & Masterclass",
+    color: "#c4320a",
+    wash: "#fff1e8",
+    mark: "🎟",
     description:
       "Sell tickets for events, webinars, masterclasses, workshops, and more while seamlessly managing access for online, hybrid, and in-person attendees.",
   },
   {
     href: "/admin/products/create?type=service_product",
     title: "Service",
+    color: "#0f766e",
+    wash: "#e6f7f4",
+    mark: "✦",
     description:
       "Sell your services as a product, including coaching, consulting, design, counseling, and more, and get paid for your expertise.",
   },
   {
     href: "/admin/products/create?type=subscription_product",
     title: "Subscription",
+    color: "#3538cd",
+    wash: "#eef4ff",
+    mark: "↻",
     description: "Sell recurring payment subscriptions for your product or service and easily manage customer access.",
   },
   {
     href: "/admin/products/create?type=physical_product",
     title: "Physical Product",
+    color: "#027a48",
+    wash: "#ecfdf3",
+    mark: "▣",
     description:
       "Sell physical products like fashion, beauty items, accessories, and more. Collect customer shipping details in one place and handle delivery your way.",
   },
   {
     href: "/admin/products/create?type=booking_product",
     title: "Bookings",
+    color: "#175cd3",
+    wash: "#eff8ff",
+    mark: "◷",
     description:
       "Sell services like consultations and coaching sessions with automated scheduling, calendar integration, and reminders to keep appointments on track.",
   },
   {
     href: "/admin/products/create?type=bundle_product",
     title: "Bundle",
+    color: "#c11574",
+    wash: "#fdf2fa",
+    mark: "▦",
     description:
       "Sell digital products in tiered bundles, each with its own price, description, and file access. Let customers choose the tier that suits them best and increase your product's value per sale.",
   },
   {
     href: "/admin/products/create?type=course_product",
     title: "Course (Hosted on Yangaa)",
+    color: "#b54708",
+    wash: "#fffaeb",
+    mark: "▶",
     badge: "PRO",
     description:
       "Sell course products and turn your knowledge into income by offering engaging video, audio, and interactive lessons that learners can watch or download after purchase.",
@@ -54,6 +78,9 @@ const TYPES = [
   {
     href: "/admin/products/create?type=stream_product",
     title: "Stream online only video/audio",
+    color: "#b42318",
+    wash: "#fef3f2",
+    mark: "◉",
     badge: "PRO",
     description:
       "Sell a single video or audio file viewers can watch online while keeping your content secure and non-downloadable. Great for replays, webinar recordings, movies, podcasts, and more.",
@@ -61,6 +88,9 @@ const TYPES = [
   {
     href: "/admin/products/create?type=flexible_subscription",
     title: "Flexible Subscription",
+    color: "#5925dc",
+    wash: "#f4f3ff",
+    mark: "¤",
     badge: "PRO",
     description:
       "Sell flexible payment plans for high-ticket products, allowing customers to choose their first payment amount while the remaining balance is split into installments.",
@@ -68,12 +98,18 @@ const TYPES = [
   {
     href: "/admin/products/create?type=community_product",
     title: "Community",
+    color: "#026aa2",
+    wash: "#f0f9ff",
+    mark: "☺",
     badge: "TURBO",
     description: "Sell access to your community with tiered membership plans. Members get ongoing access to exclusive content, spaces, and events.",
   },
   {
     href: "/admin/products/create?type=membership_course",
     title: "Membership Course (Hosted on Yangaa) [BETA]",
+    color: "#9e165f",
+    wash: "#fdf4ff",
+    mark: "★",
     badge: "TURBO",
     description:
       "Sell membership courses on Yangaa and give learners ongoing access to exclusive content. Access is lost when they cancel their subscription.",
@@ -92,10 +128,13 @@ export default function NewProductPage() {
       <div className="grid gap-4 md:grid-cols-2">
         {TYPES.map((item) => (
           <Link key={item.title} href={item.href} className="rounded-2xl border border-[#ece7f2] bg-white p-5 hover:border-[#ff751f]">
+            <span className="mb-3 grid h-12 w-12 place-items-center rounded-2xl text-[22px] font-bold" style={{ background: item.wash, color: item.color }}>
+              {item.mark}
+            </span>
             {item.badge ? (
-              <span className="mb-2 inline-flex rounded bg-[#1d2433] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white">{item.badge}</span>
+              <span className="mb-2 inline-flex rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white" style={{ background: item.color }}>{item.badge}</span>
             ) : null}
-            <h2 className="text-[18px] font-semibold text-[#1d2433]">{item.title}</h2>
+            <h2 className="text-[18px] font-semibold" style={{ color: item.color }}>{item.title}</h2>
             <p className="mt-2 text-[14px] leading-relaxed text-[#667085]">{item.description}</p>
           </Link>
         ))}
