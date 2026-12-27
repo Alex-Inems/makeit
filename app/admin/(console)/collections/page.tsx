@@ -1,23 +1,23 @@
 "use client";
 
-import { ResourceIndex } from "@/components/admin/resource-index";
+import { SelarIndex } from "@/components/admin/selar-index";
 
 export default function Page() {
   return (
-    <ResourceIndex
+    <SelarIndex
       title="Product Categories"
       resource="collections"
       createHref="/admin/collections/new"
       createLabel="Create Category"
-      searchPlaceholder="Search:"
-      rowHref={(row) => `/admin/collections/${row.id}`}
+      searchPlaceholder="Search..."
+      emptyText="No product categories yet."
+      match={(row) => row.collection_type !== "product_group"}
       columns={[
         { key: "title", label: "Category Name" },
+        { key: "body_html", label: "Description" },
         { key: "collection_products", label: "Products", type: "count" },
-        { key: "updated_at", label: "Updated", type: "date" },
       ]}
-      emptyTitle="No categories yet"
-      emptyDescription="Create a category to group products on your store."
+      rowHref={(row) => `/admin/collections/${row.id}`}
     />
   );
 }

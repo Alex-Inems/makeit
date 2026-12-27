@@ -1,21 +1,19 @@
 "use client";
 
-import { ResourceIndex } from "@/components/admin/resource-index";
+import { SelarIndex } from "@/components/admin/selar-index";
 
 export default function Page() {
   return (
-    <ResourceIndex
+    <SelarIndex
       title="Featured Products"
-      subtitle="Featured products will show before all other products on your store home page. Drag and drop products in the order you want them to appear."
-      resource="products"
-      createHref="/admin/products/new"
-      createLabel="Add Product"
-      searchPlaceholder="Search Product Name"
-      emptyTitle="No featured products yet"
-      emptyDescription="Enter the name of the product you want to add to your store's featured section."
+      description="Featured products will show before all other products on your store home page. Drag and Drop products in the desired position/order that you want them to appear on your store home page."
+      endpoint="/api/shop/products"
+      searchPlaceholder="Search products to add..."
+      emptyText="No featured products yet. Search above to add some."
+      toolbar={false}
       columns={[
-        { key: "title", label: "Product Name" },
-        { key: "status", label: "Status", type: "badge" },
+        { key: "title", label: "Product" },
+        { key: "status", label: "Status" },
       ]}
       rowHref={(row) => `/admin/products/${row.id}`}
       match={(row) => Array.isArray(row.tags) && row.tags.map(String).some((tag) => tag.toLowerCase() === "featured")}

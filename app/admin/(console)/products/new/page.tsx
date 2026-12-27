@@ -1,238 +1,105 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Button, Card, Field, MobileSave, PageHeader, areaClass, inputClass } from "@/components/admin/ui";
-import { compactImageFile } from "@/lib/media/compact-image";
-import type { SellMode } from "@/lib/shop/onboarding";
+import Link from "next/link";
 
-async function uploadMediaInBackground(productId: string, photos: File[], digitalFile: File | null, wantActive: boolean) {
-  for (const photo of photos) {
-    const body = new FormData();
-    body.set("file", photo);
-    const media = await fetch(`/api/shop/products/${productId}/media`, { method: "POST", body });
-    if (!media.ok) throw new Error("Could not upload the product photo");
-  }
-  if (digitalFile) {
-    const body = new FormData();
-    body.set("file", digitalFile);
-    const digital = await fetch(`/api/shop/products/${productId}/digital`, { method: "POST", body });
-    if (!digital.ok) throw new Error("Could not upload the download file");
-  }
-  if (wantActive) {
-    const published = await fetch(`/api/shop/products/${productId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "active" }),
-    });
-    if (!published.ok) throw new Error("Could not put this item in the shop");
-  }
-}
+const TYPES = [
+  {
+    href: "/admin/products/create?type=digital_product",
+    title: "Digital Product",
+    description:
+      "Sell your knowledge and creativity effortlessly with digital products from ebooks, templates, printables, and more that customers can access instantly.",
+  },
+  {
+    href: "/admin/products/create?type=ticket_product",
+    title: "Ticket & Masterclass",
+    description:
+      "Sell tickets for events, webinars, masterclasses, workshops, and more while seamlessly managing access for online, hybrid, and in-person attendees.",
+  },
+  {
+    href: "/admin/products/create?type=service_product",
+    title: "Service",
+    description:
+      "Sell your services as a product, including coaching, consulting, design, counseling, and more, and get paid for your expertise.",
+  },
+  {
+    href: "/admin/products/create?type=subscription_product",
+    title: "Subscription",
+    description: "Sell recurring payment subscriptions for your product or service and easily manage customer access.",
+  },
+  {
+    href: "/admin/products/create?type=physical_product",
+    title: "Physical Product",
+    description:
+      "Sell physical products like fashion, beauty items, accessories, and more. Collect customer shipping details in one place and handle delivery your way.",
+  },
+  {
+    href: "/admin/products/create?type=booking_product",
+    title: "Bookings",
+    description:
+      "Sell services like consultations and coaching sessions with automated scheduling, calendar integration, and reminders to keep appointments on track.",
+  },
+  {
+    href: "/admin/products/create?type=bundle_product",
+    title: "Bundle",
+    description:
+      "Sell digital products in tiered bundles, each with its own price, description, and file access. Let customers choose the tier that suits them best and increase your product's value per sale.",
+  },
+  {
+    href: "/admin/products/create?type=course_product",
+    title: "Course (Hosted on Yangaa)",
+    badge: "PRO",
+    description:
+      "Sell course products and turn your knowledge into income by offering engaging video, audio, and interactive lessons that learners can watch or download after purchase.",
+  },
+  {
+    href: "/admin/products/create?type=stream_product",
+    title: "Stream online only video/audio",
+    badge: "PRO",
+    description:
+      "Sell a single video or audio file viewers can watch online while keeping your content secure and non-downloadable. Great for replays, webinar recordings, movies, podcasts, and more.",
+  },
+  {
+    href: "/admin/products/create?type=flexible_subscription",
+    title: "Flexible Subscription",
+    badge: "PRO",
+    description:
+      "Sell flexible payment plans for high-ticket products, allowing customers to choose their first payment amount while the remaining balance is split into installments.",
+  },
+  {
+    href: "/admin/products/create?type=community_product",
+    title: "Community",
+    badge: "TURBO",
+    description: "Sell access to your community with tiered membership plans. Members get ongoing access to exclusive content, spaces, and events.",
+  },
+  {
+    href: "/admin/products/create?type=membership_course",
+    title: "Membership Course (Hosted on Yangaa) [BETA]",
+    badge: "TURBO",
+    description:
+      "Sell membership courses on Yangaa and give learners ongoing access to exclusive content. Access is lost when they cancel their subscription.",
+  },
+];
 
 export default function NewProductPage() {
-  const router = useRouter();
-  const photoInput = useRef<HTMLInputElement>(null);
-  const digitalInput = useRef<HTMLInputElement>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [kind, setKind] = useState<SellMode | null>(null);
-  const [ready, setReady] = useState(false);
-  const [photos, setPhotos] = useState<File[]>([]);
-  const [previews, setPreviews] = useState<string[]>([]);
-  const [digitalFile, setDigitalFile] = useState<File | null>(null);
-  const [, startTransition] = useTransition();
-
-  useEffect(() => {
-    void fetch("/api/shop/onboarding")
-      .then((res) => res.json())
-      .then(() => setReady(true))
-      .catch(() => setReady(true));
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      previews.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, [previews]);
-
-  async function pickPhotos(list: FileList | null) {
-    const raw = list ? [...list].filter((file) => file.type.startsWith("image/") && file.size > 0) : [];
-    const next = await Promise.all(raw.slice(0, kind === "digital" ? 1 : 8).map((file) => compactImageFile(file)));
-    previews.forEach((url) => URL.revokeObjectURL(url));
-    setPhotos(next);
-    setPreviews(next.map((file) => URL.createObjectURL(file)));
-  }
-
-  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!kind) return;
-    if (!photos.length) {
-      setError(kind === "digital" ? "Add a cover photo for the shop." : "Add at least one photo.");
-      return;
-    }
-    if (kind === "digital" && !digitalFile) {
-      setError("Upload the file buyers will download.");
-      return;
-    }
-
-    const form = event.currentTarget;
-    const title = String(new FormData(form).get("title") || "").trim();
-    const price = Number(new FormData(form).get("price") || 0);
-    const inventory = Number(new FormData(form).get("inventory") || 10);
-    const bodyHtml = String(new FormData(form).get("body_html") || "");
-
-    setSaving(true);
-    setError("");
-
-    try {
-      const res = await fetch("/api/shop/products", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title,
-          price,
-          inventory: kind === "digital" ? 0 : inventory,
-          body_html: bodyHtml || undefined,
-          status: "draft",
-          is_digital: kind === "digital" ? "1" : undefined,
-        }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.product?.id) {
-        if (json.email_verification_required) {
-          setError("Verify your email first — then your products will show in the shop.");
-          window.setTimeout(() => router.push("/admin/verify-email?from=/admin/products/new"), 1200);
-          return;
-        }
-        setError(json.error || "Could not save");
-        return;
-      }
-
-      await uploadMediaInBackground(String(json.product.id), photos, digitalFile, true);
-      startTransition(() => {
-        router.push("/admin/products");
-      });
-    } catch (error) {
-      setError(error instanceof Error ? error.message : "Could not save");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  if (!ready) {
-    return <div className="min-h-40" />;
-  }
-
-  if (!kind) {
-    return (
-      <div className="mx-auto max-w-xl">
-        <PageHeader title="Add Product" subtitle="Select a product type to proceed" />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <button type="button" className="rounded-xl border border-line bg-white p-4 text-left hover:border-[#ff751f]" onClick={() => setKind("store")}>
-            <p className="text-[15px] font-semibold">Physical Product</p>
-            <p className="mt-1 text-[13px] text-muted">Shippable goods with photos, price, and stock.</p>
-          </button>
-          <button type="button" className="rounded-xl border border-line bg-white p-4 text-left hover:border-[#ff751f]" onClick={() => setKind("digital")}>
-            <p className="text-[15px] font-semibold">Digital Product</p>
-            <p className="mt-1 text-[13px] text-muted">Add some information about the digital product and start selling immediately.</p>
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const digital = kind === "digital";
-
   return (
-    <form onSubmit={(event) => void onSubmit(event)} className="mx-auto max-w-xl product-form-mobile">
-      <PageHeader
-        title="Add Product"
-        subtitle={digital ? "Add a digital product" : "Add a physical product"}
-        hideActionsOnMobile
-        primary={
-          <Button type="submit" disabled={saving}>
-            {saving ? "Saving…" : "Save"}
-          </Button>
-        }
-      />
-      {error ? <p className="mb-3 text-sm text-danger">{error}</p> : null}
-      <Card className="space-y-3 p-3 md:space-y-4 md:p-4">
-        <p className="m-0 text-[13px] text-muted">{digital ? "Digital store — downloads only." : "Physical store — shippable products."}</p>
-
-        <div>
-          <p className="mb-1.5 text-[13px] font-medium">{digital ? "Cover photo" : "Photos"}</p>
-          <button type="button" className="onboard-photo onboard-photo-compact" onClick={() => photoInput.current?.click()}>
-            {previews.length ? (
-              <span className="onboard-photo-grid">
-                {previews.map((src) => (
-                  <img key={src} src={src} alt="" decoding="async" />
-                ))}
-              </span>
-            ) : (
-              <span>{digital ? "Tap for a cover photo" : "Tap to add one or more photos"}</span>
-            )}
-          </button>
-          <input
-            ref={photoInput}
-            type="file"
-            accept="image/*"
-            multiple={!digital}
-            className="onboard-sr-file"
-            onChange={(event) => void pickPhotos(event.target.files)}
-          />
-          {photos.length > 1 ? <p className="mt-1 text-[12px] text-muted">{photos.length} photos selected</p> : null}
-        </div>
-
-        <Field label="Name">
-          <input
-            name="title"
-            required
-            className={inputClass}
-            placeholder={digital ? "Ebook: Start a side hustle" : "Red sneakers"}
-            enterKeyHint="next"
-            autoComplete="off"
-          />
-        </Field>
-        <div className="grid grid-cols-2 gap-2 md:gap-3">
-          <Field label="Price (₦)">
-            <input name="price" type="number" step="0.01" inputMode="decimal" required className={inputClass} placeholder="5000" enterKeyHint="next" />
-          </Field>
-          {!digital ? (
-            <Field label="In stock">
-              <input name="inventory" type="number" inputMode="numeric" defaultValue="10" className={inputClass} enterKeyHint="done" />
-            </Field>
-          ) : (
-            <Field label="Type">
-              <input className={inputClass} value="Instant download" readOnly tabIndex={-1} />
-            </Field>
-          )}
-        </div>
-
-        {digital ? (
-          <div>
-            <p className="mb-1.5 text-[13px] font-medium">Downloadable file</p>
-            <button type="button" className="onboard-photo onboard-photo-compact" onClick={() => digitalInput.current?.click()}>
-              <span>{digitalFile ? digitalFile.name : "Upload PDF, ZIP, or similar"}</span>
-            </button>
-            <input
-              ref={digitalInput}
-              type="file"
-              accept=".pdf,.zip,.doc,.docx,.xls,.xlsx,.txt,.mp3,.mp4,application/pdf,application/zip"
-              className="onboard-sr-file"
-              onChange={(event) => setDigitalFile(event.target.files?.[0] || null)}
-            />
-          </div>
-        ) : null}
-
-        <Field label="Description (optional)">
-          <textarea name="body_html" className={`${areaClass} min-h-[4.5rem] md:min-h-28`} placeholder="What is it?" rows={2} />
-        </Field>
-      </Card>
-      <MobileSave>
-        <Button type="submit" disabled={saving}>
-          {saving ? "Saving…" : "Save product"}
-        </Button>
-      </MobileSave>
-    </form>
+    <div>
+      <h1 className="mb-5 flex items-center gap-2 text-[28px] font-semibold tracking-tight text-[#1d2433]">
+        Select a Product Type
+        <svg viewBox="0 0 256 256" className="h-5 w-5 fill-[#98a2b3]" aria-hidden>
+          <path d="M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z" />
+        </svg>
+      </h1>
+      <div className="grid gap-4 md:grid-cols-2">
+        {TYPES.map((item) => (
+          <Link key={item.title} href={item.href} className="rounded-2xl border border-[#ece7f2] bg-white p-5 hover:border-[#ff751f]">
+            {item.badge ? (
+              <span className="mb-2 inline-flex rounded bg-[#1d2433] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white">{item.badge}</span>
+            ) : null}
+            <h2 className="text-[18px] font-semibold text-[#1d2433]">{item.title}</h2>
+            <p className="mt-2 text-[14px] leading-relaxed text-[#667085]">{item.description}</p>
+          </Link>
+        ))}
+      </div>
+    </div>
   );
 }

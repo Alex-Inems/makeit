@@ -9,7 +9,7 @@ import { formatMoney } from "@/lib/shop/money";
 import { storefrontHost, storefrontPath } from "@/lib/shop/url";
 import { useAdminPwa } from "./pwa";
 import { MakeitMark, SearchIcon, icons } from "./icons";
-import { SideGlyph } from "./side-icons";
+import { SideGlyph, gearPath } from "./side-icons";
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
@@ -310,7 +310,7 @@ function WalletFoot({ amount, hidden, onToggle }: { amount: string; hidden: bool
           </button>
           <Link href="/admin/settings/payments" className="grid size-8 place-items-center rounded-lg text-[#667085] hover:bg-[#fff6f0]" aria-label="Payout settings">
             <svg viewBox="0 0 256 256" className="h-4 w-4 fill-current" aria-hidden>
-              <path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Z" />
+              <path d={gearPath} />
             </svg>
           </Link>
         </div>

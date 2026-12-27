@@ -5,7 +5,7 @@ export const resourceMap = {
   },
   collections: {
     table: "collections",
-    select: "id, title, handle, collection_type, published_at, updated_at, collection_products(id)",
+    select: "id, title, handle, body_html, collection_type, published_at, updated_at, collection_products(id)",
   },
   customers: {
     table: "customers",

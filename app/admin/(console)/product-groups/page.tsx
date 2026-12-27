@@ -1,23 +1,24 @@
 "use client";
 
-import { ResourceIndex } from "@/components/admin/resource-index";
+import { SelarIndex } from "@/components/admin/selar-index";
 
 export default function Page() {
   return (
-    <ResourceIndex
+    <SelarIndex
       title="Product Groups"
-      subtitle="Create product groups and apply discounts or settings across multiple products at once."
+      description="Create product groups and apply discounts or settings across multiple products at once."
       resource="collections"
-      createHref="/admin/collections/new"
+      createHref="/admin/product-groups/new"
       createLabel="Create Product Group"
-      searchPlaceholder="Search:"
+      searchPlaceholder="Search..."
+      emptyText="No product groups yet."
+      match={(row) => row.collection_type === "product_group"}
       columns={[
         { key: "title", label: "Product Group Name" },
+        { key: "body_html", label: "Description" },
         { key: "collection_products", label: "Products", type: "count" },
       ]}
       rowHref={(row) => `/admin/collections/${row.id}`}
-      emptyTitle="No product groups yet"
-      emptyDescription="Create product groups and apply discounts or settings across multiple products at once."
     />
   );
 }

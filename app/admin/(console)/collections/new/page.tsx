@@ -1,27 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button, Card, Field, MobileSave, PageHeader, areaClass, inputClass } from "@/components/admin/ui";
-
-type ProductOption = { id: string; title: string };
 
 export default function Page() {
   const router = useRouter();
-  const [products, setProducts] = useState<ProductOption[]>([]);
-  const [selected, setSelected] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    void fetch("/api/shop/resources?type=products")
-      .then((res) => res.json())
-      .then((json) => {
-        const rows = Array.isArray(json.rows) ? json.rows : [];
-        setProducts(rows.map((row: { id: string; title: string }) => ({ id: row.id, title: row.title })));
-      })
-      .catch(() => undefined);
-  }, []);
+  const [storefront, setStorefront] = useState(true);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -31,7 +18,7 @@ export default function Page() {
     const title = String(form.get("title") || "").trim();
     if (!title) {
       setSaving(false);
-      setError("Add a category name");
+      setError("Product Category Name");
       return;
     }
     const res = await fetch("/api/shop/collections", {
@@ -41,7 +28,6 @@ export default function Page() {
         title,
         body_html: String(form.get("body_html") || ""),
         collection_type: "custom",
-        product_ids: selected,
       }),
     });
     const json = await res.json();
@@ -50,59 +36,49 @@ export default function Page() {
       setError(json.error || "Could not save category");
       return;
     }
-    router.push("/admin");
+    router.push("/admin/collections");
     router.refresh();
   }
 
-  function toggle(id: string) {
-    setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
-  }
-
   return (
-    <form onSubmit={onSubmit} className="mx-auto max-w-xl">
-      <PageHeader
-        title="Create Category"
-        hideActionsOnMobile
-        primary={
-          <Button type="submit" disabled={saving}>
-            {saving ? "Saving…" : "Save"}
-          </Button>
-        }
-        secondary={
-          <Button href="/admin/collections" variant="secondary">
-            Back
-          </Button>
-        }
-      />
+    <form onSubmit={onSubmit}>
+      <p className="mb-2 text-[13px] text-[#667085]">
+        <Link href="/admin/products">Products</Link>
+        {" > "}
+        <Link href="/admin/collections">Product Categories</Link>
+        {" > "}
+        Add Product Category
+      </p>
+      <h1 className="mb-5 text-[28px] font-semibold tracking-tight text-[#1d2433]">Add Product Category</h1>
       {error ? <p className="mb-3 text-sm text-danger">{error}</p> : null}
-      <Card className="space-y-3 p-4">
-        <Field label="Category Name">
-          <input name="title" className={inputClass} placeholder="Hoodies, Outdoor, New…" required />
-        </Field>
-        <Field label="Description">
-          <textarea name="body_html" className={areaClass} placeholder="Optional" />
-        </Field>
-        <fieldset className="space-y-2">
-          <legend className="mb-1 block text-[15px] font-medium md:text-[13px]">Products in this category</legend>
-          {products.length === 0 ? (
-            <p className="text-[13px] text-muted">No products yet. Add products first, then assign them here.</p>
-          ) : (
-            <div className="max-h-72 space-y-1 overflow-y-auto rounded-xl border border-line p-2">
-              {products.map((product) => (
-                <label key={product.id} className="flex min-h-11 items-center gap-3 rounded-lg px-2 text-[15px] hover:bg-sidebar">
-                  <input type="checkbox" checked={selected.includes(product.id)} onChange={() => toggle(product.id)} />
-                  <span className="truncate">{product.title}</span>
-                </label>
-              ))}
-            </div>
-          )}
-        </fieldset>
-      </Card>
-      <MobileSave>
-        <Button type="submit" disabled={saving}>
-          {saving ? "Saving…" : "Save"}
-        </Button>
-      </MobileSave>
+      <section className="mb-4 space-y-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
+        <h2 className="text-[18px] font-semibold">Create Category</h2>
+        <label className="block text-[14px] font-medium">
+          Product Category Name*
+          <input name="title" required placeholder="Ebooks, Courses, Tutorials, Cosmetics" className="mt-1.5 h-11 w-full rounded-xl border border-[#ece7f2] px-3" />
+        </label>
+        <label className="block text-[14px] font-medium">
+          Description
+          <textarea name="body_html" placeholder="Description text goes here" className="mt-1.5 min-h-32 w-full rounded-xl border border-[#ece7f2] px-3 py-2" />
+        </label>
+      </section>
+      <section className="mb-4 space-y-3 rounded-2xl border border-[#ece7f2] bg-white p-5">
+        <h2 className="text-[18px] font-semibold">Visibility</h2>
+        <label className="flex items-start justify-between gap-3 text-[14px]">
+          <span>
+            Show on storefront
+            <span className="block text-[13px] text-[#667085]">Off hides it and its products. Nothing is deleted.</span>
+          </span>
+          <input type="checkbox" checked={storefront} onChange={(event) => setStorefront(event.target.checked)} />
+        </label>
+        <label className="flex items-center gap-2 text-[14px]">
+          <input type="checkbox" />
+          Only show between dates
+        </label>
+      </section>
+      <button type="submit" disabled={saving} className="h-11 rounded-full bg-[#ff751f] px-5 text-[14px] font-semibold text-white">
+        {saving ? "Saving…" : "Create Category"}
+      </button>
     </form>
   );
 }

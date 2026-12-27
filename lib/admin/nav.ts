@@ -17,7 +17,7 @@ export const sideGroups: Array<{ label: string; items: SideItem[] }> = [
       { href: "/admin/products/featured", label: "Featured Products", exact: true },
       { href: "/admin/subscribers", label: "Subscribers" },
       { href: "/admin/collections", label: "Product Categories" },
-      { href: "/admin/products/variations", label: "Variation Assets", exact: true },
+      { href: "/admin/products/variations", label: "Variation Assets" },
       { href: "/admin/product-groups", label: "Product Groups" },
     ],
   },
