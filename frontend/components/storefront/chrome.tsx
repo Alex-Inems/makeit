@@ -10,8 +10,8 @@ import { brandCopy, DEFAULT_DELIVERY, emptyStoreBrand } from "@/lib/storefront/d
 import { storeFetch, storeHref, currentStoreSlug } from "@/lib/storefront/client";
 import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
 import { isStoreTabActive, storeLook } from "@/lib/storefront/nav";
-import { useStoreTemplate } from "@/lib/storefront/use-store-template";
-import type { StoreTemplateId } from "@/lib/storefront/template";
+import { parseStoreTemplate, type StoreTemplateId } from "@/lib/storefront/template";
+import { StoreGlyph } from "./icons";
 import { storeInitial, themeVars } from "@/lib/storefront/theme";
 import { AnnouncementBar } from "./announcement-bar";
 import { ProductCard } from "./product-card";
@@ -47,9 +47,7 @@ function StoreChromeInner({
   template?: StoreTemplateId;
 }) {
   const pathname = usePathname();
-  const template = useStoreTemplate(initialTemplate) || initialTemplate;
   const look = storeLook(pathname || "/");
-  const template2 = template === "2";
   const [live, setLive] = useState<StoreBrand | null>(brand ?? null);
   const [count, setCount] = useState(0);
   const [error, setError] = useState("");
@@ -59,6 +57,8 @@ function StoreChromeInner({
 
   const href = (path: string) => storeHref(path, pathname);
   const shop = live ?? brand ?? emptyStoreBrand;
+  const template = parseStoreTemplate(shop.store_template || initialTemplate);
+  const template2 = template === "2";
 
   const storeHandle = shop.handle || null;
 
@@ -84,6 +84,7 @@ function StoreChromeInner({
           cta_label: cached.shop?.cta_label || base.cta_label,
           cta_url: cached.shop?.cta_url || base.cta_url,
           hero_style: cached.shop?.hero_style === "promo" ? "promo" : base.hero_style,
+          store_template: cached.shop?.store_template === "2" ? "2" : base.store_template,
           city: cached.shop?.city ?? base.city,
           email: cached.shop?.email ?? base.email,
           payments: cached.shop?.payments || base.payments,
@@ -127,6 +128,7 @@ function StoreChromeInner({
               cta_label: json.shop.cta_label || "Shop products",
               cta_url: json.shop.cta_url || "#products",
               hero_style: json.shop.hero_style === "promo" ? "promo" : "classic",
+              store_template: json.shop.store_template === "2" ? "2" : "1",
               city: json.shop.city || null,
               email: json.shop.email || null,
               payments: json.shop.payments || base.payments,
@@ -217,13 +219,13 @@ function StoreChromeInner({
               </a>
             ) : null}
             <Link href={href("/account/login?next=/account")} className="sf-icon-btn" aria-label="Account">
-              <AccountIcon />
+              <StoreGlyph name="user" />
             </Link>
             <Link href={href("/saved")} className="sf-icon-btn" aria-label="Saved">
-              <SaveIcon />
+              <StoreGlyph name="heart" />
             </Link>
             <Link href={href("/cart")} className="sf-icon-btn sf-cart-btn" aria-label="Cart">
-              <CartIcon />
+              <StoreGlyph name="bag" />
               {count > 0 ? <span className="sf-cart-badge">{count > 99 ? "99+" : count}</span> : null}
             </Link>
           </div>
@@ -288,116 +290,43 @@ function StoreChromeInner({
       {template2 && look === "home" ? (
       <nav className="sf-float-nav" aria-label="Store">
         <Link href={href("/")} className={`sf-float-home${isStoreTabActive("/", pathname) ? " is-on" : ""}`}>
-          <TabHome />
+          <StoreGlyph name="home" />
           Home
         </Link>
         <Link href={href("/cart")} className={`sf-float-icon sf-cart-btn${isStoreTabActive("/cart", pathname) ? " is-on" : ""}`} aria-label="Cart">
-          <TabCart />
+          <StoreGlyph name="bag" />
           {count > 0 ? <span className="sf-cart-badge">{count > 99 ? "99+" : count}</span> : null}
         </Link>
         <Link href={href("/saved")} className={`sf-float-icon${isStoreTabActive("/saved", pathname) ? " is-on" : ""}`} aria-label="Saved">
-          <TabSaved />
+          <StoreGlyph name="heart" />
         </Link>
         <Link href={href("/account/login?next=/account")} className={`sf-float-icon${isStoreTabActive("/account", pathname) ? " is-on" : ""}`} aria-label="Account">
-          <TabAccount />
+          <StoreGlyph name="user" />
         </Link>
       </nav>
       ) : (
       <nav className="sf-tabbar" aria-label="Store">
         <Link href={href("/")} className={isStoreTabActive("/", pathname) ? "is-on" : ""}>
-          <TabHome />
+          <StoreGlyph name="home" />
           Home
         </Link>
         <Link href={href("/saved")} className={isStoreTabActive("/saved", pathname) ? "is-on" : ""}>
-          <TabSaved />
+          <StoreGlyph name="heart" />
           Saved
         </Link>
         <Link href={href("/cart")} className={`sf-cart-btn${isStoreTabActive("/cart", pathname) ? " is-on" : ""}`}>
-          <TabCart />
+          <StoreGlyph name="bag" />
           {count > 0 ? <span className="sf-cart-badge">{count > 99 ? "99+" : count}</span> : null}
           Cart
         </Link>
         <Link href={href("/account/login?next=/account")} className={isStoreTabActive("/account", pathname) ? "is-on" : ""}>
-          <TabAccount />
+          <StoreGlyph name="user" />
           Account
         </Link>
       </nav>
       )}
       <WhatsAppWidget phone={shop.phone} storeName={shop.name} />
     </div>
-  );
-}
-
-function TabHome() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path className="sf-tab-line" d="M4.2 10.6 12 4l7.8 6.6V20a1 1 0 0 1-1 1h-4.6v-6.2H9.8V21H5.2a1 1 0 0 1-1-1v-9.4Z" />
-      <path className="sf-tab-solid" fillRule="evenodd" d="M12 2.6 2.8 10.2a1 1 0 0 0-.3.74V20a2 2 0 0 0 2 2h5.1v-6.6h4.8V22H19.5a2 2 0 0 0 2-2v-9.06a1 1 0 0 0-.36-.76L12 2.6Zm2.2 12.8h-4.4V22h4.4v-6.6Z" />
-    </svg>
-  );
-}
-
-function TabSaved() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path className="sf-tab-line" d="M6.2 3.4h11.6a1 1 0 0 1 1 1V21l-6.8-4L5.2 21V4.4a1 1 0 0 1 1-1Z" />
-      <path className="sf-tab-solid" d="M6 2.6h12a1.4 1.4 0 0 1 1.4 1.4V22l-7.4-4.4L4.6 22V4A1.4 1.4 0 0 1 6 2.6Z" />
-    </svg>
-  );
-}
-
-function TabCart() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path className="sf-tab-line" d="M6.2 7.6h11.6l-1 12.2H7.2L6.2 7.6Z" />
-      <path className="sf-tab-line" d="M9 7.6V6.6a3 3 0 0 1 6 0v1" />
-      <path className="sf-tab-solid" fillRule="evenodd" d="M9 6.4a3 3 0 0 1 6 0v1.2h3.2a1 1 0 0 1 1 .9l-1.1 12.2a1 1 0 0 1-1 .9H6.9a1 1 0 0 1-1-.9L4.8 8.5a1 1 0 0 1 1-.9H9V6.4Zm1.6 1.2h2.8V6.4a1.4 1.4 0 0 0-2.8 0v1.2Z" />
-    </svg>
-  );
-}
-
-function TabAccount() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle className="sf-tab-line" cx="12" cy="8" r="3.1" />
-      <path className="sf-tab-line" d="M5.2 19.2c1.6-3.3 3.8-4.8 6.8-4.8s5.2 1.5 6.8 4.8" />
-      <path className="sf-tab-solid" d="M12 3.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4ZM4.6 19.6c1.7-3.8 4.2-5.6 7.4-5.6s5.7 1.8 7.4 5.6A1.2 1.2 0 0 1 18.3 21H5.7a1.2 1.2 0 0 1-1.1-1.4Z" />
-    </svg>
-  );
-}
-
-function HomeIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M4 11.2 12 4l8 7.2" />
-      <path d="M7 10.2V20h10v-9.8" />
-    </svg>
-  );
-}
-
-function CartIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M6 8h12l-1 12H7L6 8Z" />
-      <path d="M9 8V7a3 3 0 0 1 6 0v1" />
-    </svg>
-  );
-}
-
-function SaveIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M7 4h10v16l-5-3.2L7 20V4Z" />
-    </svg>
-  );
-}
-
-function AccountIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <circle cx="12" cy="8" r="3.2" />
-      <path d="M5.5 19c1.8-3.2 4-4.8 6.5-4.8S16.7 15.8 18.5 19" />
-    </svg>
   );
 }
 

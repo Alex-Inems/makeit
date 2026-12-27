@@ -15,6 +15,7 @@ export const emptyStoreBrand: StoreBrand = {
   cta_label: "Shop products",
   cta_url: "#products",
   hero_style: "classic",
+  store_template: "1",
   city: null,
   email: null,
   payments: ["transfer", "cash"],

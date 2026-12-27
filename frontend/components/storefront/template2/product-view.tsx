@@ -21,6 +21,7 @@ import { ProductCard } from "./product-card";
 import { ProductGallery } from "../product-gallery";
 import { ProductReviews } from "../reviews";
 import { QuantityStepper } from "../quantity-stepper";
+import { StoreGlyph } from "../icons";
 
 const COLOR_HEX: Record<string, string> = {
   black: "#111827",
@@ -323,15 +324,5 @@ function BackIcon() {
 }
 
 function HeartIcon({ filled }: { filled: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path
-        d="M12 20.4 4.8 13.6A4.6 4.6 0 0 1 12 7.2a4.6 4.6 0 0 1 7.2 6.4Z"
-        fill={filled ? "currentColor" : "none"}
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  return <StoreGlyph name={filled ? "heartFill" : "heart"} size={18} />;
 }

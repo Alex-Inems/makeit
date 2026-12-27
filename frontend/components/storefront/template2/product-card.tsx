@@ -8,6 +8,7 @@ import { primaryVariant, productPurchasable, sortedMedia, type StoreProduct } fr
 import { storeFetch, storeHref } from "@/lib/storefront/client";
 import { gridImageSrc } from "@/lib/storefront/images";
 import { ProductImage } from "../placeholder";
+import { StoreGlyph } from "../icons";
 
 function cartCount(lines: Array<{ quantity?: number }>) {
   return lines.reduce((sum, line) => sum + Number(line.quantity || 0), 0);
@@ -150,17 +151,7 @@ export function ProductCardSkeleton() {
 }
 
 function HeartIcon({ filled }: { filled: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-      <path
-        d="M12 20.4 4.8 13.6A4.6 4.6 0 0 1 12 7.2a4.6 4.6 0 0 1 7.2 6.4Z"
-        fill={filled ? "currentColor" : "none"}
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  return <StoreGlyph name={filled ? "heartFill" : "heart"} size={16} />;
 }
 
 function ArrowIcon() {

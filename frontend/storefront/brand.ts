@@ -17,6 +17,7 @@ type BrandJson = {
   cta_label?: string;
   cta_url?: string;
   hero_style?: string;
+  store_template?: string;
 };
 
 function heroStyle(value?: string): "classic" | "promo" {
@@ -42,6 +43,7 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     cta_label: String(brand.cta_label || "Shop products").trim() || "Shop products",
     cta_url: String(brand.cta_url || "#products").trim() || "#products",
     hero_style: heroStyle(brand.hero_style),
+    store_template: brand.store_template === "2" ? "2" : "1",
     city: shop.city,
     email: shop.customer_email || shop.email,
     payments: pay.supported,

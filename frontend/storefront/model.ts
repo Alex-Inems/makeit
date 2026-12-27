@@ -64,6 +64,7 @@ export function collectionHandles(collection: StoreCollection) {
 }
 
 export type HeroStyle = "classic" | "promo";
+export type StoreTemplateId = "1" | "2";
 
 export type StoreBrand = {
   name: string;
@@ -81,6 +82,7 @@ export type StoreBrand = {
   cta_label: string;
   cta_url: string;
   hero_style: HeroStyle;
+  store_template: StoreTemplateId;
   city: string | null;
   email: string | null;
   payments: string[];

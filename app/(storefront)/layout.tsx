@@ -4,8 +4,7 @@ import { Suspense } from "react";
 import { StoreChrome } from "@/components/storefront/chrome";
 import { getStorefrontBrand } from "@/lib/storefront/brand";
 import { storefrontReady } from "@/lib/shop/storefront";
-import { cookies } from "next/headers";
-import { parseStoreTemplate, STORE_TEMPLATE_COOKIE } from "@/lib/storefront/template";
+import { parseStoreTemplate } from "@/lib/storefront/template";
 import { StoreTemplateProvider } from "@/lib/storefront/template-context";
 
 export const viewport: Viewport = {
@@ -43,7 +42,7 @@ export default function StorefrontLayout({ children }: { children: React.ReactNo
 async function Chrome({ children }: { children: React.ReactNode }) {
   const shop = await storefrontReady();
   const brand = shop ? await getStorefrontBrand(shop) : null;
-  const template = parseStoreTemplate((await cookies()).get(STORE_TEMPLATE_COOKIE)?.value);
+  const template = parseStoreTemplate(brand?.store_template);
   return (
     <StoreTemplateProvider initial={template}>
       <StoreChrome brand={brand} template={template}>

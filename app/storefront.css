@@ -2853,31 +2853,19 @@ body:has(.store-app) {
   color: var(--primary);
 }
 
-.sf-tabbar svg {
-  width: 24px;
-  height: 24px;
-  overflow: visible;
-}
-
-.sf-tabbar .sf-tab-line {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.sf-tabbar .sf-tab-solid {
-  display: none;
+.sf-tabbar svg,
+.sf-icon-btn svg,
+.sf-home-icon svg,
+.sf-look-heart svg,
+.sf-float-nav svg {
+  width: 22px;
+  height: 22px;
   fill: currentColor;
 }
 
-.sf-tabbar a.is-on .sf-tab-line {
-  display: none;
-}
-
-.sf-tabbar a.is-on .sf-tab-solid {
-  display: block;
+.sf-tabbar svg {
+  width: 24px;
+  height: 24px;
 }
 
 .sf-tabbar .sf-cart-badge {
@@ -3899,29 +3887,6 @@ body:has(.store-app) {
 .sf-float-nav svg {
   width: 22px;
   height: 22px;
-}
-
-.sf-float-nav .sf-tab-line {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.sf-float-nav .sf-tab-solid {
-  display: none;
-  fill: currentColor;
-}
-
-.sf-float-home.is-on .sf-tab-line,
-.sf-float-icon.is-on .sf-tab-line {
-  display: none;
-}
-
-.sf-float-home.is-on .sf-tab-solid,
-.sf-float-icon.is-on .sf-tab-solid {
-  display: block;
 }
 
 .sf-float-nav .sf-cart-badge {

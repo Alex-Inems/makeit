@@ -54,19 +54,11 @@ function nextWithPreview(request: NextRequest) {
   return NextResponse.next({ request: { headers } });
 }
 
-function withTemplateCookie(request: NextRequest, response: NextResponse) {
-  const template = request.nextUrl.searchParams.get("template");
-  if (template === "1" || template === "2") {
-    response.cookies.set("yangaa_store_template", template, { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 90 });
-  }
-  return response;
-}
-
 function rewriteToStore(request: NextRequest, slug: string, pathname: string) {
   const url = request.nextUrl.clone();
   url.pathname = pathname;
   url.searchParams.set("store", slug);
-  return withTemplateCookie(request, NextResponse.rewrite(url, { request: { headers: withStoreHeaders(request, slug) } }));
+  return NextResponse.rewrite(url, { request: { headers: withStoreHeaders(request, slug) } });
 }
 
 function isPlatformApex(hostname: string) {
@@ -123,7 +115,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const gated = pathname.startsWith("/admin") || pathname.startsWith("/stores");
-  if (!gated) return withTemplateCookie(request, nextWithPreview(request));
+  if (!gated) return nextWithPreview(request);
   if (
     pathname.startsWith("/admin/login") ||
     pathname.startsWith("/admin/signup") ||

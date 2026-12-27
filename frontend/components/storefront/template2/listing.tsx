@@ -9,6 +9,7 @@ import { discountPercent } from "@/lib/shop/money";
 import { primaryVariant, sortedMedia, type StoreBrand, type StoreCollection, type StoreProduct } from "@/lib/storefront/model";
 import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
 import { storeInitial } from "@/lib/storefront/theme";
+import { StoreGlyph } from "../icons";
 import { StoreAdBanner } from "../ad-banner";
 import { NewsletterBanner } from "../newsletter-banner";
 import { HomeVideo } from "../home-video";
@@ -392,19 +393,9 @@ export function Template2Listing({
 }
 
 function SearchIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <circle cx="11" cy="11" r="7" />
-      <path d="M20 20l-3.5-3.5" />
-    </svg>
-  );
+  return <StoreGlyph name="search" size={20} />;
 }
 
 function BellIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M6.2 16.8h11.6l-1.2-2.1V10a4.6 4.6 0 0 0-9.2 0v4.7Z" />
-      <path d="M10 16.8a2 2 0 0 0 4 0" />
-    </svg>
-  );
+  return <StoreGlyph name="bell" size={20} />;
 }
