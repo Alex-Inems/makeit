@@ -12,6 +12,8 @@ import { TrustRow } from "./trust-row";
 import { HomeVideo } from "./home-video";
 import { ProductCard, ProductCardSkeleton } from "./product-card";
 import { ShopReviews } from "./reviews";
+import { Template2Listing } from "./template2/listing";
+import { useStoreTemplate } from "@/lib/storefront/use-store-template";
 
 const SORTS = [
   { id: "newest", label: "Newest" },
@@ -22,7 +24,13 @@ const SORTS = [
 
 type SortId = (typeof SORTS)[number]["id"];
 
-export function ProductListing({
+export function ProductListing(props: Parameters<typeof ClassicProductListing>[0]) {
+  const template = useStoreTemplate();
+  if (template === "2") return <Template2Listing {...props} />;
+  return <ClassicProductListing {...props} />;
+}
+
+function ClassicProductListing({
   heading,
   products,
   collections,

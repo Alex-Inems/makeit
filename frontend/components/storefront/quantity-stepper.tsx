@@ -4,19 +4,21 @@ export function QuantityStepper({
   max,
   onChange,
   disabled,
+  tone = "default",
 }: {
   value: number;
   min?: number;
   max?: number | null;
   onChange: (next: number) => void;
   disabled?: boolean;
+  tone?: "default" | "shop";
 }) {
   const ceiling = max == null ? Number.POSITIVE_INFINITY : max;
   const nextDown = Math.max(min, value - 1);
   const nextUp = Math.min(ceiling, value + 1);
 
   return (
-    <div className="sf-qty">
+    <div className={`sf-qty${tone === "shop" ? " is-shop" : ""}`}>
       <button type="button" aria-label="Decrease quantity" disabled={disabled || value <= min} onClick={() => onChange(nextDown)}>
         −
       </button>

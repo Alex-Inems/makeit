@@ -9,6 +9,8 @@ import { storeFetch, storeHref } from "@/lib/storefront/client";
 import { emptyCart } from "@/lib/storefront/empty";
 import { ProductImage } from "@/components/storefront/placeholder";
 import { QuantityStepper } from "@/components/storefront/quantity-stepper";
+import Template2CartPage from "@/components/storefront/template2/cart-page";
+import { useStoreTemplate } from "@/lib/storefront/use-store-template";
 
 type Cart = {
   lines: CartLine[];
@@ -17,6 +19,8 @@ type Cart = {
 };
 
 export default function CartPage() {
+  const template = useStoreTemplate();
+  if (template === "2") return <Template2CartPage />;
   return (
     <Suspense fallback={<CartFallback />}>
       <CartBody />

@@ -9,7 +9,9 @@ import { MakeitMark } from "@/components/admin/icons";
 import { brandCopy, DEFAULT_DELIVERY, emptyStoreBrand } from "@/lib/storefront/defaults";
 import { storeFetch, storeHref, currentStoreSlug } from "@/lib/storefront/client";
 import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
-import { isStoreTabActive } from "@/lib/storefront/nav";
+import { isStoreTabActive, storeLook } from "@/lib/storefront/nav";
+import { useStoreTemplate } from "@/lib/storefront/use-store-template";
+import type { StoreTemplateId } from "@/lib/storefront/template";
 import { storeInitial, themeVars } from "@/lib/storefront/theme";
 import { AnnouncementBar } from "./announcement-bar";
 import { ProductCard } from "./product-card";
@@ -17,22 +19,44 @@ import { WhatsAppWidget } from "./whatsapp-widget";
 
 export { ProductCard };
 
-export function StoreChrome({ children, brand }: { children: React.ReactNode; brand?: StoreBrand | null }) {
+export function StoreChrome({
+  children,
+  brand,
+  template = "1",
+}: {
+  children: React.ReactNode;
+  brand?: StoreBrand | null;
+  template?: StoreTemplateId;
+}) {
   return (
     <Suspense fallback={<div className="sf-shell">{children}</div>}>
-      <StoreChromeInner brand={brand}>{children}</StoreChromeInner>
+      <StoreChromeInner brand={brand} template={template}>
+        {children}
+      </StoreChromeInner>
     </Suspense>
   );
 }
 
-function StoreChromeInner({ children, brand }: { children: React.ReactNode; brand?: StoreBrand | null }) {
+function StoreChromeInner({
+  children,
+  brand,
+  template: initialTemplate = "1",
+}: {
+  children: React.ReactNode;
+  brand?: StoreBrand | null;
+  template?: StoreTemplateId;
+}) {
   const pathname = usePathname();
+  const template = useStoreTemplate(initialTemplate) || initialTemplate;
+  const look = storeLook(pathname || "/");
+  const template2 = template === "2";
   const [live, setLive] = useState<StoreBrand | null>(brand ?? null);
   const [count, setCount] = useState(0);
   const [error, setError] = useState("");
   const [dashboardUrl, setDashboardUrl] = useState("");
   const [topHeight, setTopHeight] = useState(96);
   const topRef = useRef<HTMLDivElement>(null);
+
   const href = (path: string) => storeHref(path, pathname);
   const shop = live ?? brand ?? emptyStoreBrand;
 
@@ -157,7 +181,7 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
     const observer = new ResizeObserver(apply);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [shop.name]);
+  }, [shop.name, template2, look]);
 
   const copy = brandCopy(shop);
   const payMethods = checkoutMethods(
@@ -169,7 +193,7 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
 
   return (
     <div
-      className="store-app"
+      className={`store-app${template2 ? ` is-template-2 is-look-${look}` : ""}`}
       style={{ ...themeVars(shop.brand_color), ["--sf-top" as string]: `${topHeight}px` }}
     >
       <div ref={topRef} className="sf-topbar">
@@ -261,6 +285,24 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
         </div>
       </footer>
       </div>
+      {template2 && look === "home" ? (
+      <nav className="sf-float-nav" aria-label="Store">
+        <Link href={href("/")} className={`sf-float-home${isStoreTabActive("/", pathname) ? " is-on" : ""}`}>
+          <TabHome />
+          Home
+        </Link>
+        <Link href={href("/cart")} className={`sf-float-icon sf-cart-btn${isStoreTabActive("/cart", pathname) ? " is-on" : ""}`} aria-label="Cart">
+          <TabCart />
+          {count > 0 ? <span className="sf-cart-badge">{count > 99 ? "99+" : count}</span> : null}
+        </Link>
+        <Link href={href("/saved")} className={`sf-float-icon${isStoreTabActive("/saved", pathname) ? " is-on" : ""}`} aria-label="Saved">
+          <TabSaved />
+        </Link>
+        <Link href={href("/account/login?next=/account")} className={`sf-float-icon${isStoreTabActive("/account", pathname) ? " is-on" : ""}`} aria-label="Account">
+          <TabAccount />
+        </Link>
+      </nav>
+      ) : (
       <nav className="sf-tabbar" aria-label="Store">
         <Link href={href("/")} className={isStoreTabActive("/", pathname) ? "is-on" : ""}>
           <TabHome />
@@ -280,6 +322,7 @@ function StoreChromeInner({ children, brand }: { children: React.ReactNode; bran
           Account
         </Link>
       </nav>
+      )}
       <WhatsAppWidget phone={shop.phone} storeName={shop.name} />
     </div>
   );

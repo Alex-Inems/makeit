@@ -19,12 +19,20 @@ import { ProductCard } from "./product-card";
 import { ProductGallery } from "./product-gallery";
 import { ProductReviews } from "./reviews";
 import { QuantityStepper } from "./quantity-stepper";
+import { Template2ProductView } from "./template2/product-view";
+import { useStoreTemplate } from "@/lib/storefront/use-store-template";
 
 function meaningfulVariants(product: StoreProduct) {
   return (product.product_variants ?? []).filter((variant) => variant.title && variant.title !== "Default Title");
 }
 
-export function ProductView({
+export function ProductView(props: Parameters<typeof ClassicProductView>[0]) {
+  const template = useStoreTemplate();
+  if (template === "2") return <Template2ProductView {...props} />;
+  return <ClassicProductView {...props} />;
+}
+
+function ClassicProductView({
   product,
   related,
   brand,

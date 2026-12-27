@@ -126,15 +126,36 @@ export async function enrichCartLines(
   lines: Array<{ id: string; title: string; quantity: number; price: number; variant_id?: string | null }>,
 ) {
   const ids = [...new Set(lines.map((line) => line.variant_id).filter(Boolean))] as string[];
-  if (!ids.length) return lines.map((line) => ({ ...line, image: null, image_alt: line.title, stock: null as number | null }));
+  if (!ids.length) {
+    return lines.map((line) => ({
+      ...line,
+      image: null,
+      image_alt: line.title,
+      stock: null as number | null,
+      variant_title: null as string | null,
+      compare_at_price: null as number | null,
+    }));
+  }
   const db = supabaseAdmin();
   const { data } = await db
     .from("product_variants")
-    .select("id, image_id, inventory_items(inventory_levels(available)), products(title, product_media(id, src, alt, position))")
+    .select("id, title, option1, option2, option3, compare_at_price, image_id, inventory_items(inventory_levels(available)), products(title, product_media(id, src, alt, position))")
     .in("id", ids);
   const byId = new Map((data ?? []).map((row) => [row.id, row]));
   return lines.map((line) => {
-    const variant = line.variant_id ? byId.get(line.variant_id) : null;
+    const variant = (line.variant_id ? byId.get(line.variant_id) : null) as
+      | {
+          title?: string | null;
+          option1?: string | null;
+          option2?: string | null;
+          option3?: string | null;
+          compare_at_price?: number | null;
+          image_id?: string | null;
+          inventory_items?: unknown;
+          products?: unknown;
+        }
+      | null
+      | undefined;
     const product = variant?.products as { title?: string; product_media?: Array<{ id?: string; src?: string | null; alt?: string | null; position?: number }> } | Array<{ title?: string; product_media?: Array<{ id?: string; src?: string | null; alt?: string | null; position?: number }> }> | null;
     const prod = Array.isArray(product) ? product[0] : product;
     const media = (prod?.product_media ?? []).slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
@@ -146,11 +167,15 @@ export async function enrichCartLines(
       return !raw ? [] : Array.isArray(raw) ? raw : [raw];
     }) as Array<{ available?: number | null }>;
     const stock = levels.length ? levels.reduce((sum, level) => sum + Number(level.available ?? 0), 0) : null;
+    const optionLabel = [variant?.option1, variant?.option2, variant?.option3].filter(Boolean).join(" • ");
+    const variantTitle = optionLabel || (variant?.title && variant.title !== "Default Title" ? variant.title : null);
     return {
       ...line,
       image: match?.src || null,
       image_alt: match?.alt || prod?.title || line.title,
       stock,
+      variant_title: variantTitle,
+      compare_at_price: variant?.compare_at_price ?? null,
     };
   });
 }
