@@ -71,8 +71,7 @@ function StoresList() {
   }
 
   const canAdd = Boolean(slots?.open);
-  const addLabel =
-    slots?.open === "digital" ? "Add digital store" : slots?.open === "store" ? "Add physical store" : "Add store";
+  const addLabel = "Add store";
 
   return (
     <main className="mx-auto max-w-3xl px-5 py-8">
@@ -80,7 +79,7 @@ function StoresList() {
         <div>
           <h1 className="text-[16px] font-semibold tracking-[-0.02em]">Stores</h1>
           <p className="mt-1 text-[12px] text-muted">
-            One physical shop and one digital shop per account.
+            You can add another shop from this account.
           </p>
         </div>
         {canAdd ? (
@@ -100,9 +99,6 @@ function StoresList() {
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[13px] font-medium">{shop.name}</span>
-                  <span className="p-badge bg-[#f4f5f7] text-[#4b5563]">
-                    {shop.sell_mode === "digital" ? "Digital" : "Physical"}
-                  </span>
                   {shop.id === currentId ? <span className="p-badge bg-[#f6efe4] text-[#6a4f2a]">Current</span> : null}
                 </span>
                 <span className="mt-0.5 block truncate text-[11px] text-muted">
@@ -125,7 +121,7 @@ function StoresList() {
       {shops.length === 0 && !error ? (
         <div className="p-card px-5 py-12 text-center">
           <p className="text-[13px] font-medium">No stores yet</p>
-          <p className="mt-1 text-[12px] text-muted">Start with a physical shop or a digital downloads shop.</p>
+          <p className="mt-1 text-[12px] text-muted">Create a shop to start selling.</p>
           <Link href="/stores/new" className="p-btn p-btn-primary mt-4">
             Create store
           </Link>
@@ -133,7 +129,7 @@ function StoresList() {
       ) : null}
       {shops.length > 0 && !canAdd ? (
         <p className="mt-4 text-center text-[12px] text-muted">
-          You already have both a physical store and a digital store on this account.
+          You already have two shops on this account.
         </p>
       ) : null}
     </main>

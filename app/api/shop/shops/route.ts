@@ -74,7 +74,7 @@ export async function POST(request: Request) {
     const requested = body.sell_mode ? parseSellMode(body.sell_mode) : openSellModeSlot(slots);
     if (!requested) {
       return Response.json(
-        { error: "You already have a physical store and a digital store on this account." },
+        { error: "You already have two shops on this account." },
         { status: 409 },
       );
     }

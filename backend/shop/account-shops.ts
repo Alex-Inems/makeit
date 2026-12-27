@@ -35,12 +35,11 @@ export async function sellModesOwnedByAccount(accountId: string): Promise<Record
 export async function assertCanCreateSellMode(accountId: string, sellMode: SellMode) {
   const slots = await sellModesOwnedByAccount(accountId);
   if (slots[sellMode]) {
-    const label = sellMode === "digital" ? "digital store" : "physical store";
-    throw new Error(`You already have a ${label}. Each account can have one of each.`);
+    throw new Error("You already have this shop on your account. You can add one more from Stores.");
   }
   const total = Number(Boolean(slots.store)) + Number(Boolean(slots.digital));
   if (total >= 2) {
-    throw new Error("This account already has a physical store and a digital store.");
+    throw new Error("This account already has two shops.");
   }
 }
 

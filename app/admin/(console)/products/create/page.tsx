@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState, useTransition } from "r
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { compactImageFile } from "@/lib/media/compact-image";
+import { formatNairaInput, parseNaira } from "@/lib/shop/money";
 
 const TYPE_LABELS: Record<string, string> = {
   digital_product: "Digital Product",
@@ -422,7 +423,11 @@ function CreateProductForm() {
     }
     const data = new FormData(form);
     const title = String(data.get("title") || "").trim();
-    const price = Number(data.get("price") || 0);
+    const price = parseNaira(data.get("price"));
+    if (!Number.isFinite(price) || price < 0) {
+      setError("Enter a price like 30,000");
+      return;
+    }
     const inventory = Number(data.get("inventory") || 0);
     const bodyHtml = String(data.get("body_html") || "");
     if (!title) {
@@ -447,7 +452,7 @@ function CreateProductForm() {
       ...optionVariants.map((title) => ({ title, price, inventory: tracksQty ? inventory : 0 })),
       ...variants.map((item) => ({
         title: item.title.trim(),
-        price: Number(item.price || price || 0),
+        price: Number.isFinite(parseNaira(item.price)) ? parseNaira(item.price) || price : price,
         inventory: tracksQty ? Number(item.inventory || inventory || 0) : 0,
       })),
     ].filter((item) => item.title);
@@ -611,7 +616,17 @@ function CreateProductForm() {
           Sales Prices*
           <span className="mt-1.5 flex h-11 overflow-hidden rounded-xl border border-[#ece7f2]">
             <span className="grid w-16 place-items-center bg-[#f8fafc] text-[13px]">NGN</span>
-            <input name="price" type="number" step="0.01" required placeholder="0" className="min-w-0 flex-1 px-3 outline-none" />
+            <input
+              name="price"
+              type="text"
+              inputMode="decimal"
+              required
+              placeholder="30,000"
+              className="min-w-0 flex-1 px-3 outline-none"
+              onBlur={(event) => {
+                if (event.target.value.trim()) event.target.value = formatNairaInput(event.target.value);
+              }}
+            />
           </span>
         </label>
         <p className="text-[15px] text-[#344054] sm:text-[13px] sm:text-[#667085]">Enter 0 in NGN to make this product free.</p>
@@ -621,7 +636,16 @@ function CreateProductForm() {
               Minimum first payment
               <span className="mt-1.5 flex h-11 overflow-hidden rounded-xl border border-[#ece7f2]">
                 <span className="grid w-16 place-items-center bg-[#f8fafc] text-[13px]">NGN</span>
-                <input name="first_payment" type="number" step="0.01" placeholder="0" className="min-w-0 flex-1 px-3 outline-none" />
+                <input
+                  name="first_payment"
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="0"
+                  className="min-w-0 flex-1 px-3 outline-none"
+                  onBlur={(event) => {
+                    if (event.target.value.trim()) event.target.value = formatNairaInput(event.target.value);
+                  }}
+                />
               </span>
             </label>
             <label className="block text-[14px] font-medium">
@@ -896,8 +920,13 @@ function CreateProductForm() {
               onChange={(event) =>
                 setVariants((current) => current.map((item) => (item.id === variant.id ? { ...item, price: event.target.value } : item)))
               }
-              type="number"
-              step="0.01"
+              onBlur={(event) => {
+                if (!event.target.value.trim()) return;
+                const formatted = formatNairaInput(event.target.value);
+                setVariants((current) => current.map((item) => (item.id === variant.id ? { ...item, price: formatted } : item)));
+              }}
+              type="text"
+              inputMode="decimal"
               placeholder="Price"
               className="h-12 rounded-xl border border-[#ece7f2] px-3 text-[16px] text-[#1d2433]"
             />

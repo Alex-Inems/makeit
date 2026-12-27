@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { MediaPicker, type ProductImage } from "@/components/admin/media-picker";
 import { Button, Card, Field, MobileSave, PageHeader, areaClass, inputClass } from "@/components/admin/ui";
-import { koboToNaira } from "@/lib/shop/money";
+import { formatNairaInput, koboToNaira, parseNaira } from "@/lib/shop/money";
 
 type Product = {
   id: string;
@@ -77,6 +77,12 @@ function ProductEditor() {
     setError("");
     setSaved("");
     const form = new FormData(event.currentTarget);
+    const price = parseNaira(form.get("price"));
+    if (!Number.isFinite(price) || price < 0) {
+      setSaving(false);
+      setError("Enter a price like 30,000");
+      return;
+    }
     const nextStatus = String(form.get("status") || current.status);
     if (nextStatus === "active" && !(current.product_media ?? []).some((item) => item.src)) {
       setSaving(false);
@@ -86,7 +92,7 @@ function ProductEditor() {
     const res = await fetch(`/api/shop/products/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(Object.fromEntries(form.entries())),
+      body: JSON.stringify({ ...Object.fromEntries(form.entries()), price }),
     });
     const json = await res.json();
     setSaving(false);
@@ -241,7 +247,16 @@ function ProductEditor() {
         </Card>
         <Card className="grid gap-3 p-4 sm:grid-cols-2">
           <Field label="Price (naira)">
-            <input name="price" type="number" step="0.01" inputMode="decimal" defaultValue={variant ? koboToNaira(variant.price) : 0} className={inputClass} />
+            <input
+              name="price"
+              type="text"
+              inputMode="decimal"
+              defaultValue={formatNairaInput(variant ? koboToNaira(variant.price) : 0)}
+              className={inputClass}
+              onBlur={(event) => {
+                if (event.target.value.trim()) event.target.value = formatNairaInput(event.target.value);
+              }}
+            />
           </Field>
           {!current.is_digital ? (
             <Field label="How many in stock">

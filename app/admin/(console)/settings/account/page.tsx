@@ -123,7 +123,6 @@ export default function AccountDangerPage() {
                     {shops.map((shop) => (
                       <option key={shop.id} value={shop.id}>
                         {shop.name}
-                        {shop.sell_mode === "digital" ? " · Digital" : " · Physical"}
                         {shop.id === currentId ? " · Current" : ""}
                       </option>
                     ))}
@@ -132,10 +131,6 @@ export default function AccountDangerPage() {
               ) : (
                 <p className="m-0 rounded-xl bg-[#f7f7f7] px-3 py-2 text-[13px]">
                   <span className="font-semibold">{selectedShop?.name || "This store"}</span>
-                  <span className="text-muted">
-                    {" "}
-                    · {selectedShop?.sell_mode === "digital" ? "Digital" : "Physical"}
-                  </span>
                 </p>
               )}
 

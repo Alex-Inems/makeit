@@ -7,7 +7,7 @@ import {
 } from "@/lib/shop/catalog";
 import { handleize } from "@/lib/shop/handle";
 import { isMissingRelation, getShop } from "@/lib/shop/shop";
-import { nairaToKobo } from "@/lib/shop/money";
+import { nairaToKobo, parseNaira } from "@/lib/shop/money";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const maxDuration = 60;
@@ -77,8 +77,13 @@ export async function POST(request: Request) {
           .map((tag) => tag.trim())
           .filter(Boolean);
 
-    const price = nairaToKobo(Number(fields.price || 0));
-    const compareAt = fields.compare_at_price ? nairaToKobo(Number(fields.compare_at_price)) : null;
+    const priceNaira = parseNaira(fields.price);
+    if (!Number.isFinite(priceNaira) || priceNaira < 0) {
+      return Response.json({ error: "Enter a price like 30,000" }, { status: 400 });
+    }
+    const price = nairaToKobo(priceNaira);
+    const compareNaira = fields.compare_at_price ? parseNaira(fields.compare_at_price) : null;
+    const compareAt = compareNaira && Number.isFinite(compareNaira) ? nairaToKobo(compareNaira) : null;
     const inventory = isDigital ? 0 : Number(fields.inventory || 0);
     const sku = fields.sku ? String(fields.sku) : undefined;
     const title = String(fields.title || "").trim() || "Untitled product";
@@ -130,7 +135,7 @@ export async function POST(request: Request) {
             const variant = item as { title?: string; price?: number; inventory?: number };
             return {
               title: String(variant.title || "").trim(),
-              price: nairaToKobo(Number(variant.price || 0)),
+              price: nairaToKobo(parseNaira(variant.price) || 0),
               inventory: Number(variant.inventory || 0),
             };
           })

@@ -29,8 +29,8 @@ export function StoreWizard() {
   const [look, setLook] = useState({ tagline: "", logo: null as File | null, hero: null as File | null, logoPreview: "", heroPreview: "" });
   const [website, setWebsite] = useState("/store");
   const [done, setDone] = useState(false);
+  const [created, setCreated] = useState(false);
   const handle = useMemo(() => handlePreview(shop.name), [shop.name]);
-  const digital = sellMode === "digital";
 
   useEffect(() => {
     const wanted = params.get("mode") === "digital" ? "digital" : params.get("mode") === "store" ? "store" : null;
@@ -39,7 +39,7 @@ export function StoreWizard() {
       .then((json) => {
         const open = json.slots?.open as SellMode | null;
         if (!open) {
-          setBlocked("You already have a physical store and a digital store on this account.");
+          setBlocked("You already have two shops on this account.");
           return;
         }
         const wantedFree = wanted && !json.slots?.[wanted];
@@ -59,7 +59,7 @@ export function StoreWizard() {
       setError("Type a WhatsApp number with country code digits.");
       return;
     }
-    if (!digital && !shop.industry.trim()) {
+    if (!shop.industry.trim()) {
       setError("Pick what you sell.");
       return;
     }
@@ -72,6 +72,20 @@ export function StoreWizard() {
 
   async function createStore() {
     if (!sellMode) return;
+    if (created) {
+      setBusy(true);
+      setError("");
+      try {
+        await saveShopLook({ tagline: look.tagline, logo: look.logo, hero: look.hero });
+        await markLookSet();
+        setBusy(false);
+        setStep(3);
+      } catch (err) {
+        setBusy(false);
+        setError(err instanceof Error ? err.message : "Could not save your shop look.");
+      }
+      return;
+    }
     setBusy(true);
     setError("");
     const res = await fetch("/api/shop/shops", {
@@ -80,7 +94,7 @@ export function StoreWizard() {
       body: JSON.stringify({
         name: shop.name.trim(),
         phone: shop.phone.trim(),
-        industry: digital ? "Other" : shop.industry,
+        industry: shop.industry,
         sell_mode: sellMode,
         currency: "NGN",
         country_code: "NG",
@@ -103,6 +117,7 @@ export function StoreWizard() {
       return;
     }
     setBusy(false);
+    setCreated(true);
     setWebsite(storefrontPath(handle));
     setStep(3);
   }
@@ -140,7 +155,7 @@ export function StoreWizard() {
           </a>
         }
       >
-        <p className="onboard-note">Each login can run one physical shop and one digital shop.</p>
+        <p className="onboard-note">Each login can run two shops.</p>
       </OnboardShell>
     );
   }
@@ -162,45 +177,38 @@ export function StoreWizard() {
       <OnboardShell
         step={1}
         total={3}
-        title={digital ? "Name your digital shop" : "What’s this shop called?"}
-        hint={digital ? "This shop sells downloads only." : "This shop is for physical products."}
+        title="What’s this shop called?"
+        hint="Pick a name people can say out loud."
         error={error}
         onSubmit={nextFromShop}
         actions={<OnboardNext>Continue</OnboardNext>}
       >
         <div className="onboard-fields">
-          <p className="onboard-note m-0 rounded-xl bg-[#f4f4f4] px-3 py-2">
-            Creating a <strong>{digital ? "digital" : "physical"}</strong> store on this account.
-          </p>
           <label className="onboard-label">
             Shop name
             <input
               className="onboard-input"
               value={shop.name}
               onChange={(event) => setShop((current) => ({ ...current, name: event.target.value }))}
-              placeholder={digital ? "Ada’s Downloads" : "Ada’s Kitchen"}
+              placeholder="Ada’s Kitchen"
               autoFocus
             />
           </label>
           {shop.name.trim() ? <p className="onboard-url">Your link: {storefrontHost(handle)}</p> : null}
-          {!digital ? (
-            <>
-              <p className="onboard-label">What do you sell?</p>
-              <div className="onboard-chips">
-                {SELL_KINDS.map((kind) => (
-                  <button
-                    key={kind.id}
-                    type="button"
-                    className={`onboard-chip${shop.industry === kind.id ? " is-on" : ""}`}
-                    onClick={() => setShop((current) => ({ ...current, industry: kind.id }))}
-                  >
-                    <span aria-hidden="true">{kind.emoji} </span>
-                    {kind.label}
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : null}
+          <p className="onboard-label">What do you sell?</p>
+          <div className="onboard-chips">
+            {SELL_KINDS.map((kind) => (
+              <button
+                key={kind.id}
+                type="button"
+                className={`onboard-chip${shop.industry === kind.id ? " is-on" : ""}`}
+                onClick={() => setShop((current) => ({ ...current, industry: kind.id }))}
+              >
+                <span aria-hidden="true">{kind.emoji} </span>
+                {kind.label}
+              </button>
+            ))}
+          </div>
           <label className="onboard-label">
             WhatsApp number
             <input
@@ -238,7 +246,7 @@ export function StoreWizard() {
         actions={
           <>
             <OnboardNext busy={busy}>Looks good</OnboardNext>
-            <OnboardBack onClick={() => setStep(1)} />
+            {created ? null : <OnboardBack onClick={() => setStep(1)} />}
           </>
         }
       >
@@ -261,16 +269,18 @@ export function StoreWizard() {
     <OnboardShell
       step={3}
       total={3}
-      title={digital ? "Add your first download" : "Add one thing to sell"}
-      hint={digital ? "Cover, name, price, and the file." : "A name, a price, and a photo."}
+      title="Add one thing to sell"
+      hint="A name, a price, and a photo."
       actions={null}
     >
       <ProductStep
-        mode={sellMode}
         busy={busy}
         error={error}
         onBusy={setBusy}
         onError={setError}
+        onBack={() => {
+          if (!busy) setStep(2);
+        }}
         onDone={() => {
           window.location.assign("/admin");
         }}

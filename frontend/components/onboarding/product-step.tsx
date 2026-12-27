@@ -3,9 +3,9 @@
 import { useRef, useState } from "react";
 import { readJson } from "@/lib/http/json";
 import { compactImageFile } from "@/lib/media/compact-image";
-import type { SellMode } from "@/lib/shop/onboarding";
+import { formatNairaInput, parseNaira } from "@/lib/shop/money";
 
-async function uploadAndPublish(productId: string, photos: File[], digitalFile: File | null) {
+async function uploadAndPublish(productId: string, photos: File[]) {
   for (const photo of photos) {
     const body = new FormData();
     body.set("file", photo);
@@ -13,15 +13,6 @@ async function uploadAndPublish(productId: string, photos: File[], digitalFile: 
     if (!media.ok) {
       const json = await readJson<{ error?: string }>(media, { error: "Could not upload the product photo" });
       throw new Error(json.error || "Could not upload the product photo");
-    }
-  }
-  if (digitalFile) {
-    const body = new FormData();
-    body.set("file", digitalFile);
-    const digital = await fetch(`/api/shop/products/${productId}/digital`, { method: "POST", body, credentials: "same-origin" });
-    if (!digital.ok) {
-      const json = await readJson<{ error?: string }>(digital, { error: "Could not upload the download file" });
-      throw new Error(json.error || "Could not upload the download file");
     }
   }
   const published = await fetch(`/api/shop/products/${productId}`, {
@@ -47,32 +38,30 @@ async function createProduct(payload: Record<string, unknown>) {
 }
 
 export function ProductStep({
-  mode = "store",
   busy,
   error,
   onBusy,
   onError,
   onDone,
+  onBack,
 }: {
-  mode?: SellMode;
+  mode?: string;
   busy: boolean;
   error: string;
   onBusy: (value: boolean) => void;
   onError: (value: string) => void;
   onDone: () => void;
+  onBack?: () => void;
 }) {
-  const digital = mode === "digital";
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("");
   const [previews, setPreviews] = useState<string[]>([]);
   const [photos, setPhotos] = useState<File[]>([]);
-  const [digitalFile, setDigitalFile] = useState<File | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
-  const digitalInput = useRef<HTMLInputElement>(null);
 
   async function pickPhotos(list: FileList | null) {
     const raw = list ? [...list].filter((file) => file.type.startsWith("image/") && file.size > 0) : [];
-    const next = await Promise.all(raw.slice(0, digital ? 1 : 8).map((file) => compactImageFile(file)));
+    const next = await Promise.all(raw.slice(0, 8).map((file) => compactImageFile(file)));
     previews.forEach((url) => URL.revokeObjectURL(url));
     setPhotos(next);
     setPreviews(next.map((file) => URL.createObjectURL(file)));
@@ -81,20 +70,16 @@ export function ProductStep({
   async function save() {
     const name = title.trim();
     if (!name) {
-      onError(digital ? "Give your download a name." : "Give your item a name.");
+      onError("Give your item a name.");
       return;
     }
-    const amount = Number(price);
+    const amount = parseNaira(price);
     if (!Number.isFinite(amount) || amount <= 0) {
-      onError("Type a price, like 5000.");
+      onError("Type a price, like 30,000.");
       return;
     }
     if (!photos.length) {
-      onError(digital ? "Add a cover photo for the shop." : "Add at least one photo of the item.");
-      return;
-    }
-    if (digital && !digitalFile) {
-      onError("Upload the file buyers will download (PDF, ZIP, etc.).");
+      onError("Add at least one photo of the item.");
       return;
     }
 
@@ -103,9 +88,8 @@ export function ProductStep({
     const payload = {
       title: name,
       price: amount,
-      inventory: digital ? 0 : 10,
+      inventory: 10,
       status: "draft",
-      is_digital: digital ? "1" : undefined,
     };
 
     try {
@@ -136,7 +120,7 @@ export function ProductStep({
       }
 
       const productId = String(json.product.id);
-      await uploadAndPublish(productId, photos, digitalFile);
+      await uploadAndPublish(productId, photos);
       await fetch("/api/shop/onboarding", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -178,7 +162,7 @@ export function ProductStep({
           className="onboard-input"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
-          placeholder={digital ? "Ebook: Start a side hustle" : "Red sneakers"}
+          placeholder="Red sneakers"
           autoComplete="off"
           autoFocus
         />
@@ -189,8 +173,11 @@ export function ProductStep({
           className="onboard-input"
           value={price}
           onChange={(event) => setPrice(event.target.value)}
+          onBlur={() => {
+            if (price.trim()) setPrice(formatNairaInput(price));
+          }}
           inputMode="decimal"
-          placeholder="5000"
+          placeholder="30,000"
         />
       </label>
 
@@ -202,38 +189,28 @@ export function ProductStep({
             ))}
           </span>
         ) : (
-          <span>{digital ? "Add a cover photo" : "Add photos of this item (you can pick several)"}</span>
+          <span>Add photos of this item (you can pick several)</span>
         )}
       </button>
       <input
         ref={photoInput}
         type="file"
         accept="image/*"
-        multiple={!digital}
+        multiple
         className="onboard-sr-file"
         onChange={(event) => void pickPhotos(event.target.files)}
       />
       {photos.length > 1 ? <p className="onboard-note">{photos.length} photos selected</p> : null}
 
-      {digital ? (
-        <>
-          <button type="button" className="onboard-photo onboard-photo-compact" onClick={() => digitalInput.current?.click()}>
-            <span>{digitalFile ? digitalFile.name : "Upload the downloadable file (PDF, ZIP…)"}</span>
-          </button>
-          <input
-            ref={digitalInput}
-            type="file"
-            accept=".pdf,.zip,.doc,.docx,.xls,.xlsx,.txt,.mp3,.mp4,application/pdf,application/zip"
-            className="onboard-sr-file"
-            onChange={(event) => setDigitalFile(event.target.files?.[0] || null)}
-          />
-        </>
-      ) : null}
-
       {error ? <p className="onboard-error">{error}</p> : null}
       <button type="submit" className="onboard-next" disabled={busy}>
         {busy ? "Saving…" : "Put it in my shop"}
       </button>
+      {onBack ? (
+        <button type="button" className="onboard-back" disabled={busy} onClick={onBack}>
+          Back
+        </button>
+      ) : null}
       <button type="button" className="onboard-back" disabled={busy} onClick={() => void skip()}>
         Skip for now
       </button>

@@ -72,6 +72,7 @@ export function SignupWizard() {
   const [look, setLook] = useState({ tagline: "", logo: null as File | null, hero: null as File | null, logoPreview: "", heroPreview: "" });
   const [website, setWebsite] = useState("");
   const [done, setDone] = useState(false);
+  const [shopCreated, setShopCreated] = useState(false);
   const provisionRef = useRef<Promise<SignupOk> | null>(null);
   const provisionResultRef = useRef<SignupOk | null>(null);
   const checkedEmailRef = useRef("");
@@ -96,8 +97,7 @@ export function SignupWizard() {
   function validateShop() {
     if (!shop.name.trim()) return "Give your shop a name.";
     if (shop.name.trim().length < 2) return "Shop name needs at least 2 characters.";
-    if (shop.sell_mode !== "digital" && shop.sell_mode !== "store") return "Pick physical store or digital products.";
-    if (shop.sell_mode === "store" && !shop.industry.trim()) return "Pick what you sell.";
+    if (!shop.industry.trim()) return "Pick what you sell.";
     if (!validWhatsAppForCountry(phoneCountry, shop.phone)) {
       return `Type a WhatsApp number for ${phoneCountry.label}, like ${phoneCountry.example}.`;
     }
@@ -158,7 +158,7 @@ export function SignupWizard() {
           name: shop.name.trim(),
           phone: whatsappDigitsForCountry(phoneCountry, shop.phone),
           industry: shop.industry,
-          sell_mode: shop.sell_mode,
+          sell_mode: "store",
           currency: phoneCountry.currency,
           country_code: phoneCountry.code,
           policies_consent: true,
@@ -215,7 +215,6 @@ export function SignupWizard() {
     }
     setError("");
     setStep(3);
-    void startProvision().catch(() => undefined);
   }
 
   async function finishLook() {
@@ -243,6 +242,7 @@ export function SignupWizard() {
     try {
       const json = provisionResultRef.current || (await startProvision());
       setWebsite(storefrontPath(json.shop?.handle || handle));
+      setShopCreated(true);
       setBusy(false);
       setStep(4);
       void (async () => {
@@ -428,41 +428,20 @@ export function SignupWizard() {
             onPick={(value) => setShop((current) => ({ ...current, name: value }))}
           />
           {shop.name.trim() ? <p className="onboard-url">Your link: {storefrontHost(handle)}</p> : null}
-          <p className="onboard-label">What kind of shop?</p>
-          <div className="onboard-mode" role="group" aria-label="Shop type">
-            <button
-              type="button"
-              className={`onboard-mode-btn${shop.sell_mode === "store" ? " is-on" : ""}`}
-              onClick={() => setShop((current) => ({ ...current, sell_mode: "store" }))}
-            >
-              Physical store
-            </button>
-            <button
-              type="button"
-              className={`onboard-mode-btn${shop.sell_mode === "digital" ? " is-on" : ""}`}
-              onClick={() => setShop((current) => ({ ...current, sell_mode: "digital", industry: "Other" }))}
-            >
-              Digital products
-            </button>
+          <p className="onboard-label">What do you sell?</p>
+          <div className="onboard-chips">
+            {SELL_KINDS.map((kind) => (
+              <button
+                key={kind.id}
+                type="button"
+                className={`onboard-chip${shop.industry === kind.id ? " is-on" : ""}`}
+                onClick={() => setShop((current) => ({ ...current, industry: kind.id }))}
+              >
+                <span aria-hidden="true">{kind.emoji} </span>
+                {kind.label}
+              </button>
+            ))}
           </div>
-          {shop.sell_mode === "store" ? (
-            <>
-              <p className="onboard-label">What do you sell?</p>
-              <div className="onboard-chips">
-                {SELL_KINDS.map((kind) => (
-                  <button
-                    key={kind.id}
-                    type="button"
-                    className={`onboard-chip${shop.industry === kind.id ? " is-on" : ""}`}
-                    onClick={() => setShop((current) => ({ ...current, industry: kind.id }))}
-                  >
-                    <span aria-hidden="true">{kind.emoji} </span>
-                    {kind.label}
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : null}
           <label className="onboard-label">
             WhatsApp number
             <div className="onboard-phone-row">
@@ -515,11 +494,13 @@ export function SignupWizard() {
         actions={
           <>
             <OnboardNext busy={busy}>Looks good</OnboardNext>
-            <OnboardBack
-              onClick={() => {
-                if (!busy) setStep(2);
-              }}
-            />
+            {shopCreated ? null : (
+              <OnboardBack
+                onClick={() => {
+                  if (!busy) setStep(2);
+                }}
+              />
+            )}
           </>
         }
       >
@@ -543,20 +524,18 @@ export function SignupWizard() {
     <OnboardShell
       step={4}
       total={TOTAL}
-      title={shop.sell_mode === "digital" ? "Add your first download" : "Add one thing to sell"}
-      hint={
-        shop.sell_mode === "digital"
-          ? "Name, price, a cover photo, and the file buyers get after payment."
-          : "A name, a price, and photos. You can pick several pictures at once."
-      }
+      title="Add one thing to sell"
+      hint="A name, a price, and photos. You can pick several pictures at once."
       actions={null}
     >
       <ProductStep
-        mode={shop.sell_mode}
         busy={busy}
         error={error}
         onBusy={setBusy}
         onError={setError}
+        onBack={() => {
+          if (!busy) setStep(3);
+        }}
         onDone={() => {
           window.location.assign("/admin");
         }}

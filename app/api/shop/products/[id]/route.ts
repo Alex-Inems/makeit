@@ -1,7 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
 import { assertProductCanGoLive, defaultLocationId, productWithVariants } from "@/lib/shop/catalog";
-import { nairaToKobo } from "@/lib/shop/money";
+import { nairaToKobo, parseNaira } from "@/lib/shop/money";
 import { handleize } from "@/lib/shop/handle";
 import { getShop } from "@/lib/shop/shop";
 
@@ -41,9 +41,16 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (error) return shopError(error);
     if (body.price !== undefined || body.sku !== undefined || body.compare_at_price !== undefined) {
       const variantPatch: Record<string, unknown> = {};
-      if (body.price !== undefined) variantPatch.price = nairaToKobo(Number(body.price));
+      if (body.price !== undefined) {
+        const priceNaira = parseNaira(body.price);
+        if (!Number.isFinite(priceNaira) || priceNaira < 0) {
+          return shopError({ message: "Enter a price like 30,000" });
+        }
+        variantPatch.price = nairaToKobo(priceNaira);
+      }
       if (body.compare_at_price !== undefined) {
-        variantPatch.compare_at_price = body.compare_at_price ? nairaToKobo(Number(body.compare_at_price)) : null;
+        const compareNaira = body.compare_at_price ? parseNaira(body.compare_at_price) : 0;
+        variantPatch.compare_at_price = compareNaira && Number.isFinite(compareNaira) ? nairaToKobo(compareNaira) : null;
       }
       if (body.sku !== undefined) variantPatch.sku = body.sku;
       await db.from("product_variants").update(variantPatch).eq("product_id", id);
