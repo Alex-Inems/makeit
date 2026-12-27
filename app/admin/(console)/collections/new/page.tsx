@@ -61,7 +61,7 @@ export default function Page() {
   return (
     <form onSubmit={onSubmit} className="mx-auto max-w-xl">
       <PageHeader
-        title="Add category"
+        title="Create Category"
         hideActionsOnMobile
         primary={
           <Button type="submit" disabled={saving}>
@@ -76,10 +76,10 @@ export default function Page() {
       />
       {error ? <p className="mb-3 text-sm text-danger">{error}</p> : null}
       <Card className="space-y-3 p-4">
-        <Field label="Name">
+        <Field label="Category Name">
           <input name="title" className={inputClass} placeholder="Hoodies, Outdoor, New…" required />
         </Field>
-        <Field label="Short description">
+        <Field label="Description">
           <textarea name="body_html" className={areaClass} placeholder="Optional" />
         </Field>
         <fieldset className="space-y-2">

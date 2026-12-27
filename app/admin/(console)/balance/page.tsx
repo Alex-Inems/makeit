@@ -61,10 +61,9 @@ export default function BalancePage() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div>
-        <p className="text-[12px] font-medium uppercase tracking-wide text-muted">Get paid</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Balance</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Wallet & Payouts</h1>
         <p className="mt-1 text-[14px] text-muted">
-          Online sales after the platform fee (~{fee}%). Paid, transferred, and paid out are separate steps.
+          Available to withdraw after the platform fee (~{fee}%). Payouts might take up to 24 hours to reflect in your bank account.
         </p>
       </div>
 
@@ -90,20 +89,20 @@ export default function BalancePage() {
           ) : null}
         </Card>
         <Card className="p-4">
-          <p className="text-[12px] font-medium text-muted">Available</p>
+          <p className="text-[12px] font-medium text-muted">Available to withdraw</p>
           <p className="mt-1 text-2xl font-semibold tracking-tight">{formatMoney(balance?.available ?? 0)}</p>
           <p className="mt-2 text-[12px] leading-snug text-muted">
             {data?.copy?.available || "Ready — settled to your payout account on the usual schedule."}
           </p>
-          <Link href="/admin/settings/payments" className="mt-3 inline-block text-[13px] font-medium text-accent">
-            Payout account
+          <Link href="/admin/settings/payments" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#ff751f] px-4 text-[13px] font-semibold text-white">
+            Withdraw Funds
           </Link>
         </Card>
       </div>
 
       <Card className="overflow-hidden p-0">
         <div className="border-b border-line px-4 py-3">
-          <h2 className="text-[15px] font-semibold">Recent sales</h2>
+          <h2 className="text-[15px] font-semibold">Payouts</h2>
         </div>
         {!balance?.entries?.length ? (
           <p className="px-4 py-6 text-[13px] text-muted">No online sales in the ledger yet.</p>

@@ -27,15 +27,16 @@ export default function OrdersPage() {
       ) : null}
       <ResourceIndex
         key={reloadToken}
-        title="Orders"
-        subtitle="When someone buys, the order shows here."
+        title="All Sales"
+        subtitle="Every completed purchase from your store is listed here."
         resource="orders"
+        searchPlaceholder="Search:"
         columns={[
           { key: "name", label: "Order" },
           { key: "email", label: "Customer" },
           { key: "total_price", label: "Total", type: "money" },
-          { key: "financial_status", label: "Paid?", type: "badge" },
-          { key: "fulfillment_status", label: "Packed?", type: "badge" },
+          { key: "financial_status", label: "Status", type: "badge" },
+          { key: "fulfillment_status", label: "Fulfillment", type: "badge" },
         ]}
         rowHref={(row) => `/admin/orders/${row.id}`}
         tabs={[
@@ -43,8 +44,8 @@ export default function OrdersPage() {
           { id: "unfulfilled", label: "To pack" },
           { id: "pending", label: "Waiting to pay" },
         ]}
-        emptyTitle="No orders yet"
-        emptyDescription="Share your shop. Orders will land here when people buy."
+        emptyTitle="You don’t have any sales yet"
+        emptyDescription="When a customer pays for a product, the sale shows here."
       />
     </>
   );

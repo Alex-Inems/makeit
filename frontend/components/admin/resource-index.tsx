@@ -31,6 +31,7 @@ export function ResourceIndex({
   emptyDescription,
   tabs,
   match,
+  searchPlaceholder = "Search:",
 }: {
   title: string;
   subtitle?: string;
@@ -44,6 +45,7 @@ export function ResourceIndex({
   emptyDescription?: string;
   tabs?: Array<string | { id: string; label: string }>;
   match?: (row: Record<string, unknown>) => boolean;
+  searchPlaceholder?: string;
 }) {
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [q, setQ] = useState("");
@@ -149,7 +151,7 @@ export function ResourceIndex({
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search"
+              placeholder={searchPlaceholder}
               className="p-input pl-7"
             />
           </div>

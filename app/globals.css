@@ -57,8 +57,12 @@ select {
 }
 
 .admin-app {
-  font-size: 16px;
-  letter-spacing: -0.01em;
+  font-family: var(--font-dm), "DM Sans", Arial, Helvetica, sans-serif;
+  font-size: 15px;
+  letter-spacing: 0;
+  --accent: #ff751f;
+  --accent-hover: #e86816;
+  --focus: #ff751f;
 }
 
 .admin-app .p-btn,
@@ -537,7 +541,7 @@ select {
   margin: 0;
   font-size: clamp(22px, 4vw, 28px);
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: 0;
   overflow-wrap: anywhere;
 }
 
@@ -1545,7 +1549,7 @@ a.onboard-back {
 
 @media (min-width: 768px) {
   .admin-app {
-    font-size: 13px;
+    font-size: 15px;
   }
 
   .p-btn {

@@ -77,8 +77,8 @@ export default function AdminHome() {
       <div className="dash-hero">
         <div className="min-w-0">
           <p className="dash-eyebrow">Dashboard</p>
-          <h1 className="dash-title">Hi, {name}</h1>
-          <p className="dash-subtitle">Run your shop from here — products, orders, and visits.</p>
+          <h1 className="dash-title">Welcome, {name}</h1>
+          <p className="dash-subtitle">{data && !products ? "What will you sell first?" : "Run your shop from here — products, orders, and visits."}</p>
         </div>
         <div className="dash-hero-actions">
           {websiteHref ? (

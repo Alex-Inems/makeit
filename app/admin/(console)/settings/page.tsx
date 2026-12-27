@@ -7,7 +7,7 @@ import { Card, PageHeader } from "@/components/admin/ui";
 export default function SettingsIndex() {
   return (
     <div className="mx-auto max-w-xl">
-      <PageHeader title="Settings" subtitle="Only the bits you need to run the shop." />
+      <PageHeader title="Settings" subtitle="Store, payments, payouts, and account." />
       <Card>
         <ul>
           {settingsNav.map((item) => (

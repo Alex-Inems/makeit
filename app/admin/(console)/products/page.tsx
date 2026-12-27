@@ -27,12 +27,14 @@ export default function ProductsPage() {
       {publishNote ? <p className="mb-3 rounded-xl bg-[#e8f5e9] px-3 py-2 text-[13px] text-[#1b5e20]">{publishNote}</p> : null}
       <ResourceIndex
         title="Products"
-        subtitle="Only “In shop” items appear on your website. Hidden = draft."
+        subtitle="Welcome to Yangaa, your simple e-commerce tool to sell your content."
         endpoint="/api/shop/products"
         createHref="/admin/products/new"
-        createLabel="Add product"
+        createLabel="Add Product"
+        searchPlaceholder="Search:"
         columns={[
-          { key: "title", label: "Product" },
+          { key: "title", label: "Product Name" },
+          { key: "product_type", label: "Type" },
           { key: "status", label: "Status", type: "badge" },
         ]}
         rowHref={(row) => `/admin/products/${row.id}`}
@@ -41,8 +43,8 @@ export default function ProductsPage() {
           { id: "active", label: "In shop" },
           { id: "draft", label: "Hidden" },
         ]}
-        emptyTitle="Nothing to sell yet"
-        emptyDescription="Add a name, a photo, and a price. One save puts it in your shop."
+        emptyTitle="You don’t have any product yet"
+        emptyDescription="Start by setting up your bank account details, then click Add Product."
       />
     </>
   );

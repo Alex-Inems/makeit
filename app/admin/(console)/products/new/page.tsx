@@ -36,6 +36,7 @@ export default function NewProductPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [kind, setKind] = useState<SellMode | null>(null);
+  const [ready, setReady] = useState(false);
   const [photos, setPhotos] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [digitalFile, setDigitalFile] = useState<File | null>(null);
@@ -44,12 +45,8 @@ export default function NewProductPage() {
   useEffect(() => {
     void fetch("/api/shop/onboarding")
       .then((res) => res.json())
-      .then((json) => {
-        const mode = json.onboarding?.sell_mode === "digital" ? "digital" : "store";
-        const fromBrand = json.brand?.sell_mode === "digital" ? "digital" : json.brand?.sell_mode === "store" ? "store" : null;
-        setKind(fromBrand || mode);
-      })
-      .catch(() => setKind("store"));
+      .then(() => setReady(true))
+      .catch(() => setReady(true));
   }, []);
 
   useEffect(() => {
@@ -122,8 +119,26 @@ export default function NewProductPage() {
     }
   }
 
+  if (!ready) {
+    return <div className="min-h-40" />;
+  }
+
   if (!kind) {
-    return <p className="text-sm text-muted">Loading…</p>;
+    return (
+      <div className="mx-auto max-w-xl">
+        <PageHeader title="Add Product" subtitle="Select a product type to proceed" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <button type="button" className="rounded-xl border border-line bg-white p-4 text-left hover:border-[#ff751f]" onClick={() => setKind("store")}>
+            <p className="text-[15px] font-semibold">Physical Product</p>
+            <p className="mt-1 text-[13px] text-muted">Shippable goods with photos, price, and stock.</p>
+          </button>
+          <button type="button" className="rounded-xl border border-line bg-white p-4 text-left hover:border-[#ff751f]" onClick={() => setKind("digital")}>
+            <p className="text-[15px] font-semibold">Digital Product</p>
+            <p className="mt-1 text-[13px] text-muted">Add some information about the digital product and start selling immediately.</p>
+          </button>
+        </div>
+      </div>
+    );
   }
 
   const digital = kind === "digital";
@@ -131,8 +146,8 @@ export default function NewProductPage() {
   return (
     <form onSubmit={(event) => void onSubmit(event)} className="mx-auto max-w-xl product-form-mobile">
       <PageHeader
-        title={digital ? "Add download" : "Add product"}
-        subtitle={digital ? "Cover, name, price, and the download file." : "Photos, name, price — then save."}
+        title="Add Product"
+        subtitle={digital ? "Add a digital product" : "Add a physical product"}
         hideActionsOnMobile
         primary={
           <Button type="submit" disabled={saving}>

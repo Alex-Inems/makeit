@@ -108,8 +108,8 @@ export default function AnalyticsPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
-        title="Analytics"
-        subtitle="Traffic and sales for this store — built for busy shops, not endless lists."
+        title="Analytics Dashboard"
+        subtitle="Traffic and sales for this store."
       />
       {error ? <Card className="mb-4 p-4 text-sm text-danger">{error}</Card> : null}
       {stats?.visitsUnavailable ? (

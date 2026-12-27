@@ -5,18 +5,19 @@ import { ResourceIndex } from "@/components/admin/resource-index";
 export default function Page() {
   return (
     <ResourceIndex
-      title="Product groups"
-      subtitle="Sell a set of products together."
+      title="Product Groups"
+      subtitle="Create product groups and apply discounts or settings across multiple products at once."
       resource="collections"
       createHref="/admin/collections/new"
-      createLabel="Add group"
+      createLabel="Create Product Group"
+      searchPlaceholder="Search:"
       columns={[
-        { key: "title", label: "Group" },
+        { key: "title", label: "Product Group Name" },
         { key: "collection_products", label: "Products", type: "count" },
       ]}
       rowHref={(row) => `/admin/collections/${row.id}`}
       emptyTitle="No product groups yet"
-      emptyDescription="A group is a collection of products you sell as a set."
+      emptyDescription="Create product groups and apply discounts or settings across multiple products at once."
     />
   );
 }

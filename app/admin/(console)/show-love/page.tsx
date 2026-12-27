@@ -20,7 +20,7 @@ export default function Page() {
 
   return (
     <div>
-      <PageHeader title="Show Love" subtitle="Let people tip your shop." />
+      <PageHeader title="Show Love" subtitle="Let people support your store. Tell us about yourself and set your thank you note." />
       <Card>
         {link ? (
           <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">

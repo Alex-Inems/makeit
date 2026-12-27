@@ -5,15 +5,16 @@ import { ResourceIndex } from "@/components/admin/resource-index";
 export default function Page() {
   return (
     <ResourceIndex
-      title="Featured products"
-      subtitle="Products tagged featured show in this list."
+      title="Featured Products"
+      subtitle="Featured products will show before all other products on your store home page. Drag and drop products in the order you want them to appear."
       resource="products"
       createHref="/admin/products/new"
-      createLabel="Add product"
+      createLabel="Add Product"
+      searchPlaceholder="Search Product Name"
       emptyTitle="No featured products yet"
-      emptyDescription="Open a product and add the tag featured."
+      emptyDescription="Enter the name of the product you want to add to your store's featured section."
       columns={[
-        { key: "title", label: "Product" },
+        { key: "title", label: "Product Name" },
         { key: "status", label: "Status", type: "badge" },
       ]}
       rowHref={(row) => `/admin/products/${row.id}`}

@@ -13,7 +13,7 @@ export default function Page() {
 
   return (
     <div>
-      <PageHeader title="Refer & Earn" subtitle="Invite another seller to Yangaa." />
+      <PageHeader title="Refer & Earn" subtitle="Invite other creators to Yangaa, earn rewards for successful referrals, and grow together." />
       <Card>
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
           <p className="min-w-0 flex-1 truncate text-[13px] text-ink">{link || "Your invite link"}</p>

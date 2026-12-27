@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { bottomNav, sideGroups } from "@/lib/admin/nav";
 import { readJson } from "@/lib/http/json";
+import { formatMoney } from "@/lib/shop/money";
 import { storefrontHost, storefrontPath } from "@/lib/shop/url";
 import { useAdminPwa } from "./pwa";
-import { MakeitMark, SearchIcon, BellIcon, icons } from "./icons";
+import { MakeitMark, SearchIcon, icons } from "./icons";
 import { SideGlyph } from "./side-icons";
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -29,6 +30,11 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const [switcher, setSwitcher] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [q, setQ] = useState("");
+  const [hint, setHint] = useState(0);
+  const [plan, setPlan] = useState("Starter");
+  const [walletLabel, setWalletLabel] = useState("₦0");
+  const [walletHidden, setWalletHidden] = useState(true);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [results, setResults] = useState<{
     products: Array<{ id: string; title: string }>;
     orders: Array<{ id: string; name: string }>;
@@ -56,8 +62,9 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         location.assign("/admin/setup");
         return;
       }
-      const shop = json.shop as { name?: string; shop_domain?: string; primary_domain?: string } | undefined;
+      const shop = json.shop as { name?: string; plan?: string; shop_domain?: string; primary_domain?: string } | undefined;
       if (shop?.name) setShopName(shop.name);
+      if (shop?.plan) setPlan(shop.plan === "trial" ? "Starter" : shop.plan);
       if (shop?.shop_domain || shop?.primary_domain) {
         setShopDomain(storefrontHost(shop));
         setWebsiteHref(storefrontPath(shop));
@@ -69,6 +76,11 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         .then((res) => readJson(res, { shops: [] as Array<{ id: string; name: string; shop_domain: string }> }))
         .catch(() => ({ shops: [] as Array<{ id: string; name: string; shop_domain: string }> }));
       setShops(shopsJson.shops ?? []);
+      const balanceJson = await fetch("/api/shop/balance")
+        .then((res) => readJson(res, { balance: { available: 0 } }))
+        .catch(() => ({ balance: { available: 0 } }));
+      const available = Number((balanceJson as { balance?: { available?: number } }).balance?.available || 0);
+      setWalletLabel(formatMoney(available));
     }
     void boot();
   }, []);
@@ -93,6 +105,21 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   useEffect(() => {
+    const id = window.setInterval(() => setHint((value) => (value + 1) % SEARCH_HINTS.length), 2400);
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
+  useEffect(() => {
     document.documentElement.classList.toggle("overflow-hidden", navOpen);
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setNavOpen(false);
@@ -105,8 +132,8 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   }, [navOpen]);
 
   return (
-    <div className="min-h-svh bg-background pt-[calc(3.5rem+env(safe-area-inset-top,0px))]">
-      <header className="fixed inset-x-0 top-0 z-40 flex min-h-14 items-center gap-2 border-b border-line bg-white px-2 pt-[env(safe-area-inset-top,0px)] text-ink sm:gap-3 sm:px-3">
+    <div className="min-h-svh bg-background pt-[calc(4rem+env(safe-area-inset-top,0px))]">
+      <header className="fixed inset-x-0 top-0 z-40 flex min-h-16 items-center gap-2 border-b border-line bg-white px-2 pt-[env(safe-area-inset-top,0px)] text-ink sm:gap-3 sm:px-3">
         <button
           type="button"
           className="grid h-11 w-11 place-items-center rounded-lg text-ink hover:bg-[#f5f6f8] md:hidden"
@@ -128,11 +155,14 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         <div className="relative min-w-0 flex-1 md:mx-auto md:max-w-[560px]">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
+            ref={searchRef}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Find anything"
-            className="h-11 w-full rounded-full border border-line bg-[#f5f6f8] pr-3 pl-9 text-[16px] text-ink outline-none placeholder:text-muted focus:border-accent focus:bg-white md:h-9 md:text-[13px]"
+            placeholder={q ? "" : SEARCH_HINTS[hint]}
+            aria-label="Search"
+            className="h-11 w-full rounded-lg border border-line bg-[#f5f6f8] pr-16 pl-9 text-[15px] text-ink outline-none placeholder:text-muted focus:border-[#ff751f] focus:bg-white md:h-10"
           />
+          <kbd className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded-md border border-line bg-white px-1.5 py-0.5 text-[11px] font-medium text-muted md:inline">Ctrl K</kbd>
           {results ? (
             <div className="absolute mt-1.5 max-h-[70vh] w-full overflow-y-auto rounded-xl bg-white p-2 text-ink shadow-[0_8px_16px_-4px_rgba(26,26,26,.22)]">
               <SearchGroup label="Products" items={results.products.map((p) => ({ href: `/admin/products/${p.id}`, label: p.title }))} />
@@ -147,22 +177,31 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             </div>
           ) : null}
         </div>
-        <InboxBell />
-        <Link href={websiteHref} className="hidden min-h-11 items-center rounded-lg px-2 py-1 text-[12px] text-muted hover:bg-[#f5f6f8] hover:text-ink md:inline-flex">
-          See shop
+        <Link href="/admin/orders/abandoned" aria-label="Cart" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-ink hover:bg-[#f5f6f8]">
+          <svg viewBox="0 0 256 256" className="h-5 w-5 fill-current" aria-hidden>
+            <path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4.71-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z" />
+          </svg>
         </Link>
+        <InboxBell />
+        <button
+          type="button"
+          className="hidden h-10 min-w-10 items-center justify-center rounded-lg px-2 text-[13px] font-semibold text-ink hover:bg-[#f5f6f8] sm:inline-flex"
+          aria-label="Language"
+        >
+          EN
+        </button>
         <div className="relative">
           <button
             type="button"
             className="flex min-h-11 items-center gap-2 rounded-lg px-1 py-1 text-left hover:bg-[#f5f6f8] sm:px-2"
-            aria-label="Account"
+            aria-label="Profile"
             onClick={() => setSwitcher((value) => !value)}
           >
-            <span className="hidden sm:block">
-              <span className="block max-w-[140px] truncate text-[13px] font-medium">{shopName}</span>
-              <span className="block max-w-[140px] truncate text-[11px] text-muted">{shopDomain}</span>
+            <span className="hidden sm:block text-right">
+              <span className="block text-[12px] font-semibold leading-tight text-ink">Creator</span>
+              <span className="block text-[11px] capitalize leading-tight text-muted">{plan}</span>
             </span>
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-semibold text-white">{initials}</span>
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#fff1e8] text-[11px] font-semibold text-[#ff751f]">{initials}</span>
           </button>
           {switcher ? <StoreMenu shops={shops} websiteHref={websiteHref} onClose={() => setSwitcher(false)} /> : null}
         </div>
@@ -170,15 +209,20 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       {navOpen ? (
         <button type="button" className="fixed inset-0 z-30 bg-[rgba(15,23,42,0.36)] md:hidden" aria-label="Close menu" onClick={() => setNavOpen(false)} />
       ) : null}
-      <div className="md:pl-[260px]">
+      <div className="md:pl-[256px]">
         <aside
           id="admin-nav"
-          className={`fixed top-[calc(3.5rem+env(safe-area-inset-top,0px))] bottom-0 left-0 z-40 w-[min(280px,86vw)] flex-col border-r border-[#ece7f2] bg-white md:w-[260px] ${navOpen ? "flex" : "hidden md:flex"}`}
+          className={`fixed top-[calc(4rem+env(safe-area-inset-top,0px))] bottom-0 left-0 z-40 w-[min(280px,86vw)] flex-col border-r border-[#ece7f2] bg-white md:w-[256px] ${navOpen ? "flex" : "hidden md:flex"}`}
         >
           <OwnerBlock name={shopName} storeHref={websiteHref} />
           <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3 pb-24 md:pb-3">
             <SideMenu pathname={pathname} onPick={() => setNavOpen(false)} />
           </div>
+          <WalletFoot
+            amount={walletHidden ? "••••••" : walletLabel}
+            hidden={walletHidden}
+            onToggle={() => setWalletHidden((value) => !value)}
+          />
           <UpgradeFoot />
         </aside>
         <div className="px-3 py-4 pb-[calc(8rem+env(safe-area-inset-bottom,0px))] md:px-8 md:py-5 md:pb-5">{children}</div>
@@ -205,6 +249,8 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   );
 }
 
+const SEARCH_HINTS = ["Search products", "Search sales", "Search customers", "Search pages", "Search payouts"];
+
 function isActive(pathname: string, href: string, exact = false) {
   if (exact) return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -214,7 +260,7 @@ function OwnerBlock({ name, storeHref }: { name: string; storeHref: string }) {
   return (
     <div>
       <div className="flex w-full items-center gap-3 px-4 pt-4 pb-3">
-        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#efe7f7] text-[10px] font-medium text-[#5b2c83]">
+        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#fff1e8] text-[10px] font-medium text-[#ff751f]">
           {name.slice(0, 1).toUpperCase()}
         </span>
         <span className="min-w-0">
@@ -226,7 +272,7 @@ function OwnerBlock({ name, storeHref }: { name: string; storeHref: string }) {
         href={storeHref}
         target="_blank"
         rel="noreferrer"
-        className="-mt-1.5 mb-3 ml-12 inline-flex w-fit items-center gap-1 text-sm font-semibold text-[#5b2c83] hover:underline"
+        className="-mt-1.5 mb-3 ml-12 inline-flex w-fit items-center gap-1 text-sm font-semibold text-[#ff751f] hover:underline"
       >
         Visit Store
         <svg viewBox="0 0 256 256" className="h-3.5 w-3.5 shrink-0 translate-y-px fill-current" aria-hidden>
@@ -238,14 +284,49 @@ function OwnerBlock({ name, storeHref }: { name: string; storeHref: string }) {
   );
 }
 
+function WalletFoot({ amount, hidden, onToggle }: { amount: string; hidden: boolean; onToggle: () => void }) {
+  return (
+    <div className="px-4 pt-2">
+      <div className="mb-2 border-t border-dashed border-[#e4e0ea]" />
+      <div className="flex items-center justify-between gap-2 rounded-xl px-1 py-1">
+        <Link href="/admin/balance" className="min-w-0">
+          <span className="block text-[11px] font-medium text-[#98a2b3]">Wallet</span>
+          <span className="block truncate text-[15px] font-semibold text-[#1d2433]">{amount}</span>
+        </Link>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            className="grid size-8 place-items-center rounded-lg text-[#667085] hover:bg-[#fff6f0]"
+            aria-label={hidden ? "Show wallet balance" : "Hide wallet balance"}
+            onClick={onToggle}
+          >
+            <svg viewBox="0 0 256 256" className="h-4 w-4 fill-current" aria-hidden>
+              {hidden ? (
+                <path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L61.32,66.55C25,88.84,9.38,123.2,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208a127.11,127.11,0,0,0,52.07-10.83l22,24.21a8,8,0,1,0,11.84-10.76Zm47.33,75.84,41.67,45.85a32,32,0,0,1-41.67-45.85ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.16,133.16,0,0,1,25,128a133.33,133.33,0,0,1,23.07-30.75A110.7,110.7,0,0,1,72.86,79.11l20,22A48,48,0,0,0,154.64,160l14.55,16A111.16,111.16,0,0,1,128,192Zm6-95.43a8,8,0,0,1,3-15.72,48.16,48.16,0,0,1,38.77,42.64,8,8,0,0,1-7.22,8.71,6.39,6.39,0,0,1-.75,0,8,8,0,0,1-8-7.26A32.09,32.09,0,0,0,134,96.57Zm113.28,34.69c-.42.94-10.55,23.37-33.36,43.8a8,8,0,1,1-10.67-11.92A132.77,132.77,0,0,0,231.05,128a133.15,133.15,0,0,0-23.07-30.77C185.67,75.19,158.78,64,128,64a118.37,118.37,0,0,0-19.36,1.57A8,8,0,1,1,106,49.79,134,134,0,0,1,128,48c34.88,0,66.57,13.26,91.66,38.35,18.83,18.83,27.3,37.62,27.65,38.41A8,8,0,0,1,247.31,131.26Z" />
+              ) : (
+                <path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.16,133.16,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z" />
+              )}
+            </svg>
+          </button>
+          <Link href="/admin/settings/payments" className="grid size-8 place-items-center rounded-lg text-[#667085] hover:bg-[#fff6f0]" aria-label="Payout settings">
+            <svg viewBox="0 0 256 256" className="h-4 w-4 fill-current" aria-hidden>
+              <path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Z" />
+            </svg>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function UpgradeFoot() {
   return (
     <div className="px-4 py-3 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-4">
       <div className="mb-3 border-t border-dashed border-[#e4e0ea]" />
-      <Link href="/admin/settings/plan" className="flex items-center justify-between gap-2 rounded-xl bg-[#f4f1f6] px-4 py-3 text-sm font-semibold text-[#1d2433] hover:bg-[#ece7f2]">
+      <Link href="/admin/settings/plan" className="flex items-center justify-between gap-2 rounded-xl bg-[#fff6f0] px-4 py-3 text-sm font-semibold text-[#1d2433] hover:bg-[#ece7f2]">
         <span className="flex items-center gap-1.5">
           Upgrade to
-          <span className="inline-flex items-center rounded bg-gradient-to-r from-[#1A327D] to-[#5b2c83] px-1.5 py-1 text-[11px] font-bold uppercase italic leading-none tracking-tight text-white">
+          <span className="inline-flex items-center rounded bg-gradient-to-r from-[#1A327D] to-[#ff751f] px-1.5 py-1 text-[11px] font-bold uppercase italic leading-none tracking-tight text-white">
             PRO
           </span>
         </span>
@@ -286,22 +367,22 @@ function SideRow({ item, pathname, onPick }: { item: (typeof sideGroups)[number]
     <div>
       {item.children ? (
         <button type="button" onClick={() => setOpen((value) => !value)} className={`${row} w-full text-[#344054]`} aria-expanded={open}>
-          <span className={`grid size-7 shrink-0 place-items-center rounded-md ${open ? "bg-[#5b2c83] text-white" : "text-[#667085]"}`}>
+          <span className={`grid size-7 shrink-0 place-items-center rounded-md ${open ? "bg-[#ff751f] text-white" : "text-[#667085]"}`}>
             <SideGlyph name={item.label} />
           </span>
           <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
-          {item.badge ? <span className="rounded-full bg-[#efe7f7] px-1.5 py-0.5 text-[10px] font-semibold text-[#5b2c83]">{item.badge}</span> : null}
+          {item.badge ? <span className="rounded-full bg-[#fff1e8] px-1.5 py-0.5 text-[10px] font-semibold text-[#ff751f]">{item.badge}</span> : null}
           <svg viewBox="0 0 256 256" className={`h-4 w-4 shrink-0 fill-[#98a2b3] transition-transform ${open ? "rotate-180" : ""}`} aria-hidden>
             <path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z" />
           </svg>
         </button>
       ) : (
-        <Link href={item.href} onClick={onPick} className={`${row} ${on ? "bg-[#f4f1f6] text-[#1d2433]" : "text-[#344054] hover:bg-[#faf8fb]"}`}>
-          <span className="grid size-7 shrink-0 place-items-center text-[#5b2c83]">
+        <Link href={item.href} onClick={onPick} className={`${row} ${on ? "bg-[#fff6f0] text-[#1d2433]" : "text-[#344054] hover:bg-[#faf8fb]"}`}>
+          <span className="grid size-7 shrink-0 place-items-center text-[#ff751f]">
             <SideGlyph name={item.label} />
           </span>
           <span className="min-w-0 flex-1 truncate">{item.label}</span>
-          {item.badge ? <span className="rounded-full bg-[#efe7f7] px-1.5 py-0.5 text-[10px] font-semibold text-[#5b2c83]">{item.badge}</span> : null}
+          {item.badge ? <span className="rounded-full bg-[#fff1e8] px-1.5 py-0.5 text-[10px] font-semibold text-[#ff751f]">{item.badge}</span> : null}
         </Link>
       )}
       {item.children && open ? (
@@ -313,7 +394,7 @@ function SideRow({ item, pathname, onPick }: { item: (typeof sideGroups)[number]
                 key={child.href + child.label}
                 href={child.href}
                 onClick={onPick}
-                className={`flex min-h-9 items-center rounded-lg px-2 py-1.5 text-[14px] ${active ? "bg-[#f4f1f6] font-semibold text-[#1d2433]" : "text-[#475467] hover:bg-[#faf8fb]"}`}
+                className={`flex min-h-9 items-center rounded-lg px-2 py-1.5 text-[14px] ${active ? "bg-[#fff6f0] font-semibold text-[#1d2433]" : "text-[#475467] hover:bg-[#faf8fb]"}`}
               >
                 <span className="min-w-0 flex-1 truncate">{child.label}</span>
               </Link>
@@ -419,9 +500,11 @@ function InboxBell() {
           if (!open) void load();
         }}
       >
-        <BellIcon />
+        <svg viewBox="0 0 256 256" className="h-5 w-5 fill-current" aria-hidden>
+          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z" />
+        </svg>
         {unread > 0 ? (
-          <span className="absolute top-1.5 right-1.5 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] font-bold text-white">
+          <span className="absolute top-1 right-1 min-w-4 rounded-full bg-[#ff751f] px-1 text-center text-[10px] font-bold text-white">
             {unread > 9 ? "9+" : unread}
           </span>
         ) : null}
