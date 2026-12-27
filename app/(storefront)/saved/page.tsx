@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ProductCard } from "@/components/storefront/product-card";
 import { ProductImage } from "@/components/storefront/placeholder";
-import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { storeFetch } from "@/lib/storefront/client";
+import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { emptySaved } from "@/lib/storefront/empty";
 import type { StoreProduct } from "@/lib/storefront/model";
 
@@ -18,6 +19,7 @@ type SavedMedia = {
 
 export default function SavedPage() {
   const pathname = usePathname();
+  const storeHref = useStoreHref();
   const [products, setProducts] = useState<StoreProduct[]>([]);
   const [media, setMedia] = useState<SavedMedia[]>([]);
   const [loading, setLoading] = useState(true);

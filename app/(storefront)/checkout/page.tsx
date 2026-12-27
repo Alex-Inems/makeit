@@ -14,7 +14,8 @@ import {
   type PublicPay,
   normalizeMethod,
 } from "@/lib/shop/payments";
-import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { storeFetch } from "@/lib/storefront/client";
+import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { StoreAccountCard } from "@/components/storefront/pay-details";
 
 export default function CheckoutPage() {
@@ -34,6 +35,7 @@ export default function CheckoutPage() {
 function CheckoutBody() {
   const router = useRouter();
   const pathname = usePathname();
+  const storeHref = useStoreHref();
   const [cart, setCart] = useState<{ total: number; lines: unknown[]; digitalOnly?: boolean } | null>(null);
   const [pay, setPay] = useState<PublicPay>(emptyPay);
   const [methods, setMethods] = useState<PaymentMethodId[]>([]);

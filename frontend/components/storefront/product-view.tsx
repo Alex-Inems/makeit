@@ -13,7 +13,8 @@ import {
   type StoreProduct,
   type StoreVariant,
 } from "@/lib/storefront/model";
-import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { storeFetch } from "@/lib/storefront/client";
+import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { friendlyStoreError } from "@/lib/storefront/errors";
 import { ProductCard } from "./product-card";
 import { ProductGallery } from "./product-gallery";
@@ -43,6 +44,7 @@ function ClassicProductView({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const storeHref = useStoreHref();
   const variants = product.product_variants ?? [];
   const [variant, setVariant] = useState<StoreVariant | null>(primaryVariant(product));
   const [qty, setQty] = useState(1);

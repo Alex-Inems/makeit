@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { formatMoney } from "@/lib/shop/money";
 import type { CartLine } from "@/lib/storefront/model";
-import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { storeFetch } from "@/lib/storefront/client";
+import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { emptyCart } from "@/lib/storefront/empty";
 import { ProductImage } from "@/components/storefront/placeholder";
 import { QuantityStepper } from "@/components/storefront/quantity-stepper";
@@ -38,6 +39,7 @@ function CartFallback() {
 
 function CartBody() {
   const pathname = usePathname();
+  const storeHref = useStoreHref();
   const [cart, setCart] = useState<Cart | null>(null);
   const [signedIn, setSignedIn] = useState(false);
   const [error, setError] = useState("");

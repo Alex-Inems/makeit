@@ -1,10 +1,12 @@
 import "./../storefront.css";
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import { StoreChrome } from "@/components/storefront/chrome";
 import { getStorefrontBrand } from "@/lib/storefront/brand";
 import { storefrontReady } from "@/lib/shop/storefront";
 import { layoutForLook, parseStoreTemplate } from "@/lib/storefront/template";
+import { applyPreviewLook } from "@/lib/storefront/templates";
 import { StoreTemplateProvider } from "@/lib/storefront/template-context";
 
 export const viewport: Viewport = {
@@ -41,11 +43,13 @@ export default function StorefrontLayout({ children }: { children: React.ReactNo
 
 async function Chrome({ children }: { children: React.ReactNode }) {
   const shop = await storefrontReady();
-  const brand = shop ? await getStorefrontBrand(shop) : null;
+  const loaded = shop ? await getStorefrontBrand(shop) : null;
+  const previewLook = (await headers()).get("x-makeit-preview-template");
+  const brand = loaded ? applyPreviewLook(loaded, previewLook) : null;
   const template = parseStoreTemplate(layoutForLook(brand?.store_look, brand?.store_template));
   return (
     <StoreTemplateProvider initial={template}>
-      <StoreChrome brand={brand} template={template}>
+      <StoreChrome brand={brand} template={template} previewLook={previewLook}>
         {children}
       </StoreChrome>
     </StoreTemplateProvider>

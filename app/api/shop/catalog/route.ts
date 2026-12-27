@@ -2,6 +2,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { shopError } from "@/lib/shop/guard";
 import { peekStorefrontShop, publicShop, isMissingRelation } from "@/lib/shop/shop";
 import { storeBrandFrom } from "@/lib/storefront/brand";
+import { applyPreviewLook } from "@/lib/storefront/templates";
 import { productHasImage, PRODUCT_SELECT } from "@/lib/storefront/model";
 import { listStoreProducts } from "@/lib/shop/catalog-grid";
 import { gridSort } from "@/lib/shop/catalog-page";
@@ -19,7 +20,8 @@ export async function GET(request: Request) {
     const group = searchParams.get("group");
     const db = supabaseAdmin();
     const { data: settings } = await db.from("shop_settings").select("brand, payments").eq("shop_id", shop.id).maybeSingle();
-    const brand = storeBrandFrom(shop, settings);
+    const previewLook = searchParams.get("preview_template") || request.headers.get("x-makeit-preview-template");
+    const brand = applyPreviewLook(storeBrandFrom(shop, settings), previewLook);
     const shopPayload = { ...publicShop(shop), ...brand };
 
     if (handle) {

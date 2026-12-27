@@ -4,7 +4,8 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useParams, usePathname } from "next/navigation";
 import { OrderReceipt, type ReceiptOrder, type ReceiptShop } from "@/components/receipts/order-receipt";
-import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { storeFetch } from "@/lib/storefront/client";
+import { useStoreHref } from "@/lib/storefront/use-store-href";
 
 export default function AccountOrderPage() {
   return (
@@ -25,6 +26,7 @@ type DownloadItem = {
 function OrderInner() {
   const { id } = useParams<{ id: string }>();
   const pathname = usePathname();
+  const storeHref = useStoreHref();
   const [order, setOrder] = useState<ReceiptOrder | null>(null);
   const [shop, setShop] = useState<ReceiptShop>({ name: "Store" });
   const [downloads, setDownloads] = useState<DownloadItem[]>([]);

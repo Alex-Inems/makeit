@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type MouseEvent } from "react";
 import { discountPercent, formatMoney } from "@/lib/shop/money";
 import { primaryVariant, productPurchasable, sortedMedia, type StoreProduct } from "@/lib/storefront/model";
-import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { storeFetch } from "@/lib/storefront/client";
+import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { gridImageSrc } from "@/lib/storefront/images";
 import { ProductImage } from "../placeholder";
 import { StoreGlyph } from "../icons";
@@ -30,6 +31,7 @@ export function ProductCard({
   saved?: boolean;
 }) {
   const pathname = usePathname();
+  const storeHref = useStoreHref();
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
   const [isSaved, setIsSaved] = useState(saved);

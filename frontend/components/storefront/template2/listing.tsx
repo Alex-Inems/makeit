@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { currentStoreSlug, storeFetch, storeHref } from "@/lib/storefront/client";
+import { currentStoreSlug, storeFetch } from "@/lib/storefront/client";
+import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { brandCopy, scrollToHash } from "@/lib/storefront/defaults";
 import { discountPercent } from "@/lib/shop/money";
 import { primaryVariant, sortedMedia, type StoreBrand, type StoreCollection, type StoreProduct } from "@/lib/storefront/model";
@@ -69,6 +70,7 @@ export function Template2Listing({
   onCollectionChange?: (handle: string) => void;
 }) {
   const pathname = usePathname();
+  const storeHref = useStoreHref();
   const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState<SortId>("newest");
   const [sortOpen, setSortOpen] = useState(false);

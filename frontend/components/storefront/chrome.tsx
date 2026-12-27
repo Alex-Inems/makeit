@@ -11,6 +11,7 @@ import { storeFetch, storeHref, currentStoreSlug } from "@/lib/storefront/client
 import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
 import { isStoreTabActive, storeLook } from "@/lib/storefront/nav";
 import { parseStoreTemplate, type StoreTemplateId } from "@/lib/storefront/template";
+import { applyPreviewLook, lookName, parseStoreLook } from "@/lib/storefront/templates";
 import { StoreGlyph } from "./icons";
 import { storeInitial, themeVars } from "@/lib/storefront/theme";
 import { AnnouncementBar } from "./announcement-bar";
@@ -23,14 +24,16 @@ export function StoreChrome({
   children,
   brand,
   template = "1",
+  previewLook,
 }: {
   children: React.ReactNode;
   brand?: StoreBrand | null;
   template?: StoreTemplateId;
+  previewLook?: string | null;
 }) {
   return (
     <Suspense fallback={<div className="sf-shell">{children}</div>}>
-      <StoreChromeInner brand={brand} template={template}>
+      <StoreChromeInner brand={brand} template={template} previewLook={previewLook}>
         {children}
       </StoreChromeInner>
     </Suspense>
@@ -41,10 +44,12 @@ function StoreChromeInner({
   children,
   brand,
   template: initialTemplate = "1",
+  previewLook,
 }: {
   children: React.ReactNode;
   brand?: StoreBrand | null;
   template?: StoreTemplateId;
+  previewLook?: string | null;
 }) {
   const pathname = usePathname();
   const look = storeLook(pathname || "/");
@@ -55,8 +60,9 @@ function StoreChromeInner({
   const [topHeight, setTopHeight] = useState(96);
   const topRef = useRef<HTMLDivElement>(null);
 
-  const href = (path: string) => storeHref(path, pathname);
-  const shop = live ?? brand ?? emptyStoreBrand;
+  const preview = parseStoreLook(previewLook);
+  const href = (path: string) => storeHref(path, pathname, preview);
+  const shop = applyPreviewLook(live ?? brand ?? emptyStoreBrand, preview);
   const template = parseStoreTemplate(shop.store_template || initialTemplate);
   const template2 = template === "2";
 
@@ -205,6 +211,11 @@ function StoreChromeInner({
       style={{ ...themeVars(shop.brand_color), ["--sf-top" as string]: `${topHeight}px` }}
     >
       <div ref={topRef} className="sf-topbar">
+      {preview ? (
+        <p className="bg-[#1d2433] px-4 py-2 text-center text-[13px] text-white">
+          Previewing {lookName(preview)}. This look stays private until you click Update Template.
+        </p>
+      ) : null}
       <AnnouncementBar brand={shop} />
       <header className="sf-header">
         <div className="sf-header-inner">

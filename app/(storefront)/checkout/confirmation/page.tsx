@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 import { formatMoney } from "@/lib/shop/money";
 import { emptyPay, isOnlineCheckoutMethod, methodFromOrder, type PublicPay } from "@/lib/shop/payments";
 import { whatsappHref } from "@/lib/storefront/model";
-import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { storeFetch } from "@/lib/storefront/client";
+import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { PayDetails } from "@/components/storefront/pay-details";
 
 type Order = {
@@ -44,6 +45,7 @@ type DownloadItem = {
 
 function ConfirmationBody() {
   const pathname = usePathname();
+  const storeHref = useStoreHref();
   const [order, setOrder] = useState<Order | null>(null);
   const [phone, setPhone] = useState("");
   const [pay, setPay] = useState<PublicPay>(emptyPay);

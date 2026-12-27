@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { storeFetch } from "@/lib/storefront/client";
+import { useStoreHref } from "@/lib/storefront/use-store-href";
 
 type DownloadItem = {
   product_id: string;
@@ -30,6 +31,7 @@ export default function DownloadsPage() {
 
 function DownloadsBody() {
   const pathname = usePathname();
+  const storeHref = useStoreHref();
   const search = useSearchParams();
   const orderId = search.get("order") || "";
   const [email, setEmail] = useState("");

@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { storeFetch } from "@/lib/storefront/client";
+import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { friendlyStoreError } from "@/lib/storefront/errors";
 
 export type ReviewItem = {
@@ -128,6 +129,7 @@ function ReviewList({ reviews }: { reviews: ReviewItem[] }) {
 }
 
 function ReviewGate({ eligibility, pathname }: { eligibility: Eligibility | null; pathname: string }) {
+  const storeHref = useStoreHref();
   if (!eligibility || eligibility.can_review) return null;
   if (eligibility.login_required) {
     return (

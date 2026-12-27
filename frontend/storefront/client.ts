@@ -6,14 +6,17 @@ export function currentStoreSlug(pathname?: string, hostname?: string) {
   return shopSlugFromHost(host) || slugFromStorePath(path);
 }
 
-export function storeHref(href: string, _pathname?: string) {
+export function storeHref(href: string, _pathname?: string, preview?: string | null) {
   if (!href) return "/";
   if (href.startsWith("http://") || href.startsWith("https://")) return href;
   if (href.startsWith("/admin") || href.startsWith("/stores") || href === "/store") return "/";
   const nested = href.match(/^\/s\/[^/]+(\/.*)?$/);
   if (nested) return nested[1] || "/";
-  if (href === "/") return "/";
-  return href.startsWith("/") ? href : `/${href}`;
+  const path = href === "/" ? "/" : href.startsWith("/") ? href : `/${href}`;
+  if (!preview) return path;
+  const url = new URL(path, "http://makeit.local");
+  url.searchParams.set("preview_template", preview);
+  return `${url.pathname}${url.search}`;
 }
 
 export function storeApiUrl(input: string, pathname?: string, storeSlug?: string | null) {
@@ -24,6 +27,8 @@ export function storeApiUrl(input: string, pathname?: string, storeSlug?: string
   if (typeof window !== "undefined") {
     const preview = new URLSearchParams(window.location.search).get("preview_theme_id");
     if (preview) url.searchParams.set("preview_theme_id", preview);
+    const look = new URLSearchParams(window.location.search).get("preview_template");
+    if (look) url.searchParams.set("preview_template", look);
   }
   return `${url.pathname}${url.search}`;
 }

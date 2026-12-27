@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { storeFetch } from "@/lib/storefront/client";
+import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { friendlyStoreError } from "@/lib/storefront/errors";
 
 type Mode = "login" | "register";
@@ -19,6 +20,7 @@ export default function AccountLogin() {
 function LoginBody() {
   const router = useRouter();
   const pathname = usePathname();
+  const storeHref = useStoreHref();
   const params = useSearchParams();
   const next = params.get("next") || "/account";
   const [mode, setMode] = useState<Mode>("login");

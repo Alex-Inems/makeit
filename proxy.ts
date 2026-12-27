@@ -39,6 +39,8 @@ function storeHost(request: NextRequest, slug: string) {
 function withPreviewHeader(request: NextRequest, headers = new Headers(request.headers)) {
   const preview = request.nextUrl.searchParams.get("preview_theme_id");
   if (preview) headers.set("x-makeit-preview-theme", preview);
+  const look = request.nextUrl.searchParams.get("preview_template");
+  if (look) headers.set("x-makeit-preview-template", look);
   return headers;
 }
 
@@ -50,7 +52,9 @@ function withStoreHeaders(request: NextRequest, slug: string) {
 
 function nextWithPreview(request: NextRequest) {
   const headers = withPreviewHeader(request);
-  if (!request.nextUrl.searchParams.get("preview_theme_id")) return NextResponse.next();
+  if (!request.nextUrl.searchParams.get("preview_theme_id") && !request.nextUrl.searchParams.get("preview_template")) {
+    return NextResponse.next();
+  }
   return NextResponse.next({ request: { headers } });
 }
 

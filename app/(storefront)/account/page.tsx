@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { formatMoney } from "@/lib/shop/money";
-import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { storeFetch } from "@/lib/storefront/client";
+import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { formatOrderDate, orderStatusClass, orderStatusLabel, type OrderLineView } from "@/lib/storefront/orders";
 import { ProductImage } from "@/components/storefront/placeholder";
 
@@ -18,6 +19,7 @@ export default function AccountPage() {
 
 function AccountBody() {
   const pathname = usePathname();
+  const storeHref = useStoreHref();
   const router = useRouter();
   const [data, setData] = useState<{
     customer: { email: string; first_name: string | null } | null;

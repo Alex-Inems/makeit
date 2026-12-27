@@ -2,7 +2,17 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ImageUpload } from "@/components/admin/image-upload";
+import { TemplateThumb } from "@/components/admin/template-thumb";
 import { STORE_LOOKS, layoutForLook } from "@/lib/storefront/templates";
+
+function storeOrigin(domain: string) {
+  const host = domain.replace(/^https?:\/\//, "");
+  if (!host) return "/";
+  if (typeof window === "undefined") return `http://${host}`;
+  const port = window.location.port;
+  const withPort = port && !host.includes(":") ? `${host}:${port}` : host;
+  return `${window.location.protocol}//${withPort}`;
+}
 
 type Tab = "templates" | "brand" | "layout" | "style";
 
@@ -39,8 +49,8 @@ export default function Page() {
         setShowBio(brand.show_bio !== false);
         setColor(String(json.shop?.brand_color || "#E87B45"));
         setHideBrand(Boolean(brand.hide_yangaa_branding));
-        const slug = json.shop?.slug || json.shop?.shop_domain;
-        if (slug) setStoreUrl(`http://${String(slug).replace(/^https?:\/\//, "")}`);
+        const slug = json.shop?.primary_domain || json.shop?.shop_domain || json.shop?.slug;
+        if (slug) setStoreUrl(storeOrigin(String(slug)));
       })
       .catch(() => undefined);
   }, []);
@@ -139,18 +149,35 @@ export default function Page() {
               Physical Products
             </button>
           </div>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {looks.map((item) => (
-              <article key={item.id} className={`rounded-2xl border p-4 ${look === item.id ? "border-[#ff751f]" : "border-[#ece7f2]"} bg-white`}>
-                <button type="button" className="w-full text-left" onClick={() => setLook(item.id)}>
-                  <div className="mb-3 h-28 rounded-xl bg-[#faf8fb]" />
-                  <p className="font-semibold">{item.name}</p>
-                </button>
-                <a href={`${storeUrl}?preview_template=${item.id}`} className="mt-2 inline-block text-[13px] font-medium text-[#ff751f]">
-                  Preview
-                </a>
-              </article>
-            ))}
+          <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4">
+            {looks.map((item) => {
+              const selected = look === item.id;
+              const previewHref = `${storeUrl}${storeUrl.includes("?") ? "&" : "?"}preview_template=${item.id}`;
+              return (
+                <article key={item.id} className="flex flex-col gap-2">
+                  <div
+                    className={`group relative aspect-[4/3] w-full overflow-hidden rounded-xl border bg-[#faf8fb] ${
+                      selected ? "border-[#ff751f] ring-2 ring-[#ff751f]" : "border-[#ece7f2]"
+                    }`}
+                  >
+                    <button type="button" className="absolute inset-0" title={item.name} onClick={() => setLook(item.id)}>
+                      <TemplateThumb id={item.id} name={item.name} />
+                    </button>
+                    <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 opacity-100 transition-opacity sm:bg-black/0 sm:opacity-0 sm:group-hover:bg-black/10 sm:group-hover:opacity-100">
+                      <a
+                        href={previewHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="pointer-events-auto inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-[#1d2433] shadow-sm"
+                      >
+                        Preview
+                      </a>
+                    </span>
+                  </div>
+                  <p className="text-[14px] font-medium text-[#1d2433]">{item.name}</p>
+                </article>
+              );
+            })}
           </div>
         </section>
       ) : null}

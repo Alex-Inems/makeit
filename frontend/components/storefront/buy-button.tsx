@@ -2,7 +2,8 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useState } from "react";
-import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { storeFetch } from "@/lib/storefront/client";
+import { useStoreHref } from "@/lib/storefront/use-store-href";
 
 export function BuyButton({ variantId }: { variantId: string }) {
   return (
@@ -15,6 +16,7 @@ export function BuyButton({ variantId }: { variantId: string }) {
 function BuyButtonInner({ variantId }: { variantId: string }) {
   const router = useRouter();
   const pathname = usePathname();
+  const storeHref = useStoreHref();
   const [adding, setAdding] = useState(false);
 
   async function add() {

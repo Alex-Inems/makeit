@@ -15,7 +15,8 @@ import {
   type StoreProduct,
   type StoreVariant,
 } from "@/lib/storefront/model";
-import { storeFetch, storeHref } from "@/lib/storefront/client";
+import { storeFetch } from "@/lib/storefront/client";
+import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { friendlyStoreError } from "@/lib/storefront/errors";
 import { ProductCard } from "./product-card";
 import { ProductGallery } from "../product-gallery";
@@ -91,6 +92,7 @@ export function Template2ProductView({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const storeHref = useStoreHref();
   const groups = useMemo(() => optionGroups(product), [product]);
   const [variant, setVariant] = useState<StoreVariant | null>(primaryVariant(product));
   const [selected, setSelected] = useState<Record<string, string>>(() => {
