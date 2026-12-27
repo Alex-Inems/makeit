@@ -52,7 +52,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         .catch(() => ({} as Record<string, unknown>));
       const onboarding = json.onboarding as { needed?: boolean } | undefined;
       if (onboarding?.needed) {
-        location.assign("/admin/setup");
+        location.assign("/dashboard/setup");
         return;
       }
       const shop = json.shop as { name?: string; plan?: string; shop_domain?: string; primary_domain?: string } | undefined;
@@ -112,14 +112,14 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             <span className={`absolute left-0 block h-0.5 w-4 bg-ink transition ${navOpen ? "top-1.5 -rotate-45" : "top-3"}`} />
           </span>
         </button>
-        <Link href="/admin" className="flex shrink-0 items-center gap-2 pr-1 text-ink" aria-label="Yangaa home">
+        <Link href="/dashboard" className="flex shrink-0 items-center gap-2 pr-1 text-ink" aria-label="Yangaa home">
           <span className="hidden md:inline-flex">
             <MakeitMark fill="#1E40AF" />
           </span>
           <span className="text-[15px] font-semibold md:text-[13px]">Yangaa</span>
         </Link>
         <div className="ml-auto flex items-center gap-1">
-        <Link href="/admin/orders/abandoned" aria-label="Cart" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-ink hover:bg-[#f5f6f8]">
+        <Link href="/dashboard/orders/abandoned" aria-label="Cart" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-ink hover:bg-[#f5f6f8]">
           <svg viewBox="0 0 256 256" className="h-5 w-5 fill-current" aria-hidden>
             <path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4.71-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z" />
           </svg>
@@ -233,7 +233,7 @@ function WalletFoot({ amount, hidden, onToggle }: { amount: string; hidden: bool
     <div className="px-4 pt-2">
       <div className="mb-2 border-t border-dashed border-[#e4e0ea]" />
       <div className="flex items-center justify-between gap-2 rounded-xl px-1 py-1">
-        <Link href="/admin/balance" className="min-w-0">
+        <Link href="/dashboard/balance" className="min-w-0">
           <span className="block text-[11px] font-medium text-[#98a2b3]">Wallet</span>
           <span className="block truncate text-[15px] font-semibold text-[#1d2433]">{amount}</span>
         </Link>
@@ -252,7 +252,7 @@ function WalletFoot({ amount, hidden, onToggle }: { amount: string; hidden: bool
               )}
             </svg>
           </button>
-          <Link href="/admin/settings/payments" className="grid size-8 place-items-center rounded-lg text-[#667085] hover:bg-[#fff6f0]" aria-label="Payout settings">
+          <Link href="/dashboard/settings/payments" className="grid size-8 place-items-center rounded-lg text-[#667085] hover:bg-[#fff6f0]" aria-label="Payout settings">
             <svg viewBox="0 0 256 256" className="h-4 w-4 fill-current" aria-hidden>
               <path d={gearPath} />
             </svg>
@@ -267,7 +267,7 @@ function UpgradeFoot() {
   return (
     <div className="px-4 py-3 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-4">
       <div className="mb-3 border-t border-dashed border-[#e4e0ea]" />
-      <Link href="/admin/settings/plan" className="flex items-center justify-between gap-2 rounded-xl bg-[#fff6f0] px-4 py-3 text-sm font-semibold text-[#1d2433] hover:bg-[#ece7f2]">
+      <Link href="/dashboard/settings/plan" className="flex items-center justify-between gap-2 rounded-xl bg-[#fff6f0] px-4 py-3 text-sm font-semibold text-[#1d2433] hover:bg-[#ece7f2]">
         <span className="flex items-center gap-1.5">
           Upgrade to
           <span className="inline-flex items-center rounded bg-gradient-to-r from-[#1A327D] to-[#ff751f] px-1.5 py-1 text-[11px] font-bold uppercase italic leading-none tracking-tight text-white">
@@ -373,7 +373,7 @@ function StoreMenu({
               method: "PATCH",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ id: shop.id }),
-            }).then(() => window.location.assign("/admin"));
+            }).then(() => window.location.assign("/dashboard"));
           }}
         >
           <span className="block text-[13px] font-medium">{shop.name}</span>
@@ -395,7 +395,7 @@ function StoreMenu({
         type="button"
         className="block min-h-11 w-full rounded-lg px-3 py-2 text-left text-[15px] hover:bg-[#f1f1f1] md:text-[13px]"
         onClick={() => {
-          void fetch("/api/auth/logout", { method: "POST" }).then(() => window.location.assign("/admin/login"));
+          void fetch("/api/auth/logout", { method: "POST" }).then(() => window.location.assign("/dashboard/login"));
         }}
       >
         Log out
@@ -471,7 +471,7 @@ function InboxBell() {
               items.slice(0, 12).map((item) => (
                 <Link
                   key={item.id}
-                  href={item.order_id ? `/admin/orders/${item.order_id}` : "/admin/settings/notifications"}
+                  href={item.order_id ? `/dashboard/orders/${item.order_id}` : "/dashboard/settings/notifications"}
                   className={`block border-t border-line px-3 py-2.5 ${item.read ? "" : "bg-[#fff8ee]"}`}
                   onClick={() => {
                     setOpen(false);
@@ -484,7 +484,7 @@ function InboxBell() {
               ))
             )}
           </div>
-          <Link href="/admin/settings/notifications" className="block min-h-11 border-t border-line px-3 py-2.5 text-[15px] text-accent md:text-[13px]" onClick={() => setOpen(false)}>
+          <Link href="/dashboard/settings/notifications" className="block min-h-11 border-t border-line px-3 py-2.5 text-[15px] text-accent md:text-[13px]" onClick={() => setOpen(false)}>
             Alerts
           </Link>
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { usePathname } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { storeFetch } from "@/lib/storefront/client";
 import { prefersReducedMotion } from "@/lib/storefront/defaults";
 
@@ -34,12 +34,22 @@ function campaignFallback(slug: string) {
 }
 
 export function StoreAdBanner() {
+  return (
+    <Suspense fallback={null}>
+      <StoreAdBannerInner />
+    </Suspense>
+  );
+}
+
+function StoreAdBannerInner() {
   const pathname = usePathname();
+  const previewing = Boolean(useSearchParams().get("preview_template"));
   const [ads, setAds] = useState<StoreAd[]>([]);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
+    if (previewing) return;
     let cancelled = false;
     void storeFetch("/api/shop/ads", undefined, pathname)
       .then((res) => res.json())
@@ -55,7 +65,7 @@ export function StoreAdBanner() {
     return () => {
       cancelled = true;
     };
-  }, [pathname]);
+  }, [pathname, previewing]);
 
   useEffect(() => {
     if (paused || ads.length < 2 || prefersReducedMotion()) return;
@@ -77,7 +87,7 @@ export function StoreAdBanner() {
     image.src = (next.image || "").trim() || campaignFallback(next.slug);
   }, [ads, index]);
 
-  if (!current) return null;
+  if (previewing || !current) return null;
 
   return (
     <aside className="sf-ad" aria-label="Advertisement" aria-roledescription="carousel">

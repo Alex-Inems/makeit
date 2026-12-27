@@ -87,7 +87,7 @@ function StoreChromeInner({
     const host = window.location.hostname;
     const local = host === "localhost" || host.endsWith(".localhost") || host === "lvh.me" || host.endsWith(".lvh.me");
     const origin = local ? `${window.location.protocol}//localhost${port}` : window.location.origin;
-    setChooseHref(`${origin}/admin/settings/templates?look=${preview}`);
+    setChooseHref(`${origin}/dashboard/settings/templates?look=${preview}`);
   }, [preview, dashboardUrl]);
 
   useEffect(() => {
@@ -132,8 +132,15 @@ function StoreChromeInner({
       })
       .catch(() => {
         // Same-origin fallback while cookies settle after signup.
+        const host = window.location.hostname;
+        const local = host === "localhost" || host.endsWith(".localhost") || host === "lvh.me" || host.endsWith(".lvh.me");
+        if (local) {
+          const port = window.location.port ? `:${window.location.port}` : "";
+          setDashboardUrl(`${window.location.protocol}//localhost${port}/dashboard`);
+          return;
+        }
         const app = (process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
-        if (app) setDashboardUrl(`${app}/admin`);
+        if (app) setDashboardUrl(`${app}/dashboard`);
       });
     function applyCatalog() {
       void storeFetch("/api/shop/catalog", undefined, pathname, storeHandle)

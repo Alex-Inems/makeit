@@ -9,13 +9,16 @@ export function currentStoreSlug(pathname?: string, hostname?: string) {
 export function storeHref(href: string, _pathname?: string, preview?: string | null) {
   if (!href) return "/";
   if (href.startsWith("http://") || href.startsWith("https://")) return href;
-  if (href.startsWith("/admin") || href.startsWith("/stores") || href === "/store") return "/";
+  if (href.startsWith("/dashboard") || href.startsWith("/stores") || href === "/store") return "/";
   const nested = href.match(/^\/s\/[^/]+(\/.*)?$/);
   if (nested) return nested[1] || "/";
   const path = href === "/" ? "/" : href.startsWith("/") ? href : `/${href}`;
-  if (!preview) return path;
+  const look =
+    preview ||
+    (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("preview_template") : null);
+  if (!look) return path;
   const url = new URL(path, "http://makeit.local");
-  url.searchParams.set("preview_template", preview);
+  url.searchParams.set("preview_template", look);
   return `${url.pathname}${url.search}`;
 }
 

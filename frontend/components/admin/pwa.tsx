@@ -19,8 +19,8 @@ function isIos() {
 export function useAdminPwa() {
   useEffect(() => {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
-    if (!window.location.pathname.startsWith("/admin")) return;
-    void navigator.serviceWorker.register("/admin/sw.js", { scope: "/admin/" }).catch(() => undefined);
+    if (!window.location.pathname.startsWith("/dashboard")) return;
+    void navigator.serviceWorker.register("/dashboard/sw.js", { scope: "/dashboard/" }).catch(() => undefined);
   }, []);
 }
 

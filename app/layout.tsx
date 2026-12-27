@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   icons: {
     icon: [{ url: "/yangaa-logo.png", type: "image/png" }],
     shortcut: ["/yangaa-logo.png"],
-    apple: "/admin/icons/apple-touch-icon.png",
+    apple: "/dashboard/icons/apple-touch-icon.png",
   },
 };
 

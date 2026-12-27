@@ -29,14 +29,14 @@ const nextConfig = {
   async headers() {
     return [
       {
-        source: "/admin/sw.js",
+        source: "/dashboard/sw.js",
         headers: [
           { key: "Cache-Control", value: "no-cache" },
-          { key: "Service-Worker-Allowed", value: "/admin/" },
+          { key: "Service-Worker-Allowed", value: "/dashboard/" },
         ],
       },
       {
-        source: "/admin/manifest.webmanifest",
+        source: "/dashboard/manifest.webmanifest",
         headers: [{ key: "Content-Type", value: "application/manifest+json" }],
       },
     ];

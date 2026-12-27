@@ -315,7 +315,7 @@ export function SignupWizard() {
             <OnboardNext busy={emailBusy}>Continue</OnboardNext>
             <p className="onboard-login">
               Already have a shop?{" "}
-              <Link href="/admin/login">Log in</Link>
+              <Link href="/dashboard/login">Log in</Link>
             </p>
           </>
         }
@@ -537,7 +537,7 @@ export function SignupWizard() {
           if (!busy) setStep(3);
         }}
         onDone={() => {
-          window.location.assign("/admin");
+          window.location.assign("/dashboard");
         }}
       />
     </OnboardShell>

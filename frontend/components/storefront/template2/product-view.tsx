@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { formatMoney } from "@/lib/shop/money";
 import {
   primaryVariant,
@@ -93,6 +93,7 @@ export function Template2ProductView({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const previewing = Boolean(useSearchParams().get("preview_template"));
   const storeHref = useStoreHref();
   const groups = useMemo(() => optionGroups(product), [product]);
   const [variant, setVariant] = useState<StoreVariant | null>(primaryVariant(product));
@@ -190,7 +191,15 @@ export function Template2ProductView({
   return (
     <main className="sf-page sf-product sf-details">
       <header className="sf-look-bar">
-        <button type="button" className="sf-look-back" aria-label="Back" onClick={() => router.back()}>
+        <button
+          type="button"
+          className="sf-look-back"
+          aria-label="Back"
+          onClick={() => {
+            if (previewing) router.push(storeHref("/", pathname));
+            else router.back();
+          }}
+        >
           <BackIcon />
         </button>
         <h1>Details</h1>

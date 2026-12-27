@@ -4,7 +4,7 @@
 export function goAdminOverview(delayMs = 120) {
   if (typeof window === "undefined") return;
   const go = () => {
-    window.location.assign("/admin");
+    window.location.assign("/dashboard");
   };
   if (delayMs <= 0) {
     go();

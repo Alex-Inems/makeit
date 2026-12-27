@@ -14,6 +14,6 @@ export default function Page() {
 
 async function Gate() {
   const jar = await cookies();
-  if (hasSupabaseAuthCookie(jar)) redirect("/admin");
+  if (hasSupabaseAuthCookie(jar)) redirect("/dashboard");
   return <LandingPage />;
 }

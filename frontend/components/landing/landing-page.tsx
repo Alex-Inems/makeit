@@ -77,7 +77,7 @@ export function LandingPage() {
               </p>
               <p className="land-hero-kicker">No coding. No complicated setup. No waiting around in the DMs.</p>
               <div className="land-hero-actions">
-                <Link href="/admin/signup" className="land-btn land-btn-primary">
+                <Link href="/dashboard/signup" className="land-btn land-btn-primary">
                   Create your free store
                 </Link>
                 <a href="#how-it-works" className="land-btn land-btn-secondary">
@@ -296,7 +296,7 @@ export function LandingPage() {
                 Your Instagram page gets attention. Your WhatsApp gets enquiries. Give your products a home beyond social
                 media.
               </p>
-              <Link href="/admin/signup" className="land-btn land-btn-primary">
+              <Link href="/dashboard/signup" className="land-btn land-btn-primary">
                 Create your store for free
               </Link>
             </Reveal>
@@ -345,7 +345,7 @@ export function LandingPage() {
                 All in one place.
               </p>
               <div className="land-setup-actions">
-                <Link href="/admin/signup" className="land-btn land-btn-primary">
+                <Link href="/dashboard/signup" className="land-btn land-btn-primary">
                   Create your free store
                 </Link>
                 <GoogleSignInButton from="signup" className="land-btn land-google" />
@@ -391,7 +391,7 @@ export function LandingPage() {
                     <li><PlanCheck />Automatic local payments</li>
                     <li><PlanCheck />2 automations</li>
                   </ul>
-                  <Link href="/admin/signup" className="land-plan-cta">
+                  <Link href="/dashboard/signup" className="land-plan-cta">
                     Start for free
                   </Link>
                 </div>
@@ -416,7 +416,7 @@ export function LandingPage() {
                     <li><PlanCheck />Yangaa POS app</li>
                     <li><PlanCheck />3 staff accounts</li>
                   </ul>
-                  <Link href="/admin/signup" className="land-plan-cta">
+                  <Link href="/dashboard/signup" className="land-plan-cta">
                     Start 7-day free trial
                   </Link>
                 </div>
@@ -441,7 +441,7 @@ export function LandingPage() {
                     <li><PlanCheck />Remove Yangaa branding</li>
                     <li><PlanCheck />5 staff accounts</li>
                   </ul>
-                  <Link href="/admin/signup" className="land-plan-cta">
+                  <Link href="/dashboard/signup" className="land-plan-cta">
                     Start 7-day free trial
                   </Link>
                 </div>
@@ -457,7 +457,7 @@ export function LandingPage() {
                 <span className="land-pill"><PillMark />FAQs</span>
                 <h2>Frequently asked questions</h2>
               </div>
-              <Link href="/admin/signup" className="land-btn land-btn-primary">
+              <Link href="/dashboard/signup" className="land-btn land-btn-primary">
                 Get started
               </Link>
             </Reveal>
@@ -476,7 +476,7 @@ export function LandingPage() {
             </h2>
             <p>Stop making every sale start with a conversation. Create your online store, showcase what you sell, and let customers shop at their convenience.</p>
             <div className="land-setup-actions">
-              <Link href="/admin/signup" className="land-btn land-btn-primary">
+              <Link href="/dashboard/signup" className="land-btn land-btn-primary">
                 Create your free store
               </Link>
               <GoogleSignInButton from="signup" className="land-btn land-google" />
@@ -513,7 +513,7 @@ export function LandingPage() {
               <h2>Support</h2>
               <a href="#faq">Help centre</a>
               <a href="#faq">FAQs</a>
-              <Link href="/admin/login">Contact support</Link>
+              <Link href="/dashboard/login">Contact support</Link>
             </div>
             <div>
               <h2>Legal</h2>

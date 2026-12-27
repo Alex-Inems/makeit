@@ -16,7 +16,7 @@ export const viewport: Viewport = {
 };
 
 const YANGAA_ICON = "/yangaa-logo.png";
-const YANGAA_APPLE = "/admin/icons/apple-touch-icon.png";
+const YANGAA_APPLE = "/dashboard/icons/apple-touch-icon.png";
 
 export async function generateMetadata(): Promise<Metadata> {
   const shop = await storefrontReady();

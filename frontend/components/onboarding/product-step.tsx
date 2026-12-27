@@ -106,7 +106,7 @@ export function ProductStep({
       if (res.status === 401) {
         onBusy(false);
         onError("Session expired. Log in again, then add your product.");
-        window.setTimeout(() => window.location.assign("/admin/login?from=/admin/products/new"), 900);
+        window.setTimeout(() => window.location.assign("/dashboard/login?from=/dashboard/products/new"), 900);
         return;
       }
       if (!res.ok || !json.product?.id) {

@@ -12,7 +12,7 @@ import {
 import { supabaseAuthConfigured } from "@/lib/env";
 
 export async function GET(request: NextRequest) {
-  const from = request.nextUrl.searchParams.get("from") === "signup" ? "/admin/signup" : "/admin/login";
+  const from = request.nextUrl.searchParams.get("from") === "signup" ? "/dashboard/signup" : "/dashboard/login";
   if (!supabaseAuthConfigured() || !googleAuthConfigured()) {
     const url = new URL(from, request.url);
     url.searchParams.set("error", "Google sign-in is not configured.");

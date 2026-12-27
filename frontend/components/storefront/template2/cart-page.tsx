@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { formatMoney } from "@/lib/shop/money";
 import type { CartLine } from "@/lib/storefront/model";
@@ -38,6 +38,7 @@ function CartFallback() {
 
 function CartBody() {
   const pathname = usePathname();
+  const previewing = Boolean(useSearchParams().get("preview_template"));
   const storeHref = useStoreHref();
   const router = useRouter();
   const [cart, setCart] = useState<Cart | null>(null);
@@ -116,7 +117,15 @@ function CartBody() {
   return (
     <main className="sf-page sf-cart">
       <header className="sf-look-bar">
-        <button type="button" className="sf-look-back" aria-label="Back" onClick={() => router.back()}>
+        <button
+          type="button"
+          className="sf-look-back"
+          aria-label="Back"
+          onClick={() => {
+            if (previewing) router.push(storeHref("/", pathname));
+            else router.back();
+          }}
+        >
           <BackIcon />
         </button>
         <h1>Cart</h1>

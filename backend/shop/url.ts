@@ -173,14 +173,14 @@ export function withStorePrefix(slug: string, href: string) {
   if (href.startsWith("http://") || href.startsWith("https://")) return href;
   const onStoreHost = typeof window !== "undefined" && Boolean(shopSlugFromHost(window.location.hostname));
   if (onStoreHost) {
-    if (href.startsWith("/admin") || href.startsWith("/stores")) return "/";
+    if (href.startsWith("/dashboard") || href.startsWith("/stores")) return "/";
     if (href === "/" || href === "/store") return "/";
     const nested = href.match(/^\/s\/[^/]+(\/.*)?$/);
     if (nested) return nested[1] || "/";
     return href.startsWith("/") ? href : `/${href}`;
   }
   if (!slug) return href;
-  if (href.startsWith("/admin") || href.startsWith("/stores") || href === "/") return storefrontPath(slug);
+  if (href.startsWith("/dashboard") || href.startsWith("/stores") || href === "/") return storefrontPath(slug);
   const nested = href.match(/^\/s\/([^/]+)(\/.*)?$/);
   if (nested) return `${storefrontOrigin(slug)}${nested[2] || ""}`;
   if (href === "/store") return storefrontPath(slug);

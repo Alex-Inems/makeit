@@ -102,7 +102,7 @@ export async function GET(request: Request) {
     const origin = dashboardOrigin(request);
     return Response.json({
       owner: true,
-      dashboard_url: `${origin}/admin?shop=${encodeURIComponent(shop.id)}`,
+      dashboard_url: `${origin}/dashboard?shop=${encodeURIComponent(shop.id)}`,
       shop_id: shop.id,
     });
   } catch {

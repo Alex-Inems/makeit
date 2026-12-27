@@ -282,7 +282,7 @@ export function StoreWizard() {
           if (!busy) setStep(2);
         }}
         onDone={() => {
-          window.location.assign("/admin");
+          window.location.assign("/dashboard");
         }}
       />
     </OnboardShell>

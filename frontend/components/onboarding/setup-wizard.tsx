@@ -27,7 +27,7 @@ export function SetupWizard() {
         const shop = json.shop as { name?: string; brand_color?: string; website?: string } | undefined;
         const state = parseOnboarding(json.onboarding);
         if (!state.started || state.complete) {
-          window.location.assign("/admin");
+          window.location.assign("/dashboard");
           return;
         }
         setName(shop?.name || "My shop");
@@ -36,7 +36,7 @@ export function SetupWizard() {
         setNeedLook(!state.look_set);
         setReady(true);
       })
-      .catch(() => window.location.assign("/admin"));
+      .catch(() => window.location.assign("/dashboard"));
   }, []);
 
   function pickLook(kind: "logo" | "hero", file: File | null) {
@@ -133,7 +133,7 @@ export function SetupWizard() {
           if (!busy) setNeedLook(true);
         }}
         onDone={() => {
-          window.location.assign("/admin");
+          window.location.assign("/dashboard");
         }}
       />
     </OnboardShell>

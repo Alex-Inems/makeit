@@ -18,7 +18,7 @@ import { createRouteSupabase } from "@/lib/supabase/route";
 
 function fail(request: NextRequest, message: string) {
   const next = safeGoogleNext(request.cookies.get(GOOGLE_NEXT_COOKIE)?.value);
-  const dest = next.startsWith("/admin/signup") ? "/admin/signup" : "/admin/login";
+  const dest = next.startsWith("/dashboard/signup") ? "/dashboard/signup" : "/dashboard/login";
   const url = new URL(dest, request.url);
   url.searchParams.set("error", message);
   const response = NextResponse.redirect(url);
@@ -62,9 +62,9 @@ export async function GET(request: NextRequest) {
     const shopIds = await shopIdsForAccount(account.id);
     const next = safeGoogleNext(request.cookies.get(GOOGLE_NEXT_COOKIE)?.value);
     const dest = shopIds[0]
-      ? next && !next.startsWith("/admin/login") && !next.startsWith("/admin/signup")
+      ? next && !next.startsWith("/dashboard/login") && !next.startsWith("/dashboard/signup")
         ? next
-        : "/admin/setup"
+        : "/dashboard/setup"
       : "/stores/new";
     const host = incomingHost(request.headers);
     const response = NextResponse.redirect(new URL(dest, request.url));

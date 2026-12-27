@@ -74,10 +74,10 @@ export function LandingNav() {
           <a href="#faq">Resources</a>
         </div>
         <div className="land-nav-actions">
-          <Link href="/admin/login" className="land-nav-login">
+          <Link href="/dashboard/login" className="land-nav-login">
             Log in
           </Link>
-          <Link href="/admin/signup" className="land-nav-cta">
+          <Link href="/dashboard/signup" className="land-nav-cta">
             Get started free
           </Link>
         </div>
@@ -114,10 +114,10 @@ export function LandingNav() {
           </a>
         </nav>
         <div className="land-menu-foot">
-          <Link href="/admin/signup" className="land-nav-cta" onClick={close}>
+          <Link href="/dashboard/signup" className="land-nav-cta" onClick={close}>
             Get started free
           </Link>
-          <Link href="/admin/login" className="land-menu-login" onClick={close}>
+          <Link href="/dashboard/login" className="land-menu-login" onClick={close}>
             Log in
           </Link>
         </div>

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-const REGISTER = "/admin/signup";
+const REGISTER = "/dashboard/signup";
 
 function requestUrl(input: RequestInfo | URL) {
   if (typeof input === "string") return input;

@@ -74,7 +74,7 @@ export function SelarIndex({
       .then(async (res) => {
         const json = await res.json();
         if (res.status === 401 || json.error === "Unauthorized") {
-          window.location.replace("/admin/signup");
+          window.location.replace("/dashboard/signup");
           return;
         }
         if (!cancelled) {

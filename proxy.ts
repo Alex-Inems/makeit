@@ -65,6 +65,25 @@ function rewriteToStore(request: NextRequest, slug: string, pathname: string) {
   return NextResponse.rewrite(url, { request: { headers: withStoreHeaders(request, slug) } });
 }
 
+function requestProtocol(request: NextRequest) {
+  const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  if (forwarded === "https" || forwarded === "http") return `${forwarded}:`;
+  return request.nextUrl.protocol === "https:" ? "https:" : "http:";
+}
+
+function redirectToHost(request: NextRequest, host: string, pathname = request.nextUrl.pathname) {
+  const dest = `${requestProtocol(request)}//${host}${pathname}${request.nextUrl.search}`;
+  const current = incomingHost(request.headers);
+  if (!current || current === host || hostnameOf(current) === hostnameOf(host)) {
+    return NextResponse.redirect(dest);
+  }
+  const safe = dest.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  return new NextResponse(
+    `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${safe}"><title>Redirecting</title></head><body><p><a href="${safe}">Continue</a></p><script>location.replace(${JSON.stringify(dest)})</script></body></html>`,
+    { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
+  );
+}
+
 function isPlatformApex(hostname: string) {
   const apex = configuredAppDomain();
   if (!hostname) return true;
@@ -80,18 +99,27 @@ export async function proxy(request: NextRequest) {
   const hostname = hostnameOf(host);
   let hostSlug = shopSlugFromHost(host);
 
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    const nextPath = `/dashboard${pathname.slice("/admin".length)}`;
+    const destHost =
+      hostSlug || (hostname && !isPlatformApex(hostname)) ? platformHost(request) : withPort(hostname || "localhost", hostPort(request));
+    return redirectToHost(request, destHost, nextPath);
+  }
+
   if (pathname.startsWith("/s/")) {
     const parts = pathname.split("/").filter(Boolean);
     const slug = parts[1];
     if (slug) {
       const restParts = parts.slice(2);
       const first = restParts[0] ?? "";
-      const dest = first === "admin" || first === "stores" || first === "api" || restParts.length === 0 ? "/" : `/${restParts.join("/")}`;
-      const url = request.nextUrl.clone();
-      url.host = storeHost(request, slug);
-      url.pathname = dest;
-      url.searchParams.delete("store");
-      return NextResponse.redirect(url);
+      const dest =
+        first === "admin" || first === "dashboard" || first === "stores" || first === "api" || restParts.length === 0
+          ? "/"
+          : `/${restParts.join("/")}`;
+      const search = new URLSearchParams(request.nextUrl.searchParams);
+      search.delete("store");
+      const query = search.toString();
+      return NextResponse.redirect(`${requestProtocol(request)}//${storeHost(request, slug)}${dest}${query ? `?${query}` : ""}`);
     }
   }
 
@@ -106,10 +134,8 @@ export async function proxy(request: NextRequest) {
   }
 
   if (hostSlug) {
-    if (pathname.startsWith("/admin") || pathname.startsWith("/stores")) {
-      const url = request.nextUrl.clone();
-      url.host = platformHost(request);
-      return NextResponse.redirect(url);
+    if (pathname.startsWith("/dashboard") || pathname.startsWith("/admin") || pathname.startsWith("/stores")) {
+      return redirectToHost(request, platformHost(request));
     }
     if (pathname.startsWith("/api")) {
       return NextResponse.next({ request: { headers: withStoreHeaders(request, hostSlug) } });
@@ -118,18 +144,18 @@ export async function proxy(request: NextRequest) {
     return rewriteToStore(request, hostSlug, dest);
   }
 
-  const gated = pathname.startsWith("/admin") || pathname.startsWith("/stores");
+  const gated = pathname.startsWith("/dashboard") || pathname.startsWith("/stores");
   if (!gated) return nextWithPreview(request);
   if (
-    pathname.startsWith("/admin/login") ||
-    pathname.startsWith("/admin/signup") ||
-    pathname.startsWith("/admin/verify-email")
+    pathname.startsWith("/dashboard/login") ||
+    pathname.startsWith("/dashboard/signup") ||
+    pathname.startsWith("/dashboard/verify-email")
   ) {
     return nextWithPreview(request);
   }
 
   if (!hasSupabaseAuthRequest(request)) {
-    return NextResponse.redirect(new URL("/admin/signup", request.url));
+    return NextResponse.redirect(new URL("/dashboard/signup", request.url));
   }
   return nextWithPreview(request);
 }

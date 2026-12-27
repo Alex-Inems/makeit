@@ -64,8 +64,8 @@ export function bachsDashboardUrls(origin?: string) {
   const base = (origin || publicAppOrigin()).replace(/\/$/, "");
   return {
     webhook_url: `${base}/api/bachs/webhook`,
-    bank_return_url: `${base}/admin/settings/payments/bank/done`,
-    bank_refresh_url: `${base}/admin/settings/payments/bank/refresh`,
+    bank_return_url: `${base}/dashboard/settings/payments/bank/done`,
+    bank_refresh_url: `${base}/dashboard/settings/payments/bank/refresh`,
   };
 }
 

@@ -33,10 +33,10 @@ export default function Page() {
 
 const indexes = [
   {
-    file: "app/admin/(console)/orders/drafts/page.tsx",
+    file: "app/dashboard/(console)/orders/drafts/page.tsx",
     title: "Drafts",
     resource: "draft_orders",
-    createHref: "/admin/orders/drafts/new",
+    createHref: "/dashboard/orders/drafts/new",
     createLabel: "Create order",
     columns: [
       { key: "name", label: "Draft" },
@@ -47,7 +47,7 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/orders/abandoned/page.tsx",
+    file: "app/dashboard/(console)/orders/abandoned/page.tsx",
     title: "Abandoned checkouts",
     resource: "checkouts",
     columns: [
@@ -58,10 +58,10 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/collections/page.tsx",
+    file: "app/dashboard/(console)/collections/page.tsx",
     title: "Collections",
     resource: "collections",
-    createHref: "/admin/collections/new",
+    createHref: "/dashboard/collections/new",
     createLabel: "Create collection",
     columns: [
       { key: "title", label: "Title" },
@@ -71,10 +71,10 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/purchase-orders/page.tsx",
+    file: "app/dashboard/(console)/purchase-orders/page.tsx",
     title: "Purchase orders",
     resource: "purchase_orders",
-    createHref: "/admin/purchase-orders/new",
+    createHref: "/dashboard/purchase-orders/new",
     createLabel: "Create purchase order",
     columns: [
       { key: "name", label: "Purchase order" },
@@ -85,10 +85,10 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/transfers/page.tsx",
+    file: "app/dashboard/(console)/transfers/page.tsx",
     title: "Transfers",
     resource: "transfers",
-    createHref: "/admin/transfers/new",
+    createHref: "/dashboard/transfers/new",
     createLabel: "Create transfer",
     columns: [
       { key: "name", label: "Transfer" },
@@ -97,10 +97,10 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/gift-cards/page.tsx",
+    file: "app/dashboard/(console)/gift-cards/page.tsx",
     title: "Gift cards",
     resource: "gift_cards",
-    createHref: "/admin/gift-cards/new",
+    createHref: "/dashboard/gift-cards/new",
     createLabel: "Issue gift card",
     columns: [
       { key: "code_last_characters", label: "Code" },
@@ -110,7 +110,7 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/customers/segments/page.tsx",
+    file: "app/dashboard/(console)/customers/segments/page.tsx",
     title: "Segments",
     resource: "customer_segments",
     columns: [
@@ -120,10 +120,10 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/marketing/page.tsx",
+    file: "app/dashboard/(console)/marketing/page.tsx",
     title: "Campaigns",
     resource: "marketing_campaigns",
-    createHref: "/admin/marketing/new",
+    createHref: "/dashboard/marketing/new",
     createLabel: "Create campaign",
     columns: [
       { key: "name", label: "Campaign" },
@@ -133,10 +133,10 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/marketing/automations/page.tsx",
+    file: "app/dashboard/(console)/marketing/automations/page.tsx",
     title: "Automations",
     resource: "automations",
-    createHref: "/admin/marketing/automations/new",
+    createHref: "/dashboard/marketing/automations/new",
     createLabel: "Create automation",
     columns: [
       { key: "name", label: "Automation" },
@@ -145,10 +145,10 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/discounts/page.tsx",
+    file: "app/dashboard/(console)/discounts/page.tsx",
     title: "Discounts",
     resource: "discounts",
-    createHref: "/admin/discounts/new",
+    createHref: "/dashboard/discounts/new",
     createLabel: "Create discount",
     columns: [
       { key: "title", label: "Discount" },
@@ -158,7 +158,7 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/content/metaobjects/page.tsx",
+    file: "app/dashboard/(console)/content/metaobjects/page.tsx",
     title: "Metaobjects",
     resource: "metaobject_definitions",
     columns: [
@@ -167,7 +167,7 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/content/files/page.tsx",
+    file: "app/dashboard/(console)/content/files/page.tsx",
     title: "Files",
     resource: "files",
     columns: [
@@ -178,7 +178,7 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/content/menus/page.tsx",
+    file: "app/dashboard/(console)/content/menus/page.tsx",
     title: "Menus",
     resource: "menus",
     columns: [
@@ -188,10 +188,10 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/content/blog-posts/page.tsx",
+    file: "app/dashboard/(console)/content/blog-posts/page.tsx",
     title: "Blog posts",
     resource: "articles",
-    createHref: "/admin/content/blog-posts/new",
+    createHref: "/dashboard/content/blog-posts/new",
     createLabel: "Create blog post",
     columns: [
       { key: "title", label: "Title" },
@@ -200,10 +200,10 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/markets/page.tsx",
+    file: "app/dashboard/(console)/markets/page.tsx",
     title: "Markets",
     resource: "markets",
-    createHref: "/admin/markets/new",
+    createHref: "/dashboard/markets/new",
     createLabel: "Add market",
     columns: [
       { key: "name", label: "Market" },
@@ -213,7 +213,7 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/analytics/reports/page.tsx",
+    file: "app/dashboard/(console)/analytics/reports/page.tsx",
     title: "Reports",
     resource: "reports",
     columns: [
@@ -222,7 +222,7 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/online-store/themes/page.tsx",
+    file: "app/dashboard/(console)/online-store/themes/page.tsx",
     title: "Themes",
     resource: "themes",
     columns: [
@@ -232,10 +232,10 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/online-store/pages/page.tsx",
+    file: "app/dashboard/(console)/online-store/pages/page.tsx",
     title: "Pages",
     resource: "pages",
-    createHref: "/admin/online-store/pages/new",
+    createHref: "/dashboard/online-store/pages/new",
     createLabel: "Add page",
     columns: [
       { key: "title", label: "Title" },
@@ -244,7 +244,7 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/online-store/navigation/page.tsx",
+    file: "app/dashboard/(console)/online-store/navigation/page.tsx",
     title: "Navigation",
     resource: "menus",
     columns: [
@@ -254,7 +254,7 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/online-store/domains/page.tsx",
+    file: "app/dashboard/(console)/online-store/domains/page.tsx",
     title: "Domains",
     resource: "domains",
     columns: [
@@ -264,7 +264,7 @@ const indexes = [
     ],
   },
   {
-    file: "app/admin/(console)/apps/page.tsx",
+    file: "app/dashboard/(console)/apps/page.tsx",
     title: "Apps",
     resource: "apps",
     columns: [
@@ -281,7 +281,7 @@ for (const spec of indexes) {
 }
 
 write(
-  "app/admin/(console)/analytics/page.tsx",
+  "app/dashboard/(console)/analytics/page.tsx",
   `"use client";
 
 import { useEffect, useState } from "react";
@@ -316,7 +316,7 @@ export default function AnalyticsPage() {
 );
 
 write(
-  "app/admin/(console)/analytics/live/page.tsx",
+  "app/dashboard/(console)/analytics/live/page.tsx",
   `"use client";
 
 import { Card, PageHeader } from "@/components/admin/ui";
@@ -333,7 +333,7 @@ export default function LiveViewPage() {
 );
 
 write(
-  "app/admin/(console)/marketing/attribution/page.tsx",
+  "app/dashboard/(console)/marketing/attribution/page.tsx",
   `"use client";
 
 import { Card, PageHeader } from "@/components/admin/ui";
@@ -350,16 +350,16 @@ export default function AttributionPage() {
 );
 
 write(
-  "app/admin/(console)/online-store/page.tsx",
+  "app/dashboard/(console)/online-store/page.tsx",
   `import { redirect } from "next/navigation";
 export default function OnlineStoreIndex() {
-  redirect("/admin/online-store/themes");
+  redirect("/dashboard/online-store/themes");
 }
 `,
 );
 
 write(
-  "app/admin/(console)/online-store/preferences/page.tsx",
+  "app/dashboard/(console)/online-store/preferences/page.tsx",
   `"use client";
 
 import { Field, inputClass } from "@/components/admin/ui";
@@ -399,7 +399,7 @@ function PrefsFields() {
 );
 
 write(
-  "app/admin/(console)/pos/page.tsx",
+  "app/dashboard/(console)/pos/page.tsx",
   `"use client";
 
 import { ResourceIndex } from "@/components/admin/resource-index";
@@ -429,10 +429,10 @@ export default function PosPage() {
 
 const creates = [
   {
-    file: "app/admin/(console)/collections/new/page.tsx",
+    file: "app/dashboard/(console)/collections/new/page.tsx",
     title: "Create collection",
     type: "collections",
-    back: "/admin/collections",
+    back: "/dashboard/collections",
     fields: [
       ["title", "Title"],
       ["body_html", "Description", "textarea"],
@@ -440,27 +440,27 @@ const creates = [
     ],
   },
   {
-    file: "app/admin/(console)/purchase-orders/new/page.tsx",
+    file: "app/dashboard/(console)/purchase-orders/new/page.tsx",
     title: "Create purchase order",
     type: "purchase_orders",
-    back: "/admin/purchase-orders",
+    back: "/dashboard/purchase-orders",
     fields: [
       ["name", "Name"],
       ["supplier", "Supplier"],
     ],
   },
   {
-    file: "app/admin/(console)/transfers/new/page.tsx",
+    file: "app/dashboard/(console)/transfers/new/page.tsx",
     title: "Create transfer",
     type: "transfers",
-    back: "/admin/transfers",
+    back: "/dashboard/transfers",
     fields: [["name", "Name"]],
   },
   {
-    file: "app/admin/(console)/gift-cards/new/page.tsx",
+    file: "app/dashboard/(console)/gift-cards/new/page.tsx",
     title: "Issue gift card",
     type: "gift_cards",
-    back: "/admin/gift-cards",
+    back: "/dashboard/gift-cards",
     transform: `({ initial_value, note }) => ({ initial_value: Math.round(Number(initial_value || 0) * 100), balance: Math.round(Number(initial_value || 0) * 100), note, code_last_characters: Math.random().toString(36).slice(-4).toUpperCase(), status: "active" })`,
     fields: [
       ["initial_value", "Initial value (NGN)", "number"],
@@ -468,30 +468,30 @@ const creates = [
     ],
   },
   {
-    file: "app/admin/(console)/marketing/new/page.tsx",
+    file: "app/dashboard/(console)/marketing/new/page.tsx",
     title: "Create campaign",
     type: "marketing_campaigns",
-    back: "/admin/marketing",
+    back: "/dashboard/marketing",
     fields: [
       ["name", "Name"],
       ["channel", "Channel"],
     ],
   },
   {
-    file: "app/admin/(console)/marketing/automations/new/page.tsx",
+    file: "app/dashboard/(console)/marketing/automations/new/page.tsx",
     title: "Create automation",
     type: "automations",
-    back: "/admin/marketing/automations",
+    back: "/dashboard/marketing/automations",
     fields: [
       ["name", "Name"],
       ["trigger", "Trigger"],
     ],
   },
   {
-    file: "app/admin/(console)/content/blog-posts/new/page.tsx",
+    file: "app/dashboard/(console)/content/blog-posts/new/page.tsx",
     title: "Create blog post",
     type: "articles",
-    back: "/admin/content/blog-posts",
+    back: "/dashboard/content/blog-posts",
     fields: [
       ["title", "Title"],
       ["handle", "Handle"],
@@ -500,10 +500,10 @@ const creates = [
     ],
   },
   {
-    file: "app/admin/(console)/markets/new/page.tsx",
+    file: "app/dashboard/(console)/markets/new/page.tsx",
     title: "Add market",
     type: "markets",
-    back: "/admin/markets",
+    back: "/dashboard/markets",
     fields: [
       ["name", "Name"],
       ["handle", "Handle"],
@@ -511,10 +511,10 @@ const creates = [
     ],
   },
   {
-    file: "app/admin/(console)/online-store/pages/new/page.tsx",
+    file: "app/dashboard/(console)/online-store/pages/new/page.tsx",
     title: "Add page",
     type: "pages",
-    back: "/admin/online-store/pages",
+    back: "/dashboard/online-store/pages",
     fields: [
       ["title", "Title"],
       ["handle", "Handle"],
@@ -522,10 +522,10 @@ const creates = [
     ],
   },
   {
-    file: "app/admin/(console)/orders/drafts/new/page.tsx",
+    file: "app/dashboard/(console)/orders/drafts/new/page.tsx",
     title: "Create order",
     type: "draft_orders",
-    back: "/admin/orders/drafts",
+    back: "/dashboard/orders/drafts",
     transform: `({ email, note }) => ({ name: "D" + Date.now().toString().slice(-6), email, note, status: "open" })`,
     fields: [
       ["email", "Customer email"],
@@ -562,7 +562,7 @@ export default function Page() {
 }
 
 write(
-  "app/admin/(console)/discounts/new/page.tsx",
+  "app/dashboard/(console)/discounts/new/page.tsx",
   `"use client";
 
 import { useRouter } from "next/navigation";
@@ -581,7 +581,7 @@ export default function NewDiscountPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(Object.fromEntries(form.entries())),
     });
-    router.push("/admin/discounts");
+    router.push("/dashboard/discounts");
   }
   return (
     <form onSubmit={onSubmit} className="mx-auto max-w-xl">
@@ -644,7 +644,7 @@ function settingsPage(kind) {
 }
 
 write(
-  "app/admin/(console)/settings/page.tsx",
+  "app/dashboard/(console)/settings/page.tsx",
   `"use client";
 
 import Link from "next/link";
@@ -673,7 +673,7 @@ export default function SettingsIndex() {
 );
 
 write(
-  "app/admin/(console)/settings/general/page.tsx",
+  "app/dashboard/(console)/settings/general/page.tsx",
   `"use client";
 
 import { Field, inputClass } from "@/components/admin/ui";
@@ -863,7 +863,7 @@ export default function Page() {
     <ResourceIndex
       title="Locations"
       resource="locations"
-      createHref="/admin/settings/locations/new"
+      createHref="/dashboard/settings/locations/new"
       createLabel="Add location"
       columns={[
         { key: "name", label: "Location" },
@@ -1014,11 +1014,11 @@ export default function Page() {
 };
 
 for (const [slug, source] of Object.entries(extraSettings)) {
-  write(`app/admin/(console)/settings/${slug}/page.tsx`, source);
+  write(`app/dashboard/(console)/settings/${slug}/page.tsx`, source);
 }
 
 write(
-  "app/admin/(console)/settings/locations/new/page.tsx",
+  "app/dashboard/(console)/settings/locations/new/page.tsx",
   `"use client";
 
 import { CreateResource } from "@/components/admin/create-resource";
@@ -1026,7 +1026,7 @@ import { Field, inputClass } from "@/components/admin/ui";
 
 export default function Page() {
   return (
-    <CreateResource title="Add location" type="locations" backHref="/admin/settings/locations">
+    <CreateResource title="Add location" type="locations" backHref="/dashboard/settings/locations">
       <Field label="Name"><input name="name" required className={inputClass} /></Field>
       <Field label="Address"><input name="address1" className={inputClass} /></Field>
       <Field label="City"><input name="city" className={inputClass} /></Field>

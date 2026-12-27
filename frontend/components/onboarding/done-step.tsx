@@ -33,10 +33,10 @@ export function DoneStep({ storeName, website }: { storeName: string; website: s
             Verify {email ? <strong>{email}</strong> : "your email"} to start selling. You stay signed in — this only unlocks live products.
           </p>
           <div className="onboard-actions">
-            <a className="onboard-next" href="/admin/verify-email?from=/admin">
+            <a className="onboard-next" href="/dashboard/verify-email?from=/dashboard">
               Verify email
             </a>
-            <a className="onboard-back" href="/admin">
+            <a className="onboard-back" href="/dashboard">
               Go to Home
             </a>
           </div>
@@ -62,7 +62,7 @@ export function DoneStep({ storeName, website }: { storeName: string; website: s
           <a className="onboard-next" href={website}>
             See shop
           </a>
-          <a className="onboard-back" href="/admin">
+          <a className="onboard-back" href="/dashboard">
             Go to Home
           </a>
         </div>

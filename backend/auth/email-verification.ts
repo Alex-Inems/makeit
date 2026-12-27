@@ -74,7 +74,7 @@ export async function sendMerchantVerificationEmail(email: string) {
   const { error } = await supabase.auth.resend({
     type: "signup",
     email,
-    options: origin ? { emailRedirectTo: `${origin.replace(/\/$/, "")}/admin/verify-email` } : undefined,
+    options: origin ? { emailRedirectTo: `${origin.replace(/\/$/, "")}/dashboard/verify-email` } : undefined,
   });
   if (error) {
     // Fallback: OTP email for users who already exist.
