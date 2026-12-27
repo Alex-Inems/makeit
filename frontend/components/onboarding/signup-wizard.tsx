@@ -201,16 +201,10 @@ export function SignupWizard() {
     setStep(2);
   }
 
-  async function nextFromShop() {
+  function nextFromShop() {
     const youError = validateYou();
     if (youError) {
       setError(youError);
-      setStep(1);
-      return;
-    }
-    const emailError = await ensureEmailAvailable(you.email, { quiet: true });
-    if (emailError) {
-      setError(emailError);
       setStep(1);
       return;
     }
@@ -220,8 +214,8 @@ export function SignupWizard() {
       return;
     }
     setError("");
-    void startProvision().catch(() => undefined);
     setStep(3);
+    void startProvision().catch(() => undefined);
   }
 
   async function finishLook() {
@@ -243,62 +237,33 @@ export function SignupWizard() {
       return;
     }
 
-    setBusy(true);
     setError("");
+    const alreadyReady = Boolean(provisionResultRef.current);
+    if (!alreadyReady) setBusy(true);
     try {
       const json = provisionResultRef.current || (await startProvision());
       setWebsite(storefrontPath(json.shop?.handle || handle));
-
-      async function merchantSessionReady() {
-        const me = await fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" });
-        if (me.ok) return true;
-        const login = await fetch("/api/auth/login", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            mode: "password",
-            email: normalizeEmail(you.email),
-            password: you.password,
-          }),
-        });
-        return login.ok;
-      }
-
-      let signedIn = await merchantSessionReady();
-      let shopReady = false;
-      for (let attempt = 0; attempt < 6; attempt++) {
-        if (!signedIn) signedIn = await merchantSessionReady();
-        const probe = await fetch("/api/shop/onboarding", { credentials: "same-origin", cache: "no-store" });
-        if (probe.ok) {
-          shopReady = true;
-          break;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 120 + attempt * 80));
-      }
-      if (!signedIn) {
-        setBusy(false);
-        setError("Signed up, but you’re not signed in yet. Log in with your email and password.");
-        return;
-      }
-      if (!shopReady) {
-        setBusy(false);
-        setError("Your shop is still opening. Wait a moment, then tap Looks good again.");
-        return;
-      }
-
       setBusy(false);
       setStep(4);
       void (async () => {
         try {
-          await Promise.all([
-            saveShopLook({ tagline: look.tagline, logo: look.logo, hero: look.hero }),
-            fetch("/api/shop/onboarding", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ brand_color: color, look_set: true, color_set: true }),
-            }),
-          ]);
+          let lookSaved = false;
+          for (let attempt = 0; attempt < 4 && !lookSaved; attempt++) {
+            try {
+              await Promise.all([
+                saveShopLook({ tagline: look.tagline, logo: look.logo, hero: look.hero }),
+                fetch("/api/shop/onboarding", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ brand_color: color, look_set: true, color_set: true }),
+                }),
+              ]);
+              lookSaved = true;
+            } catch (err) {
+              if (attempt === 3) throw err;
+              await new Promise((resolve) => setTimeout(resolve, 200 + attempt * 150));
+            }
+          }
           await markLookSet();
         } catch (err) {
           console.error("[onboard] look upload", err);
@@ -438,7 +403,7 @@ export function SignupWizard() {
         title="What’s your shop called?"
         hint="Pick a name people can say out loud."
         error={error}
-        onSubmit={() => void nextFromShop()}
+        onSubmit={() => nextFromShop()}
         actions={
           <>
             <OnboardNext>Continue</OnboardNext>

@@ -78,6 +78,7 @@ export async function POST(request: NextRequest) {
 
   const authJar = NextResponse.json({ ok: true });
   let authUserId: string;
+  let shop: Awaited<ReturnType<typeof provisionShopFast>>;
   try {
     const user = await createSupabaseAuthUser({
       email,
@@ -91,54 +92,50 @@ export async function POST(request: NextRequest) {
     authUserId = user.id;
 
     const supabase = createRouteSupabase(request, authJar);
-    const signedIn = await supabase.auth.signInWithPassword({ email, password });
+    notePendingSignup({
+      accountId,
+      email,
+      firstName,
+      passwordHash: pendingHash,
+      shop: { id: shopId, name: name.trim(), shop_domain: domain, email },
+    });
+    const [signedIn, createdShop] = await Promise.all([
+      supabase.auth.signInWithPassword({ email, password }),
+      provisionShopFast({
+        accountId,
+        shopId,
+        passwordHash: pendingHash,
+        email,
+        firstName,
+        phone,
+        emailVerifiedAt: null,
+        name,
+        city: body.city,
+        currency: body.currency,
+        country_code: body.country_code,
+        industry: body.industry,
+        sell_mode: body.sell_mode === "digital" ? "digital" : "store",
+        host,
+        policiesConsent: true,
+        brand_color: body.brand_color,
+        tagline: body.tagline,
+      }),
+    ]);
     if (signedIn.error || !signedIn.data.user) {
+      clearPendingSignup(accountId);
       return NextResponse.json(
         { error: signedIn.error?.message || "Could not start your session. Try logging in." },
         { status: 400 },
       );
     }
     authUserId = signedIn.data.user.id;
+    shop = createdShop;
   } catch (error) {
+    clearPendingSignup(accountId);
     const message = error instanceof Error ? error.message : "Could not create login";
     if (/already|registered|exists/i.test(message)) {
       return NextResponse.json({ error: "That email is already registered. Log in instead." }, { status: 409 });
     }
-    return NextResponse.json({ error: message }, { status: 400 });
-  }
-
-  notePendingSignup({
-    accountId,
-    email,
-    firstName,
-    passwordHash: pendingHash,
-    shop: { id: shopId, name: name.trim(), shop_domain: domain, email },
-  });
-
-  let shop;
-  try {
-    shop = await provisionShopFast({
-      accountId,
-      shopId,
-      passwordHash: pendingHash,
-      email,
-      firstName,
-      phone,
-      emailVerifiedAt: null,
-      name,
-      city: body.city,
-      currency: body.currency,
-      country_code: body.country_code,
-      industry: body.industry,
-      sell_mode: body.sell_mode === "digital" ? "digital" : "store",
-      host,
-      policiesConsent: true,
-      brand_color: body.brand_color,
-      tagline: body.tagline,
-    });
-  } catch (error) {
-    clearPendingSignup(accountId);
-    const message = error instanceof Error ? error.message : "Could not create shop";
     return NextResponse.json({ error: message }, { status: 400 });
   }
 

@@ -101,27 +101,42 @@ export async function finishProductBootstrap(
     sku?: string;
     inventory?: number;
     vendor?: string;
+    collection_id?: string;
+    variants?: Array<{ title: string; price: number; inventory?: number }>;
   },
 ) {
   const db = supabaseAdmin();
   const handle = handleize(input.sku || product.title || product.id);
-  const [, variantResult] = await Promise.all([
-    db.from("product_options").insert({ product_id: product.id, name: "Title", position: 1 }),
-    db
-      .from("product_variants")
-      .insert({
+  const extraVariants = (input.variants || []).filter((item) => item.title.trim());
+  const optionName = extraVariants.length ? "Variant" : "Title";
+  const variantRows = extraVariants.length
+    ? extraVariants.map((item, index) => ({
         product_id: product.id,
         shop_id: product.shop_id,
-        title: "Default Title",
-        sku: input.sku || handle.replace(/-/g, "").toUpperCase().slice(0, 32),
-        price: input.price ?? 0,
+        title: item.title.trim(),
+        option1: item.title.trim(),
+        sku: `${handle.replace(/-/g, "").toUpperCase().slice(0, 24)}${index + 1}`,
+        price: item.price,
         compare_at_price: input.compare_at_price ?? null,
-      })
-      .select("*")
-      .single(),
+        position: index + 1,
+      }))
+    : [
+        {
+          product_id: product.id,
+          shop_id: product.shop_id,
+          title: "Default Title",
+          sku: input.sku || handle.replace(/-/g, "").toUpperCase().slice(0, 32),
+          price: input.price ?? 0,
+          compare_at_price: input.compare_at_price ?? null,
+        },
+      ];
+  const [, variantResult] = await Promise.all([
+    db.from("product_options").insert({ product_id: product.id, name: optionName, position: 1 }),
+    db.from("product_variants").insert(variantRows).select("*"),
   ]);
-  if (variantResult.error || !variantResult.data) throw new Error(variantResult.error?.message || "Could not create variant");
-  const variant = variantResult.data;
+  const createdVariants = variantResult.data ?? [];
+  if (variantResult.error || !createdVariants.length) throw new Error(variantResult.error?.message || "Could not create variant");
+  const variant = createdVariants[0];
 
   const [{ data: item, error: itemError }, locationId, allCollection] = await Promise.all([
     db
@@ -145,7 +160,7 @@ export async function finishProductBootstrap(
       ? db.from("inventory_levels").insert({
           inventory_item_id: item.id,
           location_id: locationId,
-          available: input.inventory ?? 0,
+          available: extraVariants[0]?.inventory ?? input.inventory ?? 0,
         })
       : Promise.resolve(),
     allCollection.data?.id
@@ -155,7 +170,39 @@ export async function finishProductBootstrap(
           position: 1,
         })
       : Promise.resolve(),
+    input.collection_id && input.collection_id !== allCollection.data?.id
+      ? db.from("collection_products").insert({
+          collection_id: input.collection_id,
+          product_id: product.id,
+          position: 1,
+        })
+      : Promise.resolve(),
   ]);
+
+  if (createdVariants.length > 1) {
+    await Promise.all(
+      createdVariants.slice(1).map(async (extra, index) => {
+        const { data: extraItem } = await db
+          .from("inventory_items")
+          .insert({
+            shop_id: product.shop_id,
+            variant_id: extra.id,
+            sku: extra.sku,
+            tracked: true,
+            cost: Math.round((extra.price ?? 0) * 0.45),
+          })
+          .select("id")
+          .single();
+        if (extraItem && locationId) {
+          await db.from("inventory_levels").insert({
+            inventory_item_id: extraItem.id,
+            location_id: locationId,
+            available: extraVariants[index + 1]?.inventory ?? input.inventory ?? 0,
+          });
+        }
+      }),
+    );
+  }
 }
 
 export async function createProduct(input: {

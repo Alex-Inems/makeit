@@ -220,6 +220,13 @@ export async function finishShopCritical(input: {
         body_html: "",
         published_at: new Date().toISOString(),
       }),
+      insertShopRow("collections", {
+        shop_id: input.shopId,
+        title: "General",
+        handle: "general",
+        body_html: "",
+        published_at: new Date().toISOString(),
+      }),
     ]);
   } catch (error) {
     console.error("[provision] finish critical", error);
@@ -517,13 +524,22 @@ export async function provisionShop(input: {
       }),
     }),
     db.from("domains").insert({ shop_id: shop.id, host: uniqueDomain, kind: "primary" }),
-    db.from("collections").insert({
-      shop_id: shop.id,
-      title: "All products",
-      handle: "all",
-      body_html: "",
-      published_at: new Date().toISOString(),
-    }),
+    db.from("collections").insert([
+      {
+        shop_id: shop.id,
+        title: "All products",
+        handle: "all",
+        body_html: "",
+        published_at: new Date().toISOString(),
+      },
+      {
+        shop_id: shop.id,
+        title: "General",
+        handle: "general",
+        body_html: "",
+        published_at: new Date().toISOString(),
+      },
+    ]),
   ]);
 
   const extras = {

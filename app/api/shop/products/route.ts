@@ -116,9 +116,47 @@ export async function POST(request: Request) {
       return shopError(inserted.error);
     }
 
+    let rawVariants: unknown = fields.variants;
+    if (typeof rawVariants === "string" && rawVariants.trim()) {
+      try {
+        rawVariants = JSON.parse(rawVariants);
+      } catch {
+        rawVariants = [];
+      }
+    }
+    const variants = Array.isArray(rawVariants)
+      ? rawVariants
+          .map((item) => {
+            const variant = item as { title?: string; price?: number; inventory?: number };
+            return {
+              title: String(variant.title || "").trim(),
+              price: nairaToKobo(Number(variant.price || 0)),
+              inventory: Number(variant.inventory || 0),
+            };
+          })
+          .filter((item) => item.title)
+      : [];
+    let collectionId = fields.collection_id ? String(fields.collection_id) : "";
+    if (!collectionId) {
+      const { data: general } = await supabaseAdmin()
+        .from("collections")
+        .select("id")
+        .eq("shop_id", shop.id)
+        .eq("handle", "general")
+        .maybeSingle();
+      collectionId = general?.id || "";
+    }
     await finishProductBootstrap(
       { id: productId, shop_id: shop.id, title },
-      { price, compare_at_price: compareAt, sku, inventory, vendor: String(row.vendor) },
+      {
+        price,
+        compare_at_price: compareAt,
+        sku,
+        inventory,
+        vendor: String(row.vendor),
+        collection_id: collectionId || undefined,
+        variants,
+      },
     );
     if (isDigital || digitalFile) {
       const { setProductDigitalFlag, uploadDigitalFile } = await import("@/lib/shop/digital");

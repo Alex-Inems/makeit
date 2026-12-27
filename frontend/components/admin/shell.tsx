@@ -132,8 +132,8 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   }, [navOpen]);
 
   return (
-    <div className="min-h-svh bg-background pt-[calc(4rem+env(safe-area-inset-top,0px))]">
-      <header className="fixed inset-x-0 top-0 z-40 flex min-h-16 items-center gap-2 border-b border-line bg-white px-2 pt-[env(safe-area-inset-top,0px)] text-ink sm:gap-3 sm:px-3">
+    <div className="min-h-svh bg-background pt-[calc(7.25rem+env(safe-area-inset-top,0px))] md:pt-[calc(4rem+env(safe-area-inset-top,0px))]">
+      <header className="fixed inset-x-0 top-0 z-40 flex min-h-16 flex-wrap items-center gap-2 border-b border-line bg-white px-2 pt-[env(safe-area-inset-top,0px)] text-ink sm:gap-3 sm:px-3 md:flex-nowrap">
         <button
           type="button"
           className="grid h-11 w-11 place-items-center rounded-lg text-ink hover:bg-[#f5f6f8] md:hidden"
@@ -148,11 +148,12 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             <span className={`absolute left-0 block h-0.5 w-4 bg-ink transition ${navOpen ? "top-1.5 -rotate-45" : "top-3"}`} />
           </span>
         </button>
-        <Link href="/admin" className="flex shrink-0 items-center gap-2 pr-1 text-ink" aria-label="Yangaa home">
+        <Link href="/admin" className="hidden shrink-0 items-center gap-2 pr-1 text-ink md:flex" aria-label="Yangaa home">
           <MakeitMark fill="#1E40AF" />
           <span className="text-[13px] font-semibold">Yangaa</span>
         </Link>
-        <div className="relative min-w-0 flex-1 md:mx-auto md:max-w-[560px]">
+        <div className="order-last w-full basis-full pb-2 md:order-none md:relative md:mx-auto md:w-auto md:max-w-[560px] md:flex-1 md:basis-auto md:pb-0">
+        <div className="relative min-w-0">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
             ref={searchRef}
@@ -177,6 +178,8 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             </div>
           ) : null}
         </div>
+        </div>
+        <div className="ml-auto flex items-center gap-1 md:ml-0">
         <Link href="/admin/orders/abandoned" aria-label="Cart" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-ink hover:bg-[#f5f6f8]">
           <svg viewBox="0 0 256 256" className="h-5 w-5 fill-current" aria-hidden>
             <path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4.71-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z" />
@@ -205,6 +208,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           </button>
           {switcher ? <StoreMenu shops={shops} websiteHref={websiteHref} onClose={() => setSwitcher(false)} /> : null}
         </div>
+        </div>
       </header>
       {navOpen ? (
         <button type="button" className="fixed inset-0 z-30 bg-[rgba(15,23,42,0.36)] md:hidden" aria-label="Close menu" onClick={() => setNavOpen(false)} />
@@ -212,8 +216,12 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       <div className="md:pl-[256px]">
         <aside
           id="admin-nav"
-          className={`fixed top-[calc(4rem+env(safe-area-inset-top,0px))] bottom-0 left-0 z-40 w-[min(280px,86vw)] flex-col border-r border-[#ece7f2] bg-white md:w-[256px] ${navOpen ? "flex" : "hidden md:flex"}`}
+          className={`fixed top-[calc(7.25rem+env(safe-area-inset-top,0px))] bottom-0 left-0 z-40 w-[min(280px,86vw)] flex-col border-r border-[#ece7f2] bg-white md:top-[calc(4rem+env(safe-area-inset-top,0px))] md:w-[256px] ${navOpen ? "flex" : "hidden md:flex"}`}
         >
+          <Link href="/admin" className="flex items-center gap-2 px-4 pt-4 text-ink md:hidden" aria-label="Yangaa home" onClick={() => setNavOpen(false)}>
+            <MakeitMark fill="#1E40AF" />
+            <span className="text-[15px] font-semibold">Yangaa</span>
+          </Link>
           <OwnerBlock name={shopName} storeHref={websiteHref} />
           <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3 pb-24 md:pb-3">
             <SideMenu pathname={pathname} onPick={() => setNavOpen(false)} />
