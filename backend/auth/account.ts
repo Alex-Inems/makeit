@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { resolveMerchantFromSupabaseUser } from "./resolve-merchant";
 import { supabaseAuthConfigured } from "@/lib/env/public";
 
@@ -21,6 +22,7 @@ export const getAccount = cache(async (): Promise<Account | null> => {
     if (error || !data.user) return null;
     return resolveMerchantFromSupabaseUser(data.user);
   } catch (error) {
+    unstable_rethrow(error);
     console.error("[auth] getAccount", error);
     return null;
   }

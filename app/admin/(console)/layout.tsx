@@ -31,15 +31,21 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default async function ConsoleLayout({ children }: { children: React.ReactNode }) {
-  await requireMerchantPage();
+export default function ConsoleLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="admin-app">
       <Suspense fallback={<div className="min-h-svh bg-background" />}>
-        <AdminAuthGate>
-          <AdminShell>{children}</AdminShell>
-        </AdminAuthGate>
+        <MerchantConsole>{children}</MerchantConsole>
       </Suspense>
     </div>
+  );
+}
+
+async function MerchantConsole({ children }: { children: React.ReactNode }) {
+  await requireMerchantPage();
+  return (
+    <AdminAuthGate>
+      <AdminShell>{children}</AdminShell>
+    </AdminAuthGate>
   );
 }
