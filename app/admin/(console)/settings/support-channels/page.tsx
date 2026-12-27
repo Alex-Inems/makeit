@@ -1,7 +1,7 @@
 "use client";
 
 import { Field, inputClass } from "@/components/admin/ui";
-import { SettingsForm } from "@/components/admin/settings-form";
+import { SettingsForm, shopValue } from "@/components/admin/settings-form";
 
 const CHANNELS = [
   { name: "facebook", label: "Facebook", placeholder: "https://facebook.com/" },
@@ -32,24 +32,30 @@ export default function Page() {
       }}
     >
       {(current) => {
-        const saved = ((current.settings.brand as { support_channels?: Record<string, string> } | undefined)?.support_channels || {}) as Record<
-          string,
-          string
-        >;
+        const brand = (current.settings.brand || {}) as { support_channels?: Record<string, string>; whatsapp?: string };
+        const saved = (brand.support_channels || {}) as Record<string, string>;
+        const fallback: Record<string, string> = {
+          whatsapp: brand.whatsapp || shopValue(current.shop, "phone"),
+          phone: shopValue(current.shop, "phone"),
+          email: shopValue(current.shop, "email") || current.account?.email || "",
+        };
         return (
           <>
-            {CHANNELS.map((channel) => (
+            {CHANNELS.map((channel) => {
+              const value = saved[channel.name] || fallback[channel.name] || "";
+              return (
               <div key={channel.name} className="rounded-xl border border-line p-3">
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <p className="font-medium">{channel.label}</p>
-                  <span className="text-[12px] text-muted">{saved[channel.name] ? "Connected" : "Disconnected · Not Setup"}</span>
+                  <span className="text-[12px] text-muted">{value ? "Connected" : "Disconnected · Not Setup"}</span>
                 </div>
                 <Field label={channel.label}>
-                  <input name={channel.name} defaultValue={saved[channel.name] || ""} placeholder={channel.placeholder} className={inputClass} />
+                  <input name={channel.name} defaultValue={value} placeholder={channel.placeholder} className={inputClass} />
                 </Field>
                 {channel.name === "email" ? <p className="mt-1 text-[12px] text-muted">Also used as the reply-to address on customer receipts</p> : null}
               </div>
-            ))}
+              );
+            })}
           </>
         );
       }}

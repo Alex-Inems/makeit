@@ -1772,6 +1772,15 @@ a.onboard-back {
   }
 }
 
+.admin-wa-thread {
+  background-color: #efeae2;
+  background-image:
+    radial-gradient(rgba(17, 27, 33, 0.05) 1px, transparent 1px),
+    radial-gradient(rgba(17, 27, 33, 0.04) 1px, transparent 1px);
+  background-position: 0 0, 12px 12px;
+  background-size: 24px 24px;
+}
+
 /* iOS Safari zooms the page when a focused field is under 16px. */
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="file"]),
 textarea,

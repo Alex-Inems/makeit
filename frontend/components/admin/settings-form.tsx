@@ -9,6 +9,7 @@ type SettingsPayload = { shop?: Record<string, unknown>; settings?: Record<strin
 type SettingsCurrent = {
   shop: Record<string, unknown>;
   settings: Record<string, unknown>;
+  account?: { first_name?: string | null; last_name?: string | null; email?: string } | null;
   paystack?: Record<string, unknown>;
   bachs?: Record<string, unknown>;
 };
@@ -39,6 +40,7 @@ export function SettingsForm({
     setCurrent({
       shop: json.shop ?? {},
       settings: json.settings ?? {},
+      account: json.account ?? null,
       paystack: json.paystack,
       bachs: json.bachs,
     });
@@ -68,6 +70,7 @@ export function SettingsForm({
         setCurrent({
           shop: json.shop ?? current.shop,
           settings: json.settings ?? current.settings,
+          account: json.account ?? current.account,
           paystack: current.paystack,
           bachs: current.bachs,
         });

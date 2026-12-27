@@ -41,10 +41,10 @@ export default function Page() {
         return (
           <>
             <Field label="First Name*">
-              <input name="first_name" defaultValue={brand.first_name || ""} placeholder="Enter your first name" className={inputClass} />
+              <input name="first_name" defaultValue={brand.first_name || current.account?.first_name || ""} placeholder="Enter your first name" className={inputClass} />
             </Field>
             <Field label="Last Name*">
-              <input name="last_name" defaultValue={brand.last_name || ""} placeholder="Enter your last name" className={inputClass} />
+              <input name="last_name" defaultValue={brand.last_name || current.account?.last_name || ""} placeholder="Enter your last name" className={inputClass} />
             </Field>
             <Field label="E-mail Address">
               <input name="email" type="email" defaultValue={shopValue(current.shop, "email")} className={inputClass} />

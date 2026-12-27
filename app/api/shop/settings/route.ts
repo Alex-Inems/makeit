@@ -5,6 +5,7 @@ import { bachsDashboardUrls, bachsWebhookSecrets, marketplaceBachsReady } from "
 import { connectReady, ensureInstantPayoutSchedule, ensureShopConnectedAccount, loadShopConnect } from "@/lib/shop/bachs-accounts";
 import { platformFeePercent } from "@/lib/shop/platform-fee";
 import { getShop } from "@/lib/shop/shop";
+import { getAccount } from "@/lib/auth/account";
 
 function settingsForClient(settings: Record<string, unknown> | null | undefined) {
   if (!settings) return settings;
@@ -32,6 +33,7 @@ export async function GET() {
   if (denied) return denied;
   try {
     const shop = await getShop();
+    const account = await getAccount();
     if (marketplaceBachsReady()) {
       await ensureShopConnectedAccount(shop);
     }
@@ -53,6 +55,7 @@ export async function GET() {
     }
     return Response.json({
       shop,
+      account: account ? { first_name: account.first_name, last_name: account.last_name, email: account.email } : null,
       settings: settingsForClient(current),
       bachs: bachsDashboard(connect),
     });

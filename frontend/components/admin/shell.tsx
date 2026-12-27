@@ -10,6 +10,7 @@ import { storefrontHost, storefrontPath } from "@/lib/shop/url";
 import { useAdminPwa } from "./pwa";
 import { MakeitMark, icons } from "./icons";
 import { SideGlyph, gearPath } from "./side-icons";
+import { SupportWidget } from "./support-widget";
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
@@ -189,6 +190,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           );
         })}
       </nav>
+      <SupportWidget />
     </div>
   );
 }
