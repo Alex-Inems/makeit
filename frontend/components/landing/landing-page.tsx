@@ -6,6 +6,7 @@ import { LandingFaq } from "@/components/landing/landing-faq";
 import { LandingNav } from "@/components/landing/landing-nav";
 import { Reveal } from "@/components/landing/reveal";
 import { SalesCount } from "@/components/landing/sales-count";
+import { GoogleSignInButton } from "@/components/admin/google-sign-in";
 import { MakeitMark } from "@/components/admin/icons";
 import "./landing.css";
 
@@ -83,6 +84,7 @@ export function LandingPage() {
                   Explore how it works
                 </a>
               </div>
+              <GoogleSignInButton from="signup" className="land-btn land-google" />
               <HeroChat />
               <p className="land-hero-ready">Your store is ready when your customers are.</p>
             </div>
@@ -342,9 +344,12 @@ export function LandingPage() {
                 You can create your account, set up the store, add products, share the link, and start receiving orders.
                 All in one place.
               </p>
-              <Link href="/admin/signup" className="land-btn land-btn-primary">
-                Create your free store
-              </Link>
+              <div className="land-setup-actions">
+                <Link href="/admin/signup" className="land-btn land-btn-primary">
+                  Create your free store
+                </Link>
+                <GoogleSignInButton from="signup" className="land-btn land-google" />
+              </div>
             </Reveal>
             <ol className="land-setup-list">
               {SETUP.map((item, index) => (
@@ -470,9 +475,12 @@ export function LandingPage() {
               <span>Give them a store to visit.</span>
             </h2>
             <p>Stop making every sale start with a conversation. Create your online store, showcase what you sell, and let customers shop at their convenience.</p>
-            <Link href="/admin/signup" className="land-btn land-btn-primary">
-              Create your free store
-            </Link>
+            <div className="land-setup-actions">
+              <Link href="/admin/signup" className="land-btn land-btn-primary">
+                Create your free store
+              </Link>
+              <GoogleSignInButton from="signup" className="land-btn land-google" />
+            </div>
             <p className="land-cta-note">No coding. No complicated setup. Just a better way to sell online.</p>
           </Reveal>
         </section>

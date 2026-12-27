@@ -4,6 +4,7 @@ import {
   GOOGLE_NEXT_COOKIE,
   GOOGLE_STATE_COOKIE,
   GOOGLE_VERIFIER_COOKIE,
+  clearGoogleCookieOptions,
   exchangeGoogleCode,
   googleAuthConfigured,
   safeGoogleNext,
@@ -21,12 +22,12 @@ function fail(request: NextRequest, message: string) {
   const url = new URL(dest, request.url);
   url.searchParams.set("error", message);
   const response = NextResponse.redirect(url);
-  clearGoogleCookies(response);
+  clearGoogleCookies(request, response);
   return response;
 }
 
-function clearGoogleCookies(response: NextResponse) {
-  const clear = { path: "/", maxAge: 0 };
+function clearGoogleCookies(request: NextRequest, response: NextResponse) {
+  const clear = clearGoogleCookieOptions(request);
   response.cookies.set(GOOGLE_STATE_COOKIE, "", clear);
   response.cookies.set(GOOGLE_VERIFIER_COOKIE, "", clear);
   response.cookies.set(GOOGLE_NEXT_COOKIE, "", clear);
@@ -77,7 +78,7 @@ export async function GET(request: NextRequest) {
     } else {
       response.cookies.set(SHOP_COOKIE, "", { ...shopCookie(host), maxAge: 0 });
     }
-    clearGoogleCookies(response);
+    clearGoogleCookies(request, response);
     return response;
   } catch (caught) {
     const message = caught instanceof Error ? caught.message : "Google sign-in failed.";

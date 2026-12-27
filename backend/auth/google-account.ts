@@ -2,6 +2,7 @@ import "server-only";
 
 import type { User } from "@supabase/supabase-js";
 import { normalizeEmail } from "@/lib/auth/email";
+import { markAccountEmailVerified } from "@/lib/auth/email-verification";
 import { ensureMerchantAccount } from "@/lib/auth/supabase-bridge";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -63,6 +64,7 @@ export async function ensureGoogleAuthUser(input: {
     email,
     firstName: input.firstName || (user.user_metadata?.full_name as string) || null,
   });
+  await markAccountEmailVerified(account.id);
   return { user, account };
 }
 

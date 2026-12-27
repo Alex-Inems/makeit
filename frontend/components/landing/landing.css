@@ -538,6 +538,31 @@ html.land-locked {
   margin-top: 4px;
 }
 
+.land-google {
+  margin-top: 10px;
+  width: fit-content;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: #fff;
+  color: #1f1f1f;
+}
+
+.land-google:hover {
+  background: #f3f4f6;
+}
+
+.land-setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.land-setup .land-google,
+.land-cta .land-google {
+  margin-top: 0;
+  border-color: #dadce0;
+}
+
 .land-btn {
   display: inline-flex;
   align-items: center;
@@ -2097,6 +2122,11 @@ html.land-locked {
   .land-btn {
     height: 48px;
     font-size: 16px;
+  }
+
+  .land-google,
+  .land-setup-actions {
+    width: 100%;
   }
 
   .land-hero-actions {

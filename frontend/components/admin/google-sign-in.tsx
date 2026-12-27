@@ -1,16 +1,21 @@
 export function GoogleSignInButton({
   from,
   next,
+  className,
 }: {
   from: "login" | "signup";
   next?: string;
+  className?: string;
 }) {
   const params = new URLSearchParams({ from });
   if (next) params.set("next", next);
   return (
     <a
       href={`/api/auth/google?${params.toString()}`}
-      className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#dadce0] bg-white text-[13px] font-medium text-[#1f1f1f] hover:bg-[#f8f9fa]"
+      className={
+        className ||
+        "flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#dadce0] bg-white text-[13px] font-medium text-[#1f1f1f] hover:bg-[#f8f9fa]"
+      }
     >
       <GoogleGlyph />
       Continue with Google

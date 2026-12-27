@@ -2,7 +2,8 @@ import "server-only";
 
 import { createHash, createPublicKey, createVerify, randomBytes } from "node:crypto";
 import type { NextRequest } from "next/server";
-import { hostnameOf, incomingHost, isLocalHostname } from "@/lib/shop/url";
+import { supabaseAuthCookieOptions } from "@/lib/auth/session";
+import { canonicalPublicOrigin, configuredAppDomain, hostnameOf, incomingHost, isLocalHostname } from "@/lib/shop/url";
 
 const GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN = "https://oauth2.googleapis.com/token";
@@ -56,21 +57,28 @@ export function googleRedirectUri(request: NextRequest) {
     const proto = request.nextUrl.protocol === "https:" ? "https" : "http";
     return `${proto}://${host}/api/auth/google/callback`;
   }
+  const proto = request.headers.get("x-forwarded-proto") || (request.nextUrl.protocol === "https:" ? "https" : "http");
+  const requestOrigin = `${proto}://${host}`;
+  const apex = configuredAppDomain();
+  if (apex && (hostname === apex || hostname === `www.${apex}`)) {
+    return `${canonicalPublicOrigin(requestOrigin)}/api/auth/google/callback`;
+  }
   const configured = envValue("GOOGLE_REDIRECT_URI", "google_redirect_uri");
   if (configured) return configured;
-  const proto = request.headers.get("x-forwarded-proto") || (request.nextUrl.protocol === "https:" ? "https" : "http");
-  return `${proto}://${host}/api/auth/google/callback`;
+  return `${canonicalPublicOrigin(requestOrigin)}/api/auth/google/callback`;
 }
 
 export function googleCookieOptions(request: NextRequest) {
   const host = incomingHost(request.headers);
-  return {
+  return supabaseAuthCookieOptions(host, {
     httpOnly: true,
-    path: "/",
-    sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production" && !isLocalHostname(host),
     maxAge: 60 * 10,
-  };
+  });
+}
+
+export function clearGoogleCookieOptions(request: NextRequest) {
+  const host = incomingHost(request.headers);
+  return supabaseAuthCookieOptions(host, { maxAge: 0 });
 }
 
 export function safeGoogleNext(value: string | null | undefined) {
