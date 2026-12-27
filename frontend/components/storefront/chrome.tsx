@@ -11,7 +11,7 @@ import { storeFetch, storeHref, currentStoreSlug } from "@/lib/storefront/client
 import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
 import { isStoreTabActive, storeLook } from "@/lib/storefront/nav";
 import { parseStoreTemplate, type StoreTemplateId } from "@/lib/storefront/template";
-import { applyPreviewLook, lookName, lookThemeVars, parseStoreLook } from "@/lib/storefront/templates";
+import { applyPreviewLook, layoutForLook, lookName, lookThemeVars, parseStoreLook } from "@/lib/storefront/templates";
 import { StoreGlyph } from "./icons";
 import { storeInitial, themeVars } from "@/lib/storefront/theme";
 import { AnnouncementBar } from "./announcement-bar";
@@ -25,15 +25,17 @@ export function StoreChrome({
   brand,
   template = "1",
   previewLook,
+  savedLook,
 }: {
   children: React.ReactNode;
   brand?: StoreBrand | null;
   template?: StoreTemplateId;
   previewLook?: string | null;
+  savedLook?: string | null;
 }) {
   return (
     <Suspense fallback={<div className="sf-shell">{children}</div>}>
-      <StoreChromeInner brand={brand} template={template} previewLook={previewLook}>
+      <StoreChromeInner brand={brand} template={template} previewLook={previewLook} savedLook={savedLook}>
         {children}
       </StoreChromeInner>
     </Suspense>
@@ -45,11 +47,13 @@ function StoreChromeInner({
   brand,
   template: initialTemplate = "1",
   previewLook,
+  savedLook,
 }: {
   children: React.ReactNode;
   brand?: StoreBrand | null;
   template?: StoreTemplateId;
   previewLook?: string | null;
+  savedLook?: string | null;
 }) {
   const pathname = usePathname();
   const look = storeLook(pathname || "/");
@@ -62,6 +66,7 @@ function StoreChromeInner({
   const topRef = useRef<HTMLDivElement>(null);
 
   const preview = parseStoreLook(previewLook);
+  const chosenLook = parseStoreLook(savedLook) || parseStoreLook(live?.store_look) || parseStoreLook(brand?.store_look);
   const href = (path: string) => storeHref(path, pathname, preview);
   const shop = applyPreviewLook(live ?? brand ?? emptyStoreBrand, preview);
   const template = parseStoreTemplate(shop.store_template || initialTemplate);
@@ -96,7 +101,7 @@ function StoreChromeInner({
           name: cached.shop?.name || base.name,
           handle: cached.shop?.handle || base.handle || storeHandle,
           currency: cached.shop?.currency || base.currency || "NGN",
-          brand_color: cached.shop?.brand_color ?? base.brand_color,
+          brand_color: brand?.brand_color ?? cached.shop?.brand_color ?? base.brand_color,
           logo_url: cached.shop?.logo_url || base.logo_url,
           phone: cached.shop?.phone || base.phone,
           tagline: cached.shop?.tagline || base.tagline,
@@ -107,8 +112,8 @@ function StoreChromeInner({
           cta_label: cached.shop?.cta_label || base.cta_label,
           cta_url: cached.shop?.cta_url || base.cta_url,
           hero_style: cached.shop?.hero_style === "promo" ? "promo" : base.hero_style,
-          store_template: cached.shop?.store_template === "2" ? "2" : base.store_template,
-          store_look: cached.shop?.store_look || base.store_look,
+          store_template: brand?.store_template || (cached.shop?.store_template === "2" ? "2" : base.store_template),
+          store_look: brand?.store_look || cached.shop?.store_look || base.store_look,
           show_featured: cached.shop?.show_featured !== false,
           show_bio: cached.shop?.show_bio !== false,
           city: cached.shop?.city ?? base.city,
@@ -130,58 +135,68 @@ function StoreChromeInner({
         const app = (process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
         if (app) setDashboardUrl(`${app}/admin`);
       });
-    void storeFetch("/api/shop/catalog", undefined, pathname, storeHandle)
-      .then(async (res) => {
-        if (!res.ok) throw new Error("offline");
-        return res.json();
-      })
-      .then((json) => {
-        if (json.shop) {
-          setLive((current) => {
-            const base = current ?? emptyStoreBrand;
-            return {
-              name: json.shop.name || base.name,
-              handle: json.shop.handle || base.handle || storeHandle,
-              currency: json.shop.currency || "NGN",
-              brand_color: json.shop.brand_color,
-              logo_url: json.shop.logo_url,
-              phone: json.shop.phone || json.shop.whatsapp || base.phone,
-              tagline: json.shop.tagline || "",
-              description: json.shop.description || "",
-              banner_url: json.shop.banner_url || "",
-              video_url: json.shop.video_url || "",
-              video_poster_url: json.shop.video_poster_url || "",
-              cta_label: json.shop.cta_label || "Shop products",
-              cta_url: json.shop.cta_url || "#products",
-              hero_style: json.shop.hero_style === "promo" ? "promo" : "classic",
-              store_template: json.shop.store_template === "2" ? "2" : "1",
-              store_look: json.shop.store_look || "tuntun",
-              show_featured: json.shop.show_featured !== false,
-              show_bio: json.shop.show_bio !== false,
-              city: json.shop.city || null,
-              email: json.shop.email || null,
-              payments: json.shop.payments || base.payments,
-              pay: json.shop.pay || base.pay,
-            };
-          });
-          writeOfflineCatalog(cacheKey, {
-            savedAt: Date.now(),
-            shop: json.shop,
-            products: json.products,
-            collections: json.collections,
-          });
-        }
-        // Only surface a hard error when we have no SSR/cached brand to show.
-        if (json.error && !brand?.name && !cached?.shop) setError(json.error);
-        else setError("");
-      })
-      .catch(() => {
-        if (!brand?.name && !cached?.shop) {
-          setError("Could not load this store. Check your connection and try again.");
-        } else {
-          setError("");
-        }
-      });
+    function applyCatalog() {
+      void storeFetch("/api/shop/catalog", undefined, pathname, storeHandle)
+        .then(async (res) => {
+          if (!res.ok) throw new Error("offline");
+          return res.json();
+        })
+        .then((json) => {
+          if (json.shop) {
+            setLive((current) => {
+              const base = current ?? emptyStoreBrand;
+              return {
+                name: json.shop.name || base.name,
+                handle: json.shop.handle || base.handle || storeHandle,
+                currency: json.shop.currency || "NGN",
+                brand_color: json.shop.brand_color,
+                logo_url: json.shop.logo_url,
+                phone: json.shop.phone || json.shop.whatsapp || base.phone,
+                tagline: json.shop.tagline || "",
+                description: json.shop.description || "",
+                banner_url: json.shop.banner_url || "",
+                video_url: json.shop.video_url || "",
+                video_poster_url: json.shop.video_poster_url || "",
+                cta_label: json.shop.cta_label || "Shop products",
+                cta_url: json.shop.cta_url || "#products",
+                hero_style: json.shop.hero_style === "promo" ? "promo" : "classic",
+                store_template: preview ? base.store_template : json.shop.store_template === "2" ? "2" : "1",
+                store_look: preview ? savedLook || base.store_look || "tuntun" : json.shop.store_look || "tuntun",
+                show_featured: json.shop.show_featured !== false,
+                show_bio: json.shop.show_bio !== false,
+                city: json.shop.city || null,
+                email: json.shop.email || null,
+                payments: json.shop.payments || base.payments,
+                pay: json.shop.pay || base.pay,
+              };
+            });
+            writeOfflineCatalog(cacheKey, {
+              savedAt: Date.now(),
+              shop: preview
+                ? { ...json.shop, store_look: savedLook || json.shop.store_look, store_template: layoutForLook(savedLook, json.shop.store_template) }
+                : json.shop,
+              products: json.products,
+              collections: json.collections,
+            });
+          }
+          // Only surface a hard error when we have no SSR/cached brand to show.
+          if (json.error && !brand?.name && !cached?.shop) setError(json.error);
+          else setError("");
+        })
+        .catch(() => {
+          if (!brand?.name && !cached?.shop) {
+            setError("Could not load this store. Check your connection and try again.");
+          } else {
+            setError("");
+          }
+        });
+    }
+    applyCatalog();
+    function onVisible() {
+      if (document.visibilityState === "visible") applyCatalog();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", applyCatalog);
     void storeFetch("/api/shop/cart", undefined, pathname, storeHandle)
       .then((res) => res.json())
       .then((json) => setCount((json.lines ?? []).reduce((sum: number, line: { quantity: number }) => sum + line.quantity, 0)))
@@ -201,8 +216,12 @@ function StoreChromeInner({
       if (typeof next === "number") setCount(next);
     }
     window.addEventListener("makeit:cart", onCart);
-    return () => window.removeEventListener("makeit:cart", onCart);
-  }, [pathname, storeHandle, brand?.name]);
+    return () => {
+      window.removeEventListener("makeit:cart", onCart);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", applyCatalog);
+    };
+  }, [pathname, storeHandle, brand?.name, preview, savedLook]);
 
   useEffect(() => {
     const node = topRef.current;
@@ -227,17 +246,23 @@ function StoreChromeInner({
       className={`store-app is-store-${shop.store_look || "tuntun"}${template2 ? ` is-template-2 is-look-${look}` : ""}`}
       style={{ ...themeVars(shop.brand_color), ...lookThemeVars(shop.store_look), ["--sf-top" as string]: `${topHeight}px` }}
     >
-      <div ref={topRef} className="sf-topbar">
       {preview ? (
-        <p className="flex flex-wrap items-center justify-center gap-3 bg-[#1d2433] px-4 py-2 text-center text-[13px] text-white">
-          <span>Previewing {lookName(preview)}. This look stays private until you choose it.</span>
-          {chooseHref ? (
-            <a href={chooseHref} className="sf-preview-choose rounded-full bg-white px-3 py-1 text-[12px] font-semibold">
-              Use this template
-            </a>
-          ) : null}
+        <p className="sf-preview-bar flex flex-wrap items-center justify-center gap-3 bg-[#1d2433] px-4 py-2 text-center text-[13px] text-white">
+          {chosenLook === preview ? (
+            <span>This is your current template: {lookName(preview)}.</span>
+          ) : (
+            <>
+              <span>Previewing {lookName(preview)}. This look stays private until you choose it.</span>
+              {chooseHref ? (
+                <a href={chooseHref} className="sf-preview-choose rounded-full bg-white px-3 py-1 text-[12px] font-semibold">
+                  Use this template
+                </a>
+              ) : null}
+            </>
+          )}
         </p>
       ) : null}
+      <div ref={topRef} className="sf-topbar">
       <AnnouncementBar brand={shop} />
       <header className="sf-header">
         <div className="sf-header-inner">

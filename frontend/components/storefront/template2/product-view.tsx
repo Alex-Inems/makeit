@@ -20,6 +20,7 @@ import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { friendlyStoreError } from "@/lib/storefront/errors";
 import { ProductCard } from "./product-card";
 import { ProductGallery } from "../product-gallery";
+import { productPageCta, productTypeChip } from "@/lib/storefront/product-type";
 import { ProductReviews } from "../reviews";
 import { QuantityStepper } from "../quantity-stepper";
 import { StoreGlyph } from "../icons";
@@ -214,6 +215,7 @@ export function Template2ProductView({
 
       <div className="sf-details-copy">
       <h2 className="sf-details-title">{product.title}</h2>
+      {productTypeChip(product) ? <p className="sf-card-type">{productTypeChip(product)}</p> : null}
       <p className="sf-details-stock">{stockLabel}</p>
       {description ? (
         <p className="sf-details-desc">
@@ -289,7 +291,7 @@ export function Template2ProductView({
       ) : null}
 
       <button type="button" className="sf-cta sf-details-cta" disabled={out || adding} onClick={() => void addToCart()}>
-        {out ? "Out of Stock" : adding ? "Adding…" : digital ? "Add download to cart" : "Add to Cart"}
+        {out ? "Out of Stock" : adding ? "Adding…" : productPageCta(product)}
       </button>
       </div>
       </div>

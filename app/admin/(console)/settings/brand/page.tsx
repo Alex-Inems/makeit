@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ImageUpload } from "@/components/admin/image-upload";
 import { VideoField } from "@/components/admin/video-field";
+import { BrandColorPicker } from "@/components/admin/brand-color-picker";
 import { Field, inputClass, areaClass } from "@/components/admin/ui";
 import { SettingsForm, shopValue } from "@/components/admin/settings-form";
 
@@ -54,11 +55,12 @@ function BrandFields({
   const [banner, setBanner] = useState(brand.banner_url || "");
   const [video, setVideo] = useState(brand.video_url || "");
   const [poster, setPoster] = useState(brand.video_poster_url || "");
+  const [color, setColor] = useState(shopValue(current.shop, "brand_color") || "#E87B45");
 
   return (
     <>
       <Field label="Primary color">
-        <input name="brand_color" defaultValue={shopValue(current.shop, "brand_color") || "#E87B45"} className={inputClass} />
+        <BrandColorPicker value={color} onChange={setColor} name="brand_color" />
       </Field>
       <ImageUpload label="Logo" hint="Tap to add logo" value={logo} kind="logo" name="logo_url" onUrl={setLogo} />
       <ImageUpload

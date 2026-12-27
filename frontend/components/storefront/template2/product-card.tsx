@@ -8,6 +8,7 @@ import { primaryVariant, productPurchasable, sortedMedia, type StoreProduct } fr
 import { storeFetch } from "@/lib/storefront/client";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { gridImageSrc } from "@/lib/storefront/images";
+import { productTypeChip } from "@/lib/storefront/product-type";
 import { ProductImage } from "../placeholder";
 import { StoreGlyph } from "../icons";
 
@@ -49,6 +50,7 @@ export function ProductCard({
   const inStock = productPurchasable(product);
   const alt = media?.alt || product.title;
   const href = storeHref(`/products/${product.handle}`, pathname);
+  const typeChip = productTypeChip(product);
   const needsChoice = meaningfulVariants(product).length > 1;
 
   async function add(event: MouseEvent<HTMLButtonElement>) {
@@ -111,6 +113,7 @@ export function ProductCard({
         </button>
       </div>
       <Link href={href} className="sf-card-link">
+        {typeChip ? <p className="sf-card-type">{typeChip}</p> : null}
         <p className="sf-card-name">{product.title}</p>
         <p className={`sf-price${onSale ? " sf-price-sale" : ""}`}>
           {formatMoney(price, currency)}

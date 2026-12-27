@@ -18,6 +18,7 @@ import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { friendlyStoreError } from "@/lib/storefront/errors";
 import { ProductCard } from "./product-card";
 import { ProductGallery } from "./product-gallery";
+import { productPageCta, productTypeChip } from "@/lib/storefront/product-type";
 import { ProductReviews } from "./reviews";
 import { QuantityStepper } from "./quantity-stepper";
 import { Template2ProductView } from "./template2/product-view";
@@ -182,6 +183,7 @@ function ClassicProductView({
         onToggleSaveMedia={(mediaId) => void engage("save_media", { media_id: mediaId })}
       />
       <h1 className="sf-title">{product.title}</h1>
+      {productTypeChip(product) ? <p className="sf-card-type">{productTypeChip(product)}</p> : null}
       {digital ? <p className="sf-meta">Digital download · unlocks after payment</p> : null}
       <p className={`sf-price${onSale ? " sf-price-sale" : ""}`}>
         {formatMoney(price, brand.currency)}
@@ -211,7 +213,7 @@ function ClassicProductView({
       ) : null}
       {!out ? <QuantityStepper value={qty} max={maxQty} onChange={setQty} /> : null}
       <button ref={ctaRef} type="button" className="sf-cta" disabled={out || adding} onClick={() => void addToCart()}>
-        {out ? "Out of Stock" : adding ? "Adding…" : digital ? "Add download to cart" : "Add to Cart"}
+        {out ? "Out of Stock" : adding ? "Adding…" : productPageCta(product)}
       </button>
       <p className="sf-meta">
         {out

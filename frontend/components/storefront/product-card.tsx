@@ -8,6 +8,7 @@ import { primaryVariant, productPurchasable, sortedMedia, type StoreProduct } fr
 import { storeFetch } from "@/lib/storefront/client";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { gridImageSrc } from "@/lib/storefront/images";
+import { productCardCta, productTypeChip } from "@/lib/storefront/product-type";
 import { ProductImage } from "./placeholder";
 
 function cartCount(lines: Array<{ quantity?: number }>) {
@@ -36,6 +37,8 @@ export function ProductCard({
   const off = onSale ? discountPercent(price, compare) : 0;
   const inStock = productPurchasable(product);
   const alt = media?.alt || product.title;
+  const typeChip = productTypeChip(product);
+  const cta = productCardCta(product);
 
   async function add(event: MouseEvent<HTMLButtonElement>) {
     event.preventDefault();
@@ -69,6 +72,7 @@ export function ProductCard({
           {!inStock ? <span className="sf-badge sf-badge-muted">Out of stock</span> : null}
           <ProductImage src={gridImageSrc(media.src)} fallback={media.src} alt={alt} lazy={!eager} priority={eager} />
         </div>
+        {typeChip ? <p className="sf-card-type">{typeChip}</p> : null}
         <p className="sf-card-name">{product.title}</p>
         <p className={`sf-price${onSale ? " sf-price-sale" : ""}`}>
           {formatMoney(price, currency)}
@@ -77,7 +81,7 @@ export function ProductCard({
       </Link>
       {inStock && variant?.id ? (
         <button type="button" className="sf-card-add" onClick={(event) => void add(event)} disabled={adding}>
-          {adding ? "Adding…" : added ? "Added" : "Add"}
+          {adding ? "Adding…" : added ? "Added" : cta}
         </button>
       ) : (
         <span className="sf-card-add is-disabled">Unavailable</span>

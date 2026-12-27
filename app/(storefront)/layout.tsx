@@ -49,7 +49,7 @@ async function Chrome({ children }: { children: React.ReactNode }) {
   const template = parseStoreTemplate(layoutForLook(brand?.store_look, brand?.store_template));
   return (
     <StoreTemplateProvider initial={template}>
-      <StoreChrome brand={brand} template={template} previewLook={previewLook}>
+      <StoreChrome brand={brand} template={template} previewLook={previewLook} savedLook={loaded?.store_look}>
         {children}
       </StoreChrome>
     </StoreTemplateProvider>

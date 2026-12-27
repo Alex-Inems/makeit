@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BrandColorPicker } from "@/components/admin/brand-color-picker";
 import { ImageUpload } from "@/components/admin/image-upload";
 import { TemplateThumb } from "@/components/admin/template-thumb";
 import { STORE_LOOKS, layoutForLook, parseStoreLook } from "@/lib/storefront/templates";
@@ -20,6 +21,8 @@ export default function Page() {
   const [tab, setTab] = useState<Tab>("templates");
   const [filter, setFilter] = useState<"all" | "physical">("all");
   const [look, setLook] = useState("tuntun");
+  const [savedLook, setSavedLook] = useState("tuntun");
+  const [ready, setReady] = useState(false);
   const [logo, setLogo] = useState("");
   const [banner, setBanner] = useState("");
   const [brandImage, setBrandImage] = useState("");
@@ -43,7 +46,9 @@ export default function Page() {
       .then((res) => res.json())
       .then((json) => {
         const brand = (json.settings?.brand || {}) as Record<string, string | boolean>;
-        if (!chosen && !picked.current) setLook(String(brand.store_look || "tuntun"));
+        const liveLook = String(brand.store_look || "tuntun");
+        setSavedLook(liveLook);
+        if (!chosen && !picked.current) setLook(liveLook);
         setLogo(String(json.shop?.logo_url || ""));
         setBanner(String(brand.banner_url || ""));
         setBrandImage(String(brand.brand_image_url || json.shop?.logo_url || ""));
@@ -54,7 +59,8 @@ export default function Page() {
         setHideBrand(Boolean(brand.hide_yangaa_branding));
         const slug = json.shop?.primary_domain || json.shop?.shop_domain || json.shop?.slug;
         if (slug) setStoreUrl(storeOrigin(String(slug)));
-        if (chosen) {
+        setReady(true);
+        if (chosen && chosen !== liveLook) {
           void fetch("/api/shop/settings", {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
@@ -68,8 +74,13 @@ export default function Page() {
               },
             }),
           }).then((res) => {
-            if (res.ok) setSaved("Saved");
+            if (res.ok) {
+              setSavedLook(chosen);
+              setSaved("Saved");
+            }
           });
+        } else if (chosen) {
+          setSavedLook(chosen);
         }
       })
       .catch(() => undefined);
@@ -77,7 +88,8 @@ export default function Page() {
 
   const looks = useMemo(() => STORE_LOOKS.filter((item) => (filter === "physical" ? item.physical : true)), [filter]);
 
-  async function save(extra: Record<string, unknown> = {}) {
+  async function save(extra: Record<string, unknown> = {}, lookOverride?: string) {
+    const nextLook = lookOverride || look;
     setError("");
     setSaved("");
     const res = await fetch("/api/shop/settings", {
@@ -87,8 +99,8 @@ export default function Page() {
         shop: { logo_url: logo, brand_color: color },
         settings: {
           brand: {
-            store_look: look,
-            store_template: layoutForLook(look),
+            store_look: nextLook,
+            store_template: layoutForLook(nextLook),
             banner_url: banner,
             brand_image_url: brandImage,
             logo_mode: logoMode,
@@ -103,9 +115,19 @@ export default function Page() {
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
       setError(String(json.error || "Could not save"));
-      return;
+      return false;
     }
+    setLook(nextLook);
+    setSavedLook(nextLook);
     setSaved("Saved");
+    return true;
+  }
+
+  async function chooseLook(id: string) {
+    if (!ready) return;
+    picked.current = true;
+    setLook(id);
+    await save({}, id);
   }
 
   return (
@@ -185,8 +207,7 @@ export default function Page() {
                       className="absolute inset-0"
                       title={item.name}
                       onClick={() => {
-                        picked.current = true;
-                        setLook(item.id);
+                        void chooseLook(item.id);
                       }}
                     >
                       <TemplateThumb id={item.id} name={item.name} />
@@ -217,21 +238,16 @@ export default function Page() {
                       >
                         Preview
                       </a>
-                      {selected ? (
-                        <button
-                          type="button"
-                          className="text-[13px] font-semibold text-[#1d2433]"
-                          onClick={() => void save()}
-                        >
-                          Use this template
-                        </button>
+                      {selected && savedLook === item.id ? (
+                        <span className="text-[13px] font-semibold text-[#1b5e20]">On your store</span>
+                      ) : selected ? (
+                        <span className="text-[13px] font-medium text-[#667085]">Saving…</span>
                       ) : (
                         <button
                           type="button"
                           className="text-[13px] font-medium text-[#667085]"
                           onClick={() => {
-                            picked.current = true;
-                            setLook(item.id);
+                            void chooseLook(item.id);
                           }}
                         >
                           Choose
@@ -307,10 +323,12 @@ export default function Page() {
         <section className="mt-6 space-y-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
           <h2 className="text-[20px] font-semibold">Color Pallete</h2>
           <p className="text-[14px] text-[#667085]">Define your brand colors and visual style.</p>
-          <label className="block text-[14px] font-medium">
-            Primary Color
-            <input value={color} onChange={(event) => setColor(event.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#ece7f2] px-3" />
-          </label>
+          <div>
+            <p className="text-[14px] font-medium">Primary Color</p>
+            <div className="mt-2">
+              <BrandColorPicker value={color} onChange={setColor} />
+            </div>
+          </div>
           <label className="flex items-center gap-2 text-[14px]">
             <input type="checkbox" checked={hideBrand} onChange={(event) => setHideBrand(event.target.checked)} />
             Yangaa Branding Hide &quot;Powered by Yangaa&quot; branding

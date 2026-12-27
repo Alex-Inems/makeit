@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BrandColorPicker } from "@/components/admin/brand-color-picker";
 import { ImageUpload } from "@/components/admin/image-upload";
 import { ShareShop } from "@/components/admin/share-shop";
 import { VideoField } from "@/components/admin/video-field";
@@ -113,7 +114,7 @@ export function WebsiteEditor() {
             <input className={inputClass} value={name} onChange={(event) => setName(event.target.value)} />
           </Field>
           <Field label="Shop color">
-            <input type="color" className="h-11 w-16 cursor-pointer rounded-lg border border-line" value={color} onChange={(event) => setColor(event.target.value)} />
+            <BrandColorPicker value={color} onChange={setColor} />
           </Field>
           <ImageUpload label="Logo" hint="Tap to add logo" value={logo} kind="logo" onUrl={setLogo} />
           <ImageUpload

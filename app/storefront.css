@@ -68,6 +68,12 @@ body:has(.store-app) {
   background: #ffffff;
 }
 
+.sf-preview-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
 .store-app button,
 .store-app input,
 .store-app textarea,
@@ -1531,6 +1537,15 @@ body:has(.store-app) {
 .sf-badge-muted {
   background: #111827;
   color: #fff;
+}
+
+.sf-card-type {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .sf-card-name {
@@ -4879,6 +4894,31 @@ body:has(.store-app.is-store-eki) { background: #fafafa; }
   .store-app.is-store-asana .sf-grid,
   .store-app.is-store-otutuoma .sf-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .store-app.is-store-tuntun .sf-hero,
+  .store-app.is-store-firi .sf-hero,
+  .store-app.is-store-ogbaragba .sf-hero {
+    min-height: 280px;
+  }
+
+  .store-app.is-template-2 .sf-home-promo {
+    min-height: 220px;
+  }
+
+  .store-app.is-template-2 .sf-home-promo-copy {
+    max-width: 100%;
+  }
+
+  .store-app .sf-reviews,
+  .store-app .sf-shop-reviews {
+    margin-top: 20px;
+  }
+}
+
+@media (min-width: 768px) {
+  .store-app.is-store-eki .sf-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
