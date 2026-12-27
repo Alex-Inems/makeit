@@ -170,7 +170,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         <div className="px-3 py-4 pb-[calc(8rem+env(safe-area-inset-bottom,0px))] md:px-8 md:py-5 md:pb-5">{children}</div>
       </div>
       <nav
-        className="fixed right-0 bottom-0 left-0 z-20 grid grid-cols-5 border-t border-line bg-panel pb-[env(safe-area-inset-bottom,0px)] md:hidden"
+        className="fixed right-0 bottom-0 left-0 z-20 grid grid-cols-5 border-t border-[#e4e7ec] bg-white pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-8px_20px_-16px_rgba(16,24,40,.35)] md:hidden"
         aria-label="Primary"
       >
         {bottomNav.map((item) => {
@@ -179,9 +179,11 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] leading-tight ${active ? "font-semibold text-ink" : "text-muted"}`}
+              className={`flex min-h-[4.5rem] flex-col items-center justify-center gap-1 text-[13px] leading-tight ${active ? "font-bold text-[#1d2433]" : "font-semibold text-[#344054]"}`}
             >
-              <span>{icons[item.label]}</span>
+              <span className={`grid h-8 w-8 place-items-center rounded-xl [&_svg]:h-6 [&_svg]:w-6 ${active ? "bg-[#fff1e8] text-[#ff751f]" : "text-[#1d2433]"}`}>
+                {icons[item.label]}
+              </span>
               {item.label}
             </Link>
           );
@@ -261,7 +263,7 @@ function WalletFoot({ amount, hidden, onToggle }: { amount: string; hidden: bool
 
 function UpgradeFoot() {
   return (
-    <div className="px-4 py-3 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-4">
+    <div className="px-4 py-3 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-4">
       <div className="mb-3 border-t border-dashed border-[#e4e0ea]" />
       <Link href="/admin/settings/plan" className="flex items-center justify-between gap-2 rounded-xl bg-[#fff6f0] px-4 py-3 text-sm font-semibold text-[#1d2433] hover:bg-[#ece7f2]">
         <span className="flex items-center gap-1.5">
