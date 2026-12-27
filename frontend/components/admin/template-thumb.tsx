@@ -68,8 +68,8 @@ export function TemplateThumb({ id, name }: { id: string; name: string }) {
 
   if (id === "asana") {
     return (
-      <div className="flex h-full flex-col bg-[#f6f3fb]">
-        <div className="px-3 pt-2 text-[8px] text-[#6b6280]">{name}</div>
+      <div className="flex h-full flex-col bg-[#16121f] text-white">
+        <div className="px-3 pt-2 text-[8px] text-white/60">{name}</div>
         <div className="mx-3 mt-1 flex items-center gap-2 rounded-full bg-[#5b4b8a] px-3 py-2 text-white">
           <img src={PHOTOS.portrait} alt="" className="h-10 w-10 rounded-full object-cover" />
           <div>

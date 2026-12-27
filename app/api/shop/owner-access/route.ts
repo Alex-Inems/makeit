@@ -7,9 +7,14 @@ import { CUSTOMER_EMAIL_COOKIE } from "@/lib/shop/guest";
 import { supabaseAuthConfigured } from "@/lib/env";
 import { peekStorefrontShop } from "@/lib/shop/shop";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { configuredAppDomain } from "@/lib/shop/url";
+import { configuredAppDomain, hostnameOf, incomingHost, isLocalHostname } from "@/lib/shop/url";
 
 function dashboardOrigin(request: Request) {
+  const host = incomingHost(request.headers);
+  if (isLocalHostname(host)) {
+    const port = host.match(/:(\d+)$/)?.[1] || "";
+    return `http://localhost${port ? `:${port}` : ""}`;
+  }
   const explicit = process.env.NEXT_PUBLIC_APP_URL?.trim();
   if (explicit) return explicit.replace(/\/$/, "");
   const domain = configuredAppDomain();
@@ -20,7 +25,7 @@ function dashboardOrigin(request: Request) {
   try {
     return new URL(request.url).origin;
   } catch {
-    return "http://localhost:3000";
+    return hostnameOf(host) ? `https://${hostnameOf(host)}` : "http://localhost:3000";
   }
 }
 

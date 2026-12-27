@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ImageUpload } from "@/components/admin/image-upload";
 import { TemplateThumb } from "@/components/admin/template-thumb";
-import { STORE_LOOKS, layoutForLook } from "@/lib/storefront/templates";
+import { STORE_LOOKS, layoutForLook, parseStoreLook } from "@/lib/storefront/templates";
 
 function storeOrigin(domain: string) {
   const host = domain.replace(/^https?:\/\//, "");
@@ -31,16 +31,19 @@ export default function Page() {
   const [storeUrl, setStoreUrl] = useState("/");
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
+  const picked = useRef(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const next = params.get("tab");
     if (next === "brand" || next === "layout" || next === "style") setTab(next);
+    const chosen = parseStoreLook(params.get("look"));
+    if (chosen) setLook(chosen);
     void fetch("/api/shop/settings")
       .then((res) => res.json())
       .then((json) => {
         const brand = (json.settings?.brand || {}) as Record<string, string | boolean>;
-        setLook(String(brand.store_look || "tuntun"));
+        if (!chosen && !picked.current) setLook(String(brand.store_look || "tuntun"));
         setLogo(String(json.shop?.logo_url || ""));
         setBanner(String(brand.banner_url || ""));
         setBrandImage(String(brand.brand_image_url || json.shop?.logo_url || ""));
@@ -51,6 +54,23 @@ export default function Page() {
         setHideBrand(Boolean(brand.hide_yangaa_branding));
         const slug = json.shop?.primary_domain || json.shop?.shop_domain || json.shop?.slug;
         if (slug) setStoreUrl(storeOrigin(String(slug)));
+        if (chosen) {
+          void fetch("/api/shop/settings", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              settings: {
+                brand: {
+                  ...((json.settings?.brand as object) || {}),
+                  store_look: chosen,
+                  store_template: layoutForLook(chosen),
+                },
+              },
+            }),
+          }).then((res) => {
+            if (res.ok) setSaved("Saved");
+          });
+        }
       })
       .catch(() => undefined);
   }, []);
@@ -160,21 +180,65 @@ export default function Page() {
                       selected ? "border-[#ff751f] ring-2 ring-[#ff751f]" : "border-[#ece7f2]"
                     }`}
                   >
-                    <button type="button" className="absolute inset-0" title={item.name} onClick={() => setLook(item.id)}>
+                    <button
+                      type="button"
+                      className="absolute inset-0"
+                      title={item.name}
+                      onClick={() => {
+                        picked.current = true;
+                        setLook(item.id);
+                      }}
+                    >
                       <TemplateThumb id={item.id} name={item.name} />
                     </button>
-                    <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 opacity-100 transition-opacity sm:bg-black/0 sm:opacity-0 sm:group-hover:bg-black/10 sm:group-hover:opacity-100">
+                    <span className="pointer-events-none absolute inset-0 bg-black/0 opacity-0 transition-opacity group-hover:bg-black/10 group-hover:opacity-100" />
+                    <a
+                      href={previewHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="absolute right-2 top-2 z-10 inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-[#1d2433] opacity-0 shadow-sm transition-opacity group-hover:opacity-100"
+                    >
+                      Preview
+                    </a>
+                    {selected ? (
+                      <span className="absolute left-2 top-2 rounded-full bg-[#ff751f] px-2 py-0.5 text-[11px] font-semibold text-white">
+                        Selected
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[14px] font-medium text-[#1d2433]">{item.name}</p>
+                    <div className="flex items-center gap-3">
                       <a
                         href={previewHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="pointer-events-auto inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-[#1d2433] shadow-sm"
+                        className="text-[13px] font-medium text-[#ff751f]"
                       >
                         Preview
                       </a>
-                    </span>
+                      {selected ? (
+                        <button
+                          type="button"
+                          className="text-[13px] font-semibold text-[#1d2433]"
+                          onClick={() => void save()}
+                        >
+                          Use this template
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="text-[13px] font-medium text-[#667085]"
+                          onClick={() => {
+                            picked.current = true;
+                            setLook(item.id);
+                          }}
+                        >
+                          Choose
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <p className="text-[14px] font-medium text-[#1d2433]">{item.name}</p>
                 </article>
               );
             })}

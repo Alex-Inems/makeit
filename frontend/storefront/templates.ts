@@ -32,3 +32,77 @@ export function applyPreviewLook<T extends { store_look?: string; store_template
 export function lookName(look?: string | null) {
   return STORE_LOOKS.find((item) => item.id === look)?.name || "Template";
 }
+
+const LOOK_VARS: Record<string, Record<string, string>> = {
+  kyau: {
+    "--bg": "#121826",
+    "--surface": "#1b2433",
+    "--border": "#334155",
+    "--text": "#f8fafc",
+    "--text-secondary": "#cbd5e1",
+    "--text-muted": "#94a3b8",
+    "--cta-bg": "#1b2433",
+    "--cta-fg": "#f8fafc",
+  },
+  firi: {
+    "--bg": "#f7f1e8",
+    "--surface": "#fffdf9",
+    "--border": "#eadfce",
+    "--text": "#2b241c",
+    "--text-secondary": "#5c5348",
+    "--text-muted": "#8a8175",
+  },
+  asana: {
+    "--bg": "#16121f",
+    "--surface": "#221c2e",
+    "--border": "#3b3350",
+    "--text": "#f6f1ff",
+    "--text-secondary": "#d4cbe6",
+    "--text-muted": "#a89bbb",
+    "--primary": "#8b7cf6",
+    "--link": "#c4b5fd",
+    "--cta-bg": "#221c2e",
+    "--cta-fg": "#f6f1ff",
+  },
+  onye_nkuzi: {
+    "--bg": "#fff8ef",
+    "--surface": "#ffffff",
+    "--primary": "#c45c26",
+    "--link": "#c45c26",
+  },
+  otutuoma: {
+    "--bg": "#fff4ea",
+    "--surface": "#ffffff",
+    "--primary": "#d9480f",
+    "--link": "#d9480f",
+  },
+  ogbaragba: {
+    "--bg": "#ffffff",
+    "--surface": "#ffffff",
+    "--border": "#e5e7eb",
+  },
+  uyai: {
+    "--bg": "#f4efe8",
+    "--surface": "#fbf8f4",
+    "--text": "#1d2433",
+  },
+  eki: {
+    "--bg": "#fafafa",
+    "--surface": "#ffffff",
+  },
+  asiko: {
+    "--bg": "#111111",
+    "--surface": "#1a1a1a",
+    "--border": "#2a2a2a",
+    "--text": "#f5f5f5",
+    "--text-secondary": "#d4d4d4",
+    "--text-muted": "#a3a3a3",
+    "--cta-bg": "#1a1a1a",
+    "--cta-fg": "#f5f5f5",
+  },
+};
+
+export function lookThemeVars(look?: string | null) {
+  const parsed = parseStoreLook(look);
+  return parsed ? LOOK_VARS[parsed] || {} : {};
+}

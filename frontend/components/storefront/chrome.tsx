@@ -11,7 +11,7 @@ import { storeFetch, storeHref, currentStoreSlug } from "@/lib/storefront/client
 import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
 import { isStoreTabActive, storeLook } from "@/lib/storefront/nav";
 import { parseStoreTemplate, type StoreTemplateId } from "@/lib/storefront/template";
-import { applyPreviewLook, lookName, parseStoreLook } from "@/lib/storefront/templates";
+import { applyPreviewLook, lookName, lookThemeVars, parseStoreLook } from "@/lib/storefront/templates";
 import { StoreGlyph } from "./icons";
 import { storeInitial, themeVars } from "@/lib/storefront/theme";
 import { AnnouncementBar } from "./announcement-bar";
@@ -57,6 +57,7 @@ function StoreChromeInner({
   const [count, setCount] = useState(0);
   const [error, setError] = useState("");
   const [dashboardUrl, setDashboardUrl] = useState("");
+  const [chooseHref, setChooseHref] = useState("");
   const [topHeight, setTopHeight] = useState(96);
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -67,6 +68,22 @@ function StoreChromeInner({
   const template2 = template === "2";
 
   const storeHandle = shop.handle || null;
+
+  useEffect(() => {
+    if (!preview) {
+      setChooseHref("");
+      return;
+    }
+    if (dashboardUrl) {
+      setChooseHref(`${dashboardUrl.split("?")[0].replace(/\/$/, "")}/settings/templates?look=${preview}`);
+      return;
+    }
+    const port = window.location.port ? `:${window.location.port}` : "";
+    const host = window.location.hostname;
+    const local = host === "localhost" || host.endsWith(".localhost") || host === "lvh.me" || host.endsWith(".lvh.me");
+    const origin = local ? `${window.location.protocol}//localhost${port}` : window.location.origin;
+    setChooseHref(`${origin}/admin/settings/templates?look=${preview}`);
+  }, [preview, dashboardUrl]);
 
   useEffect(() => {
     const cacheKey = storeHandle || currentStoreSlug(pathname) || "store";
@@ -207,13 +224,18 @@ function StoreChromeInner({
 
   return (
     <div
-      className={`store-app${template2 ? ` is-template-2 is-look-${look}` : ""}`}
-      style={{ ...themeVars(shop.brand_color), ["--sf-top" as string]: `${topHeight}px` }}
+      className={`store-app is-store-${shop.store_look || "tuntun"}${template2 ? ` is-template-2 is-look-${look}` : ""}`}
+      style={{ ...themeVars(shop.brand_color), ...lookThemeVars(shop.store_look), ["--sf-top" as string]: `${topHeight}px` }}
     >
       <div ref={topRef} className="sf-topbar">
       {preview ? (
-        <p className="bg-[#1d2433] px-4 py-2 text-center text-[13px] text-white">
-          Previewing {lookName(preview)}. This look stays private until you click Update Template.
+        <p className="flex flex-wrap items-center justify-center gap-3 bg-[#1d2433] px-4 py-2 text-center text-[13px] text-white">
+          <span>Previewing {lookName(preview)}. This look stays private until you choose it.</span>
+          {chooseHref ? (
+            <a href={chooseHref} className="sf-preview-choose rounded-full bg-white px-3 py-1 text-[12px] font-semibold">
+              Use this template
+            </a>
+          ) : null}
         </p>
       ) : null}
       <AnnouncementBar brand={shop} />
