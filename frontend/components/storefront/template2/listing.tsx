@@ -388,7 +388,6 @@ export function Template2Listing({
           </button>
         </div>
       ) : null}
-      <StoreAdBanner />
       <NewsletterBanner brand={brand} />
     </main>
   );

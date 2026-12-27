@@ -236,7 +236,6 @@ function ClassicProductListing({
           </button>
         </div>
       ) : null}
-      <StoreAdBanner />
       {hero ? <ShopReviews /> : null}
       {hero ? <HomeVideo url={brand.video_url} poster={brand.video_poster_url || brand.banner_url} /> : null}
       {hero ? <StoreCloser brand={brand} /> : <NewsletterBanner brand={brand} />}
