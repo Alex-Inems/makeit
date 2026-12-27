@@ -4625,3 +4625,260 @@ body:has(.store-app.is-store-eki) { background: #fafafa; }
   color: var(--text);
 }
 
+/* Each look changes the live store layout, not only the color. */
+.store-app.is-store-kyau .sf-card-name,
+.store-app.is-store-kyau .sf-price,
+.store-app.is-store-kyau .sf-section-title,
+.store-app.is-store-kyau .sf-footer,
+.store-app.is-store-kyau .sf-footer a,
+.store-app.is-store-asana .sf-card-name,
+.store-app.is-store-asana .sf-price,
+.store-app.is-store-asana .sf-footer,
+.store-app.is-store-asana .sf-footer a,
+.store-app.is-store-asiko .sf-card-name,
+.store-app.is-store-asiko .sf-price,
+.store-app.is-store-asiko .sf-footer,
+.store-app.is-store-asiko .sf-footer a {
+  color: var(--text);
+}
+
+.store-app.is-store-kyau .sf-search-input,
+.store-app.is-store-asana .sf-search-input,
+.store-app.is-store-asiko .sf-search-input,
+.store-app.is-store-kyau .sf-chip,
+.store-app.is-store-asana .sf-chip,
+.store-app.is-store-asiko .sf-chip {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.store-app.is-store-tuntun .sf-hero {
+  min-height: clamp(460px, 72svh, 620px);
+}
+.store-app.is-store-tuntun .sf-logo,
+.store-app.is-store-tuntun .sf-logo-initial {
+  border-radius: 12px;
+}
+
+.store-app.is-store-kyau .sf-hero,
+.store-app.is-store-kyau .sf-perks {
+  display: none;
+}
+.store-app.is-store-kyau .sf-logo,
+.store-app.is-store-kyau .sf-logo-initial {
+  border-radius: 999px;
+}
+.store-app.is-store-kyau .sf-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.store-app.is-store-kyau .sf-card {
+  border: 1px solid #334155;
+  border-radius: 18px;
+  background: #1b2433;
+  box-shadow: none;
+}
+
+.store-app.is-store-firi .sf-header {
+  margin: 10px 12px 0;
+  border-radius: 20px;
+  background: #fffdf9;
+}
+.store-app.is-store-firi .sf-hero {
+  min-height: 320px;
+  width: calc(100% - 8px);
+  margin: 12px 4px 0;
+  border-radius: 28px;
+}
+.store-app.is-store-firi .sf-card {
+  border-radius: 24px;
+  background: #fffdf9;
+  box-shadow: 0 12px 28px rgba(90, 64, 40, 0.08);
+}
+.store-app.is-store-firi .sf-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.store-app.is-store-ogbaragba .sf-hero {
+  min-height: 240px;
+  width: calc(100% + 32px);
+  margin: 0 -16px 0;
+  border-radius: 0;
+}
+.store-app.is-store-ogbaragba .sf-card {
+  padding: 0 0 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 0;
+  box-shadow: none;
+}
+.store-app.is-store-ogbaragba .sf-card-media {
+  border-radius: 0;
+}
+.store-app.is-store-ogbaragba .sf-card-name,
+.store-app.is-store-ogbaragba .sf-price,
+.store-app.is-store-ogbaragba .sf-card-add {
+  margin-left: 10px;
+  margin-right: 10px;
+}
+.store-app.is-store-ogbaragba .sf-grid {
+  gap: 18px 12px;
+}
+
+.store-app.is-store-eki .sf-hero,
+.store-app.is-store-eki .sf-perks {
+  display: none;
+}
+.store-app.is-store-eki .sf-section-title {
+  font-size: 0;
+}
+.store-app.is-store-eki .sf-section-title::before {
+  content: "Featured products";
+  display: block;
+  color: #1d2433;
+  font-size: 18px;
+  font-weight: 700;
+}
+.store-app.is-store-eki .sf-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.store-app.is-store-eki .sf-card {
+  border: 1px solid #ece7f2;
+  border-radius: 20px;
+}
+.store-app.is-store-eki .sf-card-media {
+  aspect-ratio: 4 / 5;
+}
+
+.store-app.is-store-asana .sf-home-head {
+  margin: 8px 0 4px;
+  padding: 10px 12px;
+  border-radius: 999px;
+  background: #5b4b8a;
+}
+.store-app.is-store-asana .sf-home-hello,
+.store-app.is-store-asana .sf-home-day {
+  color: #ffffff;
+}
+.store-app.is-store-asana .sf-home-promo {
+  border-radius: 28px;
+  background: #2a2340;
+}
+.store-app.is-store-asana .sf-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.store-app.is-store-asana .sf-shop-card {
+  border: 1px solid #3b3350;
+  border-radius: 22px;
+  background: #221c2e;
+}
+
+.store-app.is-store-onye_nkuzi .sf-home-promo {
+  border-radius: 0;
+  background: #c45c26;
+  color: #ffffff;
+}
+.store-app.is-store-onye_nkuzi .sf-home-promo h1,
+.store-app.is-store-onye_nkuzi .sf-home-promo p {
+  color: #ffffff;
+}
+.store-app.is-store-onye_nkuzi .sf-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.store-app.is-store-onye_nkuzi .sf-shop-card {
+  border-top: 4px solid #c45c26;
+  border-radius: 12px;
+}
+
+.store-app.is-store-otutuoma .sf-store-name,
+.store-app.is-store-otutuoma .sf-home-hello {
+  color: #d9480f;
+}
+.store-app.is-store-otutuoma .sf-home-promo {
+  min-height: 280px;
+  border-radius: 28px;
+}
+.store-app.is-store-otutuoma .sf-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.store-app.is-store-otutuoma .sf-shop-card {
+  border-radius: 24px;
+  background: #ffffff;
+}
+
+.store-app.is-store-uyai .sf-home-user {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+}
+.store-app.is-store-uyai .sf-home-hello {
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-size: 13px;
+}
+.store-app.is-store-uyai .sf-home-day,
+.store-app.is-store-uyai .sf-home-cats-head {
+  display: none;
+}
+.store-app.is-store-uyai .sf-home-promo {
+  border-radius: 0;
+  background: #1d2433;
+}
+.store-app.is-store-uyai .sf-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.store-app.is-store-uyai .sf-shop-card {
+  padding: 0 0 12px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.store-app.is-store-uyai .sf-shop-card .sf-card-media {
+  border-radius: 0;
+  aspect-ratio: 3 / 4;
+}
+
+.store-app.is-store-asiko .sf-home-day,
+.store-app.is-store-asiko .sf-home-promo {
+  display: none;
+}
+.store-app.is-store-asiko .sf-home-cats-head h2::after {
+  content: " · Latest collection";
+  color: #a3a3a3;
+  font-weight: 500;
+}
+.store-app.is-store-asiko .sf-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.store-app.is-store-asiko .sf-shop-card {
+  padding: 0;
+  border-radius: 8px;
+  background: #1a1a1a;
+  box-shadow: none;
+}
+.store-app.is-store-asiko .sf-shop-card .sf-card-media {
+  border-radius: 8px;
+  aspect-ratio: 3 / 4;
+}
+
+.store-app.is-store-kyau .sf-news,
+.store-app.is-store-asana .sf-news,
+.store-app.is-store-asiko .sf-news {
+  background: var(--surface);
+  color: var(--text);
+}
+
+@media (max-width: 767px) {
+  .store-app.is-store-kyau .sf-grid,
+  .store-app.is-store-firi .sf-grid,
+  .store-app.is-store-asana .sf-grid,
+  .store-app.is-store-otutuoma .sf-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
