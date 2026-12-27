@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { bottomNav, sideGroups } from "@/lib/admin/nav";
+import { bottomNav, settingsNav, sideGroups } from "@/lib/admin/nav";
 import { readJson } from "@/lib/http/json";
 import { formatMoney } from "@/lib/shop/money";
 import { storefrontHost, storefrontPath } from "@/lib/shop/url";
@@ -35,11 +35,16 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const [walletLabel, setWalletLabel] = useState("₦0");
   const [walletHidden, setWalletHidden] = useState(true);
   const searchRef = useRef<HTMLInputElement>(null);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
+  const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<{
     products: Array<{ id: string; title: string }>;
     orders: Array<{ id: string; name: string }>;
     customers: Array<{ id: string; email: string; first_name: string | null }>;
   } | null>(null);
+  const pageHits = q.trim()
+    ? ADMIN_PAGES.filter((page) => page.label.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6)
+    : [];
 
   useEffect(() => {
     async function boot() {
@@ -90,11 +95,22 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       setResults(null);
       return;
     }
+    setSearching(true);
     const id = window.setTimeout(() => {
-      void fetch(`/api/shop/search?q=${encodeURIComponent(q)}`)
-        .then((res) => readJson(res, { products: [], orders: [], customers: [] }))
-        .then(setResults);
-    }, 200);
+      void fetch(`/api/shop/search?q=${encodeURIComponent(q.trim())}`, { credentials: "same-origin", cache: "no-store" })
+        .then(async (res) => {
+          const json = await readJson(res, { products: [], orders: [], customers: [] });
+          if (!res.ok) return { products: [], orders: [], customers: [] };
+          return {
+            products: json.products ?? [],
+            orders: json.orders ?? [],
+            customers: json.customers ?? [],
+          };
+        })
+        .then(setResults)
+        .catch(() => setResults({ products: [], orders: [], customers: [] }))
+        .finally(() => setSearching(false));
+    }, 180);
     return () => window.clearTimeout(id);
   }, [q]);
 
@@ -112,10 +128,15 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         searchRef.current?.focus();
       }
     };
+    const onPointer = (event: MouseEvent) => {
+      if (!searchBoxRef.current?.contains(event.target as Node)) setResults(null);
+    };
     window.addEventListener("keydown", onKey);
+    window.addEventListener("mousedown", onPointer);
     return () => {
       window.clearInterval(id);
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onPointer);
     };
   }, []);
 
@@ -133,7 +154,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-svh bg-background pt-[calc(7.25rem+env(safe-area-inset-top,0px))] md:pt-[calc(4rem+env(safe-area-inset-top,0px))]">
-      <header className="fixed inset-x-0 top-0 z-40 flex min-h-16 flex-wrap items-center gap-2 border-b border-line bg-white px-2 pt-[env(safe-area-inset-top,0px)] text-ink sm:gap-3 sm:px-3 md:flex-nowrap">
+      <header className="fixed inset-x-0 top-0 z-[46] flex min-h-16 flex-wrap items-center gap-2 border-b border-line bg-white px-2 pt-[env(safe-area-inset-top,0px)] text-ink sm:gap-3 sm:px-3 md:flex-nowrap">
         <button
           type="button"
           className="grid h-11 w-11 place-items-center rounded-lg text-ink hover:bg-[#f5f6f8] md:hidden"
@@ -148,33 +169,80 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             <span className={`absolute left-0 block h-0.5 w-4 bg-ink transition ${navOpen ? "top-1.5 -rotate-45" : "top-3"}`} />
           </span>
         </button>
-        <Link href="/admin" className="hidden shrink-0 items-center gap-2 pr-1 text-ink md:flex" aria-label="Yangaa home">
-          <MakeitMark fill="#1E40AF" />
-          <span className="text-[13px] font-semibold">Yangaa</span>
+        <Link href="/admin" className="flex shrink-0 items-center gap-2 pr-1 text-ink" aria-label="Yangaa home">
+          <span className="hidden md:inline-flex">
+            <MakeitMark fill="#1E40AF" />
+          </span>
+          <span className="text-[15px] font-semibold md:text-[13px]">Yangaa</span>
         </Link>
-        <div className="order-last w-full basis-full pb-2 md:order-none md:relative md:mx-auto md:w-auto md:max-w-[560px] md:flex-1 md:basis-auto md:pb-0">
+        <div ref={searchBoxRef} className="order-last w-full basis-full pb-2 md:order-none md:relative md:mx-auto md:w-auto md:max-w-[560px] md:flex-1 md:basis-auto md:pb-0">
         <div className="relative min-w-0">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" />
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#667085]" />
           <input
             ref={searchRef}
             value={q}
             onChange={(e) => setQ(e.target.value)}
+            onFocus={() => {
+              if (q.trim() && !results) setSearching(true);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setQ("");
+                setResults(null);
+                searchRef.current?.blur();
+              }
+              if (event.key === "Enter") {
+                const first =
+                  pageHits[0]?.href ||
+                  (results?.products[0] ? `/admin/products/${results.products[0].id}` : "") ||
+                  (results?.orders[0] ? `/admin/orders/${results.orders[0].id}` : "") ||
+                  (results?.customers[0] ? `/admin/customers/${results.customers[0].id}` : "");
+                if (first) {
+                  event.preventDefault();
+                  setQ("");
+                  setResults(null);
+                  window.location.assign(first);
+                }
+              }
+            }}
             placeholder={q ? "" : SEARCH_HINTS[hint]}
             aria-label="Search"
-            className="h-11 w-full rounded-lg border border-line bg-[#f5f6f8] pr-16 pl-9 text-[15px] text-ink outline-none placeholder:text-muted focus:border-[#ff751f] focus:bg-white md:h-10"
+            autoComplete="off"
+            className="h-11 w-full rounded-full border border-[#e4e7ec] bg-[#f8fafc] pr-16 pl-10 text-[15px] text-[#1d2433] outline-none placeholder:text-[#667085] focus:border-[#ff751f] focus:bg-white focus:shadow-[0_0_0_3px_rgba(255,117,31,0.14)] md:h-10"
           />
-          <kbd className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded-md border border-line bg-white px-1.5 py-0.5 text-[11px] font-medium text-muted md:inline">Ctrl K</kbd>
-          {results ? (
-            <div className="absolute mt-1.5 max-h-[70vh] w-full overflow-y-auto rounded-xl bg-white p-2 text-ink shadow-[0_8px_16px_-4px_rgba(26,26,26,.22)]">
-              <SearchGroup label="Products" items={results.products.map((p) => ({ href: `/admin/products/${p.id}`, label: p.title }))} />
-              <SearchGroup label="Orders" items={results.orders.map((o) => ({ href: `/admin/orders/${o.id}`, label: o.name }))} />
+          {q ? (
+            <button
+              type="button"
+              className="absolute top-1/2 right-2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-[16px] text-[#667085] hover:bg-[#eef2f6]"
+              aria-label="Clear search"
+              onClick={() => {
+                setQ("");
+                setResults(null);
+                searchRef.current?.focus();
+              }}
+            >
+              ×
+            </button>
+          ) : (
+            <kbd className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded-md border border-line bg-white px-1.5 py-0.5 text-[11px] font-medium text-muted md:inline">Ctrl K</kbd>
+          )}
+          {q.trim() ? (
+            <div className="absolute z-50 mt-2 max-h-[70vh] w-full overflow-y-auto rounded-2xl border border-[#ece7f2] bg-white p-2 text-ink shadow-[0_16px_32px_-12px_rgba(16,24,40,.28)]">
+              {searching && !results && !pageHits.length ? <p className="px-3 py-3 text-[14px] text-[#667085]">Searching…</p> : null}
+              <SearchGroup label="Pages" items={pageHits} onPick={() => { setQ(""); setResults(null); }} />
+              <SearchGroup label="Products" items={(results?.products ?? []).map((p) => ({ href: `/admin/products/${p.id}`, label: p.title }))} onPick={() => { setQ(""); setResults(null); }} />
+              <SearchGroup label="Orders" items={(results?.orders ?? []).map((o) => ({ href: `/admin/orders/${o.id}`, label: o.name }))} onPick={() => { setQ(""); setResults(null); }} />
               <SearchGroup
                 label="Customers"
-                items={results.customers.map((c) => ({
+                items={(results?.customers ?? []).map((c) => ({
                   href: `/admin/customers/${c.id}`,
                   label: `${c.first_name ?? ""} ${c.email}`.trim(),
                 }))}
+                onPick={() => { setQ(""); setResults(null); }}
               />
+              {!searching && results && !pageHits.length && !results.products.length && !results.orders.length && !results.customers.length ? (
+                <p className="px-3 py-3 text-[14px] text-[#667085]">No matches for “{q.trim()}”.</p>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -211,17 +279,13 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       {navOpen ? (
-        <button type="button" className="fixed inset-0 z-30 bg-[rgba(15,23,42,0.36)] md:hidden" aria-label="Close menu" onClick={() => setNavOpen(false)} />
+        <button type="button" className="fixed inset-0 z-[45] bg-[rgba(15,23,42,0.36)] md:hidden" aria-label="Close menu" onClick={() => setNavOpen(false)} />
       ) : null}
       <div className="md:pl-[256px]">
         <aside
           id="admin-nav"
-          className={`fixed top-[calc(7.25rem+env(safe-area-inset-top,0px))] bottom-0 left-0 z-40 w-[min(280px,86vw)] flex-col border-r border-[#ece7f2] bg-white md:top-[calc(4rem+env(safe-area-inset-top,0px))] md:w-[256px] ${navOpen ? "flex" : "hidden md:flex"}`}
+          className={`fixed top-[calc(4rem+env(safe-area-inset-top,0px))] bottom-0 left-0 z-50 w-[min(280px,86vw)] flex-col border-r border-[#ece7f2] bg-white md:w-[256px] ${navOpen ? "flex" : "hidden md:flex"}`}
         >
-          <Link href="/admin" className="flex items-center gap-2 px-4 pt-4 text-ink md:hidden" aria-label="Yangaa home" onClick={() => setNavOpen(false)}>
-            <MakeitMark fill="#1E40AF" />
-            <span className="text-[15px] font-semibold">Yangaa</span>
-          </Link>
           <OwnerBlock name={shopName} storeHref={websiteHref} />
           <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3 pb-24 md:pb-3">
             <SideMenu pathname={pathname} onPick={() => setNavOpen(false)} />
@@ -258,6 +322,13 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
 }
 
 const SEARCH_HINTS = ["Search products", "Search sales", "Search customers", "Search pages", "Search payouts"];
+
+const ADMIN_PAGES = [
+  ...sideGroups.flatMap((group) =>
+    group.items.flatMap((item) => [{ href: item.href, label: item.label }, ...(item.children ?? []).map((child) => ({ href: child.href, label: child.label }))]),
+  ),
+  ...settingsNav.map((item) => ({ href: item.href, label: item.label })),
+].filter((page, index, list) => list.findIndex((item) => item.href === page.href && item.label === page.label) === index);
 
 function isActive(pathname: string, href: string, exact = false) {
   if (exact) return pathname === href;
@@ -557,13 +628,26 @@ function InboxBell() {
   );
 }
 
-function SearchGroup({ label, items }: { label: string; items: Array<{ href: string; label: string }> }) {
+function SearchGroup({
+  label,
+  items,
+  onPick,
+}: {
+  label: string;
+  items: Array<{ href: string; label: string }>;
+  onPick?: () => void;
+}) {
   if (!items.length) return null;
   return (
     <div className="mb-1">
-      <p className="px-2 py-1 text-[11px] font-medium tracking-wide text-muted uppercase">{label}</p>
+      <p className="px-3 py-1.5 text-[11px] font-semibold tracking-wide text-[#98a2b3] uppercase">{label}</p>
       {items.map((item) => (
-        <Link key={item.href} href={item.href} className="block min-h-11 rounded-lg px-2 py-2 hover:bg-[#f1f1f1]">
+        <Link
+          key={`${label}-${item.href}-${item.label}`}
+          href={item.href}
+          onClick={onPick}
+          className="block min-h-11 rounded-xl px-3 py-2.5 text-[15px] text-[#1d2433] hover:bg-[#fff6f0]"
+        >
           {item.label}
         </Link>
       ))}
