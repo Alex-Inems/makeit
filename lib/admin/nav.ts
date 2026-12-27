@@ -27,8 +27,14 @@ export const sideGroups: Array<{ label: string; items: SideItem[] }> = [
     label: "Sales",
     exact: true,
     children: [
-      { href: "/admin/orders", label: "All Sales", exact: true },
-      { href: "/admin/orders/abandoned", label: "Abandoned Transactions" },
+      { href: "/admin/orders", label: "Sales", exact: true },
+      { href: "/admin/orders/orders", label: "Orders" },
+      { href: "/admin/bookings", label: "Bookings" },
+      { href: "/admin/orders/approvals", label: "Approval Requests" },
+      { href: "/admin/orders/abandoned", label: "Abandoned Transactions", exact: true },
+      { href: "/admin/orders/abandoned-cart", label: "Abandoned Cart Emails" },
+      { href: "/admin/orders/disputes", label: "Disputes", badge: "New" },
+      { href: "/admin/orders/transfers", label: "Offline (transfer) Payments", badge: "New" },
     ],
   },
   { href: "/admin/customers", label: "Customers" },
@@ -82,13 +88,62 @@ export const bottomNav: SideLink[] = [
 ];
 
 export const settingsNav: Array<{ href: string; label: string; hint?: string }> = [
-  { href: "/admin/settings/general", label: "Shop", hint: "Name, phone, and address" },
-  { href: "/admin/settings/payments", label: "Get paid", hint: "Pay on delivery, transfer, or Paystack" },
-  { href: "/admin/balance", label: "Wallet & Payouts", hint: "Pending and available from online sales" },
-  { href: "/admin/settings/customer-accounts", label: "Customer accounts", hint: "Let shoppers create accounts" },
-  { href: "/admin/settings/shipping", label: "Delivery", hint: "How you send orders" },
-  { href: "/admin/settings/domains", label: "Shop link", hint: "Your website address" },
-  { href: "/admin/settings/notifications", label: "Alerts", hint: "When a new order comes in" },
-  { href: "/admin/settings/billing", label: "Plans & billing", hint: "Your Yangaa plan" },
-  { href: "/admin/settings/account", label: "Delete", hint: "Remove a shop or close this login" },
+  { href: "/admin/settings/profile", label: "Profile Settings", hint: "Name, photo, bio and social links" },
+  { href: "/admin/settings/email-preferences", label: "Email Preferences", hint: "Which emails Yangaa sends you" },
+  { href: "/admin/settings/notifications", label: "Notifications", hint: "Which alerts you get and where" },
+  { href: "/admin/settings/general", label: "General Store Settings", hint: "Name, link, logo, contact, tax and checkout" },
+  { href: "/admin/settings/currencies", label: "Store Currencies", hint: "The currencies you sell in and exchange rates" },
+  { href: "/admin/settings/shipping", label: "Store Delivery Settings", hint: "Shipping fees, zones and pickup" },
+  { href: "/admin/settings/templates", label: "Store Templates", hint: "How your store looks" },
+  { href: "/admin/settings/support-channels", label: "Store Support Channels", hint: "How buyers reach you" },
+  { href: "/admin/settings/legal-pages", label: "Legal Pages", hint: "Terms, privacy and refund policy" },
+  { href: "/admin/settings/domains", label: "Custom Domain", hint: "Use your own web address" },
+  { href: "/admin/settings/payouts", label: "Payout Settings", hint: "The bank account your money goes to" },
+  { href: "/admin/settings/custom-charges", label: "Custom Charge Settings", hint: "Extra fees added at checkout" },
+  { href: "/admin/settings/billing", label: "Billings", hint: "Your Yangaa plan, renewal and invoices" },
+  { href: "/admin/settings/security/two-factor", label: "Two-factor Authentication", hint: "A second step at sign-in and withdrawals" },
+  { href: "/admin/settings/password", label: "Change Password", hint: "Change the password you sign in with" },
+  { href: "/admin/settings/security/devices", label: "Sign Out Other Devices", hint: "Stay signed in on this device only" },
+];
+
+export const settingsGroups: Array<{
+  label: string;
+  items: Array<{ href: string; label: string; hint: string; badge?: string }>;
+}> = [
+  {
+    label: "Account",
+    items: [
+      { href: "/admin/settings/profile", label: "Profile Settings", hint: "Name, photo, bio and social links" },
+      { href: "/admin/settings/email-preferences", label: "Email Preferences", hint: "Which emails Yangaa sends you" },
+      { href: "/admin/settings/notifications", label: "Notifications", hint: "Which alerts you get and where" },
+    ],
+  },
+  {
+    label: "Store",
+    items: [
+      { href: "/admin/settings/general", label: "General Store Settings", hint: "Name, link, logo, contact, tax and checkout" },
+      { href: "/admin/settings/currencies", label: "Store Currencies", hint: "The currencies you sell in and exchange rates", badge: "Improved" },
+      { href: "/admin/settings/shipping", label: "Store Delivery Settings", hint: "Shipping fees, zones and pickup" },
+      { href: "/admin/settings/templates", label: "Store Templates", hint: "How your store looks" },
+      { href: "/admin/settings/support-channels", label: "Store Support Channels", hint: "How buyers reach you" },
+      { href: "/admin/settings/legal-pages", label: "Legal Pages", hint: "Terms, privacy and refund policy" },
+      { href: "/admin/settings/domains", label: "Custom Domain", hint: "Use your own web address" },
+    ],
+  },
+  {
+    label: "Payments",
+    items: [
+      { href: "/admin/settings/payouts", label: "Payout Settings", hint: "The bank account your money goes to" },
+      { href: "/admin/settings/custom-charges", label: "Custom Charge Settings", hint: "Extra fees added at checkout", badge: "New" },
+      { href: "/admin/settings/billing", label: "Billings", hint: "Your Yangaa plan, renewal and invoices" },
+    ],
+  },
+  {
+    label: "Security",
+    items: [
+      { href: "/admin/settings/security/two-factor", label: "Two-factor Authentication", hint: "A second step at sign-in and withdrawals" },
+      { href: "/admin/settings/password", label: "Change Password", hint: "Change the password you sign in with" },
+      { href: "/admin/settings/security/devices", label: "Sign Out Other Devices", hint: "Stay signed in on this device only" },
+    ],
+  },
 ];

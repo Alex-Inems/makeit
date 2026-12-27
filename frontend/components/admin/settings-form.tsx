@@ -19,12 +19,14 @@ export function SettingsForm({
   children,
   build,
   stayOnSave = false,
+  saveLabel = "Save",
 }: {
   title: string;
   subtitle?: string;
   children: ReactNode | ((current: SettingsCurrent) => ReactNode);
   build: (form: FormData, current: SettingsCurrent) => SettingsPayload;
   stayOnSave?: boolean;
+  saveLabel?: string;
 }) {
   const [current, setCurrent] = useState<SettingsCurrent | null>(null);
   const [saved, setSaved] = useState("");
@@ -88,13 +90,13 @@ export function SettingsForm({
         title={title}
         subtitle={subtitle}
         hideActionsOnMobile
-        primary={<Button type="submit">{saving ? "Saving…" : "Save"}</Button>}
+        primary={<Button type="submit">{saving ? "Saving…" : saveLabel}</Button>}
       />
       {saved ? <p className="mb-3 text-[15px] text-accent">{saved}</p> : null}
       {error ? <p className="mb-3 text-[15px] text-danger">{error}</p> : null}
       <Card className="space-y-4 p-4">{typeof children === "function" ? children(current) : children}</Card>
       <MobileSave>
-        <Button type="submit">{saving ? "Saving…" : "Save"}</Button>
+        <Button type="submit">{saving ? "Saving…" : saveLabel}</Button>
       </MobileSave>
     </form>
   );

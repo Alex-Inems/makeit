@@ -3,6 +3,7 @@ import type { Shop } from "@/lib/shop/shop";
 import { parsePayments, publicPay } from "@/lib/shop/payments";
 import { shopSlug } from "@/lib/shop/url";
 import { phoneFromText, validPhone } from "./model";
+import { layoutForLook } from "./templates";
 import type { StoreBrand } from "./model";
 
 type BrandJson = {
@@ -18,6 +19,9 @@ type BrandJson = {
   cta_url?: string;
   hero_style?: string;
   store_template?: string;
+  store_look?: string;
+  show_featured?: boolean;
+  show_bio?: boolean;
 };
 
 function heroStyle(value?: string): "classic" | "promo" {
@@ -43,7 +47,10 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     cta_label: String(brand.cta_label || "Shop products").trim() || "Shop products",
     cta_url: String(brand.cta_url || "#products").trim() || "#products",
     hero_style: heroStyle(brand.hero_style),
-    store_template: brand.store_template === "2" ? "2" : "1",
+    store_template: layoutForLook(brand.store_look, brand.store_template),
+    store_look: brand.store_look || "tuntun",
+    show_featured: brand.show_featured !== false,
+    show_bio: brand.show_bio !== false,
     city: shop.city,
     email: shop.customer_email || shop.email,
     payments: pay.supported,

@@ -39,6 +39,8 @@ export function SelarIndex({
   stats,
   match,
   toolbar = true,
+  titleCount,
+  extraActions,
 }: {
   title: string;
   description?: string;
@@ -50,9 +52,11 @@ export function SelarIndex({
   rowHref?: (row: Record<string, unknown>) => string;
   searchPlaceholder?: string;
   emptyText: string;
-  stats?: Array<{ label: string; value: number; active?: boolean; onClick?: () => void }>;
+  stats?: Array<{ label: string; value: number | string; active?: boolean; onClick?: () => void }>;
   match?: (row: Record<string, unknown>) => boolean;
   toolbar?: boolean;
+  titleCount?: number;
+  extraActions?: ReactNode;
 }) {
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [q, setQ] = useState("");
@@ -90,22 +94,26 @@ export function SelarIndex({
         <div className="min-w-0">
           <h1 className="flex items-center gap-2 text-[28px] font-semibold tracking-tight text-[#1d2433]">
             {title}
+            {typeof titleCount === "number" ? <span className="text-[22px] font-semibold text-[#667085]">{titleCount}</span> : null}
             <StarIcon />
           </h1>
           {description ? <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-[#667085]">{description}</p> : null}
         </div>
-        {createHref && createLabel ? (
-          <Link
-            href={createHref}
-            className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white hover:bg-[#e86816]"
-          >
-            + {createLabel}
-          </Link>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {extraActions}
+          {createHref && createLabel ? (
+            <Link
+              href={createHref}
+              className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white hover:bg-[#e86816]"
+            >
+              + {createLabel}
+            </Link>
+          ) : null}
+        </div>
       </div>
 
       {stats?.length ? (
-        <div className="mb-4 grid overflow-hidden rounded-2xl border border-[#ece7f2] bg-white sm:grid-cols-2">
+        <div className={`mb-4 grid overflow-hidden rounded-2xl border border-[#ece7f2] bg-white ${stats.length > 2 ? "sm:grid-cols-4" : "sm:grid-cols-2"}`}>
           {stats.map((stat) => (
             <button
               key={stat.label}

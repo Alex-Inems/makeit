@@ -397,6 +397,7 @@ function SideRow({ item, pathname, onPick }: { item: (typeof sideGroups)[number]
                 className={`flex min-h-9 items-center rounded-lg px-2 py-1.5 text-[14px] ${active ? "bg-[#fff6f0] font-semibold text-[#1d2433]" : "text-[#475467] hover:bg-[#faf8fb]"}`}
               >
                 <span className="min-w-0 flex-1 truncate">{child.label}</span>
+                {child.badge ? <span className="rounded-full bg-[#fff1e8] px-1.5 py-0.5 text-[10px] font-semibold text-[#ff751f]">{child.badge}</span> : null}
               </Link>
             );
           })}

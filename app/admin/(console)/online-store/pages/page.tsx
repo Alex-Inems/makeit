@@ -1,21 +1,22 @@
 "use client";
 
-import { ResourceIndex } from "@/components/admin/resource-index";
+import { SelarIndex } from "@/components/admin/selar-index";
 
 export default function Page() {
   return (
-    <ResourceIndex
+    <SelarIndex
       title="Pages"
-      subtitle="Create beautiful landing pages for anything!"
+      description="Landing and sales pages served on your Yangaa subdomain or custom domain."
       resource="pages"
       createHref="/admin/online-store/pages/new"
-      createLabel="Add page"
-      searchPlaceholder="Search:"
-      emptyTitle="No pages yet"
-      emptyDescription="Create landing pages for products, portfolios, events, and more."
-      columns={[{"key":"title","label":"Title"},{"key":"handle","label":"Handle"},{"key":"published_at","label":"Visibility","type":"date"}]}
-      
-      
+      createLabel="Create Page"
+      searchPlaceholder="Search by name or URL"
+      emptyText="No pages yet. Create your first page from a template."
+      columns={[
+        { key: "title", label: "Page Name" },
+        { key: "handle", label: "URL" },
+        { key: "published_at", label: "Last Updated", type: "date" },
+      ]}
     />
   );
 }

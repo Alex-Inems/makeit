@@ -83,6 +83,9 @@ export type StoreBrand = {
   cta_url: string;
   hero_style: HeroStyle;
   store_template: StoreTemplateId;
+  store_look?: string;
+  show_featured?: boolean;
+  show_bio?: boolean;
   city: string | null;
   email: string | null;
   payments: string[];

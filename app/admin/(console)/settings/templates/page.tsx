@@ -1,0 +1,234 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { ImageUpload } from "@/components/admin/image-upload";
+import { STORE_LOOKS, layoutForLook } from "@/lib/storefront/templates";
+
+type Tab = "templates" | "brand" | "layout" | "style";
+
+export default function Page() {
+  const [tab, setTab] = useState<Tab>("templates");
+  const [filter, setFilter] = useState<"all" | "physical">("all");
+  const [look, setLook] = useState("tuntun");
+  const [logo, setLogo] = useState("");
+  const [banner, setBanner] = useState("");
+  const [brandImage, setBrandImage] = useState("");
+  const [logoMode, setLogoMode] = useState<"text" | "image">("image");
+  const [showFeatured, setShowFeatured] = useState(true);
+  const [showBio, setShowBio] = useState(true);
+  const [color, setColor] = useState("#E87B45");
+  const [hideBrand, setHideBrand] = useState(false);
+  const [storeUrl, setStoreUrl] = useState("/");
+  const [saved, setSaved] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const next = params.get("tab");
+    if (next === "brand" || next === "layout" || next === "style") setTab(next);
+    void fetch("/api/shop/settings")
+      .then((res) => res.json())
+      .then((json) => {
+        const brand = (json.settings?.brand || {}) as Record<string, string | boolean>;
+        setLook(String(brand.store_look || "tuntun"));
+        setLogo(String(json.shop?.logo_url || ""));
+        setBanner(String(brand.banner_url || ""));
+        setBrandImage(String(brand.brand_image_url || json.shop?.logo_url || ""));
+        setLogoMode(brand.logo_mode === "text" ? "text" : "image");
+        setShowFeatured(brand.show_featured !== false);
+        setShowBio(brand.show_bio !== false);
+        setColor(String(json.shop?.brand_color || "#E87B45"));
+        setHideBrand(Boolean(brand.hide_yangaa_branding));
+        const slug = json.shop?.slug || json.shop?.shop_domain;
+        if (slug) setStoreUrl(`http://${String(slug).replace(/^https?:\/\//, "")}`);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const looks = useMemo(() => STORE_LOOKS.filter((item) => (filter === "physical" ? item.physical : true)), [filter]);
+
+  async function save(extra: Record<string, unknown> = {}) {
+    setError("");
+    setSaved("");
+    const res = await fetch("/api/shop/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        shop: { logo_url: logo, brand_color: color },
+        settings: {
+          brand: {
+            store_look: look,
+            store_template: layoutForLook(look),
+            banner_url: banner,
+            brand_image_url: brandImage,
+            logo_mode: logoMode,
+            show_featured: showFeatured,
+            show_bio: showBio,
+            hide_yangaa_branding: hideBrand,
+            ...extra,
+          },
+        },
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setError(String(json.error || "Could not save"));
+      return;
+    }
+    setSaved("Saved");
+  }
+
+  return (
+    <div>
+      <p className="text-[13px] text-[#667085]">Settings / Store / Store Design Settings</p>
+      <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-[28px] font-semibold tracking-tight text-[#1d2433]">Store Design Settings</h1>
+          <p className="mt-2 max-w-3xl text-[15px] text-[#667085]">
+            You can customize your store&apos;s brand color and logo. More branding and design options coming soon.
+          </p>
+        </div>
+        <a href={storeUrl} className="inline-flex h-11 items-center rounded-full border border-[#ece7f2] bg-white px-4 text-[14px] font-medium">
+          Preview Store
+        </a>
+      </div>
+      <div className="mt-5 flex flex-wrap gap-2">
+        {(
+          [
+            ["templates", "Templates"],
+            ["brand", "Brand Profile"],
+            ["layout", "Layout & Section"],
+            ["style", "Visual Style"],
+          ] as Array<[Tab, string]>
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setTab(id)}
+            className={`rounded-full px-4 py-2 text-[14px] ${tab === id ? "bg-[#ff751f] text-white" : "border border-[#ece7f2] bg-white"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {saved ? <p className="mt-3 text-[13px] text-[#1b5e20]">{saved}</p> : null}
+      {error ? <p className="mt-3 text-[13px] text-danger">{error}</p> : null}
+
+      {tab === "templates" ? (
+        <section className="mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[20px] font-semibold">Choose Your Template</h2>
+              <p className="mt-1 text-[14px] text-[#667085]">
+                Select a template that best suits your store&apos;s style. You can customize colors and sections in the next steps.
+              </p>
+            </div>
+            <button type="button" className="h-11 rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white" onClick={() => void save()}>
+              Update Template
+            </button>
+          </div>
+          <div className="mt-4 flex gap-2">
+            <button type="button" onClick={() => setFilter("all")} className={`rounded-full px-4 py-2 text-[14px] ${filter === "all" ? "bg-[#1d2433] text-white" : "border border-[#ece7f2]"}`}>
+              All Templates
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilter("physical")}
+              className={`rounded-full px-4 py-2 text-[14px] ${filter === "physical" ? "bg-[#1d2433] text-white" : "border border-[#ece7f2]"}`}
+            >
+              Physical Products
+            </button>
+          </div>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {looks.map((item) => (
+              <article key={item.id} className={`rounded-2xl border p-4 ${look === item.id ? "border-[#ff751f]" : "border-[#ece7f2]"} bg-white`}>
+                <button type="button" className="w-full text-left" onClick={() => setLook(item.id)}>
+                  <div className="mb-3 h-28 rounded-xl bg-[#faf8fb]" />
+                  <p className="font-semibold">{item.name}</p>
+                </button>
+                <a href={`${storeUrl}?preview_template=${item.id}`} className="mt-2 inline-block text-[13px] font-medium text-[#ff751f]">
+                  Preview
+                </a>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {tab === "brand" ? (
+        <section className="mt-6 space-y-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
+          <h2 className="text-[20px] font-semibold">Brand Assets</h2>
+          <p className="text-[14px] text-[#667085]">Upload your logo, profile image, and cover banner to establish your brand identity</p>
+          <h3 className="text-[16px] font-semibold">Brand Logo</h3>
+          <p className="text-[13px] text-[#667085]">
+            Small brand text or logo in the top corner of your store. Text preferred. Image uploads: 14 x 25 pixels (adjusted to fit). Maximum Allowed File Size: 2MB
+          </p>
+          <div className="flex gap-4 text-[14px]">
+            <label className="flex items-center gap-2">
+              <input type="radio" checked={logoMode === "text"} onChange={() => setLogoMode("text")} /> Logo Text
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="radio" checked={logoMode === "image"} onChange={() => setLogoMode("image")} /> Logo Image
+            </label>
+          </div>
+          <ImageUpload label="Brand Logo" hint="Click to select file from File Manager Or upload new file" value={logo} kind="logo" onUrl={setLogo} />
+          <h3 className="text-[16px] font-semibold">Store Brand Image</h3>
+          <p className="text-[13px] text-[#667085]">
+            Large circular brand image on your store page alongside your store name and description. Maximum Allowed File Size: 2MB
+          </p>
+          <ImageUpload label="Store Brand Image" hint="Click to select file from File Manager Or upload new file" value={brandImage} kind="logo" onUrl={setBrandImage} />
+          <h3 className="text-[16px] font-semibold">Store Hero Banner (Optional)</h3>
+          <p className="text-[13px] text-[#667085]">
+            Full-width header image that displays at the top of your store page. Only available on store templates that support banners. Recommended size: 1440 x 450 pixels (rectangular).
+          </p>
+          <ImageUpload label="Store Hero Banner" hint="Click to select file from File Manager Or upload new file" value={banner} kind="banner" onUrl={setBanner} />
+          <button type="button" className="h-11 rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white" onClick={() => void save()}>
+            Update
+          </button>
+        </section>
+      ) : null}
+
+      {tab === "layout" ? (
+        <section className="mt-6 space-y-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
+          <h2 className="text-[20px] font-semibold">Section Visibility</h2>
+          <p className="text-[14px] text-[#667085]">Show or hide sections on your storefront</p>
+          <label className="flex items-start gap-2 text-[14px]">
+            <input type="checkbox" checked={showFeatured} onChange={(event) => setShowFeatured(event.target.checked)} className="mt-1" />
+            <span>
+              <span className="font-medium">Featured Products</span>
+              <span className="block text-[13px] text-[#667085]">Display your featured products section</span>
+            </span>
+          </label>
+          <label className="flex items-start gap-2 text-[14px]">
+            <input type="checkbox" checked={showBio} onChange={(event) => setShowBio(event.target.checked)} className="mt-1" />
+            <span>
+              <span className="font-medium">Bio/ Description</span>
+              <span className="block text-[13px] text-[#667085]">Display your bio / description</span>
+            </span>
+          </label>
+          <button type="button" className="h-11 rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white" onClick={() => void save()}>
+            Update
+          </button>
+        </section>
+      ) : null}
+
+      {tab === "style" ? (
+        <section className="mt-6 space-y-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
+          <h2 className="text-[20px] font-semibold">Color Pallete</h2>
+          <p className="text-[14px] text-[#667085]">Define your brand colors and visual style.</p>
+          <label className="block text-[14px] font-medium">
+            Primary Color
+            <input value={color} onChange={(event) => setColor(event.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#ece7f2] px-3" />
+          </label>
+          <label className="flex items-center gap-2 text-[14px]">
+            <input type="checkbox" checked={hideBrand} onChange={(event) => setHideBrand(event.target.checked)} />
+            Yangaa Branding Hide &quot;Powered by Yangaa&quot; branding
+          </label>
+          <button type="button" className="h-11 rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white" onClick={() => void save()}>
+            Update
+          </button>
+        </section>
+      ) : null}
+    </div>
+  );
+}

@@ -197,7 +197,7 @@ export default function DomainsPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="Shop link" subtitle="Your free Yangaa link plus an optional custom domain." />
+      <PageHeader title="Custom Domain Settings" subtitle="Get a custom subdomain like demo.yangaa.com for your store, sales pages, and products." />
       {error ? <p className="mb-3 text-sm text-danger">{error}</p> : null}
       {saved ? <p className="mb-3 text-sm text-accent">{saved}</p> : null}
 

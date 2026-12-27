@@ -76,7 +76,7 @@ function ClassicHero({ brand }: { brand: StoreBrand }) {
         <p className="sf-hero-kicker">{copy.kicker}</p>
         <h1 id="store-hero-heading">{brand.name}</h1>
         <p className="sf-hero-tagline">{copy.tagline}</p>
-        {brand.description.trim() ? (
+        {brand.show_bio !== false && brand.description.trim() ? (
           <div>
             <p className={`sf-hero-desc${expanded || !long ? "" : " is-collapsed"}`}>{copy.description}</p>
             {long ? (
