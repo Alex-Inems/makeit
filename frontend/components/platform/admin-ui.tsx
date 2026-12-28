@@ -28,3 +28,22 @@ export function Avatar({ name }: { name: string }) {
     </span>
   );
 }
+
+export function SearchField({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+}) {
+  return (
+    <input
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      placeholder={placeholder}
+      className="h-10 w-full rounded-full border border-[#e6e0d8] bg-white px-3 text-[14px] outline-none focus:border-[#ff751f]"
+    />
+  );
+}

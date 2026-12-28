@@ -35,15 +35,15 @@ export function AdminLogin() {
 
   return (
     <main className="grid min-h-svh place-items-center bg-[#171c27] px-4">
-      <form onSubmit={(event) => void onSubmit(event)} className="w-full max-w-sm rounded-3xl border border-white/10 bg-white p-6 shadow-xl">
+      <form onSubmit={(event) => void onSubmit(event)} className="w-full max-w-sm rounded-3xl border border-white/10 bg-white p-5 shadow-xl sm:p-6">
         <div className="flex items-center gap-2">
           <MakeitMark />
           <div>
             <p className="text-[13px] font-medium text-[#667085]">Yangaa</p>
-            <h1 className="text-[22px] font-semibold tracking-tight text-[#1d2433]">CRM</h1>
+            <h1 className="text-[20px] font-semibold tracking-tight text-[#1d2433] sm:text-[22px]">CRM</h1>
           </div>
         </div>
-        <p className="mt-3 text-[14px] text-[#667085]">Enter the admin password to open the Yangaa CRM.</p>
+        <p className="mt-3 text-[13px] leading-5 text-[#667085] sm:text-[14px]">Enter the admin password to open the Yangaa CRM.</p>
         <label className="mt-5 block text-[13px] font-medium text-[#1d2433]" htmlFor="admin-password">
           Password
         </label>

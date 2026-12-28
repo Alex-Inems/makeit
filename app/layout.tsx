@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
-import { Cormorant_Garamond, DM_Sans, Inter, Geist_Mono } from "next/font/google";
+import { Cormorant_Garamond, DM_Sans, Instrument_Sans, Inter, Manrope, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({
@@ -25,6 +25,18 @@ const dmSans = DM_Sans({
   weight: ["400", "500", "600", "700"],
 });
 
+const manrope = Manrope({
+  variable: "--font-manrope",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const instrument = Instrument_Sans({
+  variable: "--font-instrument",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
 export const metadata: Metadata = {
   title: "Yangaa — give your business a store of its own",
   description: "Create your online store in minutes. Showcase products, take orders, and get paid. Yangaa hosts the shop. You sell.",
@@ -37,7 +49,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${display.variable} ${geistMono.variable} ${dmSans.variable} h-full antialiased`}>
+    <html lang="en" className={`${inter.variable} ${display.variable} ${geistMono.variable} ${dmSans.variable} ${manrope.variable} ${instrument.variable} h-full antialiased`}>
       <body className="min-h-full bg-background text-ink">{children}</body>
     </html>
   );

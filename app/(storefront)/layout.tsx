@@ -1,4 +1,5 @@
 import "./../storefront.css";
+import "./../storefront-formrest.css";
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { headers } from "next/headers";

@@ -166,6 +166,25 @@ export function TemplateThumb({ id, name }: { id: string; name: string }) {
     );
   }
 
+  if (id === "formrest") {
+    return (
+      <div className="flex h-full flex-col bg-white text-[#243e32]">
+        <div className="flex items-center justify-between px-3 py-2">
+          <span className="text-[12px] font-semibold">{name}</span>
+          <span className="rounded-full bg-[#f4f3ee] px-2 py-0.5 text-[8px]">Catalog</span>
+        </div>
+        <div className="mx-3 overflow-hidden rounded-xl">
+          <img src={PHOTOS.boutique} alt="" className="h-16 w-full object-cover" />
+        </div>
+        <p className="px-3 pt-2 text-[11px] font-semibold">Room for the everyday.</p>
+        <div className="mt-1 grid flex-1 grid-cols-2 gap-1.5 px-3 pb-2">
+          <Product src={PHOTOS.tote} title="Lounge chair" price="₦48,000" />
+          <Product src={PHOTOS.shop} title="Side table" price="₦22,000" />
+        </div>
+      </div>
+    );
+  }
+
   if (id === "asiko") {
     return (
       <div className="flex h-full flex-col bg-[#111111] text-white">

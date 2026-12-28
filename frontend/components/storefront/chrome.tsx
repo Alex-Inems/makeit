@@ -71,6 +71,8 @@ function StoreChromeInner({
   const shop = applyPreviewLook(live ?? brand ?? emptyStoreBrand, preview);
   const template = parseStoreTemplate(shop.store_template || initialTemplate);
   const template2 = template === "2";
+  const formrest = shop.store_look === "formrest";
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const storeHandle = shop.handle || null;
 
@@ -270,8 +272,58 @@ function StoreChromeInner({
         </p>
       ) : null}
       <div ref={topRef} className="sf-topbar">
-      <AnnouncementBar brand={shop} />
+      {formrest ? null : <AnnouncementBar brand={shop} />}
       <header className="sf-header">
+        {formrest ? (
+          <>
+            <div className="fr-header-inner">
+              <button type="button" className="fr-menu-btn" aria-label="Site navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
+                <StoreGlyph name="menu" />
+              </button>
+              <Link href={href("/")} className="fr-store-name">
+                {shop.name.trim()}
+              </Link>
+              <nav className="fr-nav" aria-label="Primary">
+                <Link href={href("/")}>Home</Link>
+                <Link href={href("/collections/all")}>Catalog</Link>
+                <Link href={href("/policies/contact-information")}>Contact</Link>
+              </nav>
+              <div className="fr-header-actions">
+                {dashboardUrl ? (
+                  <a href={dashboardUrl} className="sf-dash-link" aria-label="Dashboard">
+                    Dashboard
+                  </a>
+                ) : null}
+                <Link href={href("/search")} className="fr-icon-btn" aria-label="Search">
+                  <StoreGlyph name="search" />
+                </Link>
+                <Link href={href("/account/login?next=/account")} className="fr-icon-btn" aria-label="Account">
+                  <StoreGlyph name="user" />
+                </Link>
+                <Link href={href("/cart")} className="fr-icon-btn sf-cart-btn" aria-label="Cart">
+                  <StoreGlyph name="bag" />
+                  {count > 0 ? <span className="sf-cart-badge">{count > 99 ? "99+" : count}</span> : null}
+                </Link>
+              </div>
+            </div>
+            {menuOpen ? (
+              <nav className="fr-drawer" aria-label="Site navigation">
+                <Link href={href("/")} onClick={() => setMenuOpen(false)}>
+                  Home
+                </Link>
+                <Link href={href("/collections/all")} onClick={() => setMenuOpen(false)}>
+                  Catalog
+                </Link>
+                <Link href={href("/search")} onClick={() => setMenuOpen(false)}>
+                  Search
+                </Link>
+                <Link href={href("/policies/contact-information")} onClick={() => setMenuOpen(false)}>
+                  Contact
+                </Link>
+              </nav>
+            ) : null}
+          </>
+        ) : (
         <div className="sf-header-inner">
           <Link href={href("/")} className="sf-brand">
             {shop.logo_url ? (
@@ -301,6 +353,7 @@ function StoreChromeInner({
             </Link>
           </div>
         </div>
+        )}
       </header>
       </div>
       <div className="sf-shell">
@@ -313,6 +366,53 @@ function StoreChromeInner({
         </p>
       ) : null}
       <div className="sf-main">{children}</div>
+      {formrest ? (
+        <footer className="sf-footer">
+          <div className="fr-footer-panel">
+            {shop.banner_url ? <img src={shop.banner_url} alt="" className="fr-footer-media" /> : null}
+            <div className="fr-footer-body">
+              <div className="fr-footer-top">
+                <div className="fr-footer-brand">
+                  <Link href={href("/")} className="fr-store-name">
+                    {shop.name.trim()}
+                  </Link>
+                  <p>{copy.tagline}</p>
+                </div>
+                <div className="fr-footer-menus">
+                  <nav aria-label="Shop">
+                    <strong>Shop</strong>
+                    <Link href={href("/collections/all")}>Catalog</Link>
+                    <Link href={href("/search")}>Search</Link>
+                    <Link href={href("/cart")}>Cart</Link>
+                  </nav>
+                  <nav aria-label="Help">
+                    <strong>Help</strong>
+                    <Link href={href("/policies/contact-information")}>Contact</Link>
+                    <Link href={href("/policies/shipping-policy")}>Delivery</Link>
+                    <Link href={href("/policies/refund-policy")}>Returns</Link>
+                  </nav>
+                  <nav aria-label="Policies">
+                    <strong>Policies</strong>
+                    <Link href={href("/policies/privacy-policy")}>Privacy</Link>
+                    <Link href={href("/policies/terms-of-service")}>Terms</Link>
+                    <Link href={href("/policies/legal-notice")}>Legal</Link>
+                  </nav>
+                </div>
+              </div>
+              <div className="fr-footer-bottom">
+                <p>
+                  © {new Date().getFullYear()} {shop.name.trim()}
+                </p>
+                <p>{shownPay.map((id) => paymentLabel(id)).join(" · ")}</p>
+                <a className="sf-footer-yangaa" href={yangaaHome}>
+                  <MakeitMark />
+                  Yangaa
+                </a>
+              </div>
+            </div>
+          </div>
+        </footer>
+      ) : (
       <footer className="sf-footer">
         <div className="sf-footer-top">
           <div className="sf-footer-brand">
@@ -357,6 +457,7 @@ function StoreChromeInner({
           </a>
         </div>
       </footer>
+      )}
       </div>
       {template2 && look === "home" ? (
       <nav className="sf-float-nav" aria-label="Store">

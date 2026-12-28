@@ -9,6 +9,7 @@ export const STORE_LOOKS = [
   { id: "uyai", name: "Uyai", physical: false, layout: "2" as const },
   { id: "eki", name: "Eki", physical: true, layout: "1" as const },
   { id: "asiko", name: "Asiko", physical: false, layout: "2" as const },
+  { id: "formrest", name: "Formrest", physical: true, layout: "1" as const },
 ];
 
 export function parseStoreLook(value?: string | null) {
@@ -99,6 +100,18 @@ const LOOK_VARS: Record<string, Record<string, string>> = {
     "--text-muted": "#a3a3a3",
     "--cta-bg": "#1a1a1a",
     "--cta-fg": "#f5f5f5",
+  },
+  formrest: {
+    "--bg": "#ffffff",
+    "--surface": "#ffffff",
+    "--border": "#e6e4dc",
+    "--text": "#243e32",
+    "--text-secondary": "#4d5c54",
+    "--text-muted": "#6d7a72",
+    "--primary": "#243e32",
+    "--link": "#243e32",
+    "--cta-bg": "#243e32",
+    "--cta-fg": "#ffffff",
   },
 };
 

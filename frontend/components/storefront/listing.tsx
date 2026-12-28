@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { currentStoreSlug, storeFetch } from "@/lib/storefront/client";
 import { type StoreBrand, type StoreCollection, type StoreProduct } from "@/lib/storefront/model";
 import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
@@ -13,7 +13,9 @@ import { HomeVideo } from "./home-video";
 import { ProductCard, ProductCardSkeleton } from "./product-card";
 import { ShopReviews } from "./reviews";
 import { Template2Listing } from "./template2/listing";
+import { FormrestCatalog, FormrestHome } from "./formrest/home";
 import { useStoreTemplate } from "@/lib/storefront/use-store-template";
+import { parseStoreLook } from "@/lib/storefront/templates";
 
 const SORTS = [
   { id: "newest", label: "Newest" },
@@ -26,6 +28,9 @@ type SortId = (typeof SORTS)[number]["id"];
 
 export function ProductListing(props: Parameters<typeof ClassicProductListing>[0]) {
   const template = useStoreTemplate();
+  const preview = useSearchParams().get("preview_template");
+  const look = parseStoreLook(preview) || parseStoreLook(props.brand.store_look);
+  if (look === "formrest") return props.hero ? <FormrestHome {...props} /> : <FormrestCatalog {...props} />;
   if (template === "2") return <Template2Listing {...props} />;
   return <ClassicProductListing {...props} />;
 }

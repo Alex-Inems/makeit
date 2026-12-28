@@ -147,8 +147,8 @@ export function AdminShell({
 
       <div className="lg:pl-[256px]">
         <header className="sticky top-0 z-20 border-b border-[#e6e0d8] bg-[#f4f1ec]/92 backdrop-blur">
-          <div className="flex items-center justify-between gap-3 px-4 py-4 lg:px-8">
-            <div className="flex min-w-0 items-center gap-3">
+          <div className="flex flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-4 lg:px-8">
+            <div className="flex min-w-0 items-start gap-3 sm:items-center">
               <button
                 type="button"
                 className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#e6e0d8] bg-white lg:hidden"
@@ -163,14 +163,14 @@ export function AdminShell({
                 </span>
               </button>
               <div className="min-w-0">
-                <h1 className="truncate text-[22px] font-semibold tracking-tight">{title}</h1>
-                {subtitle ? <p className="truncate text-[13px] text-[#667085]">{subtitle}</p> : null}
+                <h1 className="break-words text-[18px] font-semibold tracking-tight sm:text-[22px]">{title}</h1>
+                {subtitle ? <p className="break-words text-[12px] text-[#667085] sm:text-[13px]">{subtitle}</p> : null}
               </div>
             </div>
-            {actions}
+            {actions ? <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">{actions}</div> : null}
           </div>
         </header>
-        <main className="px-4 py-6 lg:px-8">{children}</main>
+        <main className="px-3 py-4 sm:px-4 sm:py-6 lg:px-8">{children}</main>
       </div>
     </div>
   );
