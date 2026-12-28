@@ -72,8 +72,7 @@ function LoginBody() {
       setError(friendlyStoreError(json.error, mode === "register" ? "Couldn’t create your account." : "Couldn’t sign in."));
       return;
     }
-    router.push(storeHref(next.startsWith("/") ? next : "/account", pathname));
-    router.refresh();
+    window.location.assign(storeHref(next.startsWith("/") ? next : "/account", pathname));
   }
 
   return (
@@ -121,7 +120,7 @@ function LoginBody() {
           </button>
         </div>
 
-        <form onSubmit={onSubmit} className="sf-auth-form">
+        <form onSubmit={onSubmit} method="post" className="sf-auth-form">
           {mode === "register" ? (
             <div className="sf-auth-row">
               <label className="sf-field">
@@ -173,7 +172,31 @@ function LoginBody() {
 
           {error ? (
             <p className="sf-auth-banner" role="alert">
-              {error}
+              {error}{" "}
+              {/log in instead/i.test(error) ? (
+                <button
+                  type="button"
+                  className="sf-link"
+                  onClick={() => {
+                    setMode("login");
+                    setError("");
+                  }}
+                >
+                  Log in
+                </button>
+              ) : null}
+              {/register instead/i.test(error) ? (
+                <button
+                  type="button"
+                  className="sf-link"
+                  onClick={() => {
+                    setMode("register");
+                    setError("");
+                  }}
+                >
+                  Register
+                </button>
+              ) : null}
             </p>
           ) : null}
 

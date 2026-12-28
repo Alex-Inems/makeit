@@ -1,30 +1,29 @@
 import "server-only";
 
 import type { User } from "@supabase/supabase-js";
+import { findAuthUserByEmail } from "@/lib/auth/auth-users";
 import { normalizeEmail } from "@/lib/auth/email";
 import { markAccountEmailVerified } from "@/lib/auth/email-verification";
+import { findAccountByEmail } from "@/lib/auth/store";
 import { ensureMerchantAccount } from "@/lib/auth/supabase-bridge";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-
-async function findAuthUserByEmail(email: string) {
-  const admin = supabaseAdmin();
-  const wanted = normalizeEmail(email);
-  for (let page = 1; page <= 50; page++) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
-    if (error) throw new Error(error.message);
-    const found = data.users.find((user) => normalizeEmail(user.email || "") === wanted);
-    if (found) return found;
-    if ((data.users?.length ?? 0) < 200) break;
-  }
-  return null;
-}
 
 export async function ensureGoogleAuthUser(input: {
   email: string;
   firstName?: string | null;
   lastName?: string | null;
+  intent?: "login" | "signup";
 }) {
   const email = normalizeEmail(input.email);
+  const intent = input.intent === "signup" ? "signup" : "login";
+  const existing = await findAccountByEmail(email);
+  const authUser = existing ? null : await findAuthUserByEmail(email);
+  if (intent === "login" && !existing && !authUser) {
+    throw new Error("No account found. Register instead.");
+  }
+  if (intent === "signup" && (existing || authUser)) {
+    throw new Error("That email is already registered. Log in instead.");
+  }
   const admin = supabaseAdmin();
   const fullName = [input.firstName, input.lastName].filter(Boolean).join(" ").trim();
   let user: User | null = await findAuthUserByEmail(email);

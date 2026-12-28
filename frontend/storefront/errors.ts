@@ -15,7 +15,9 @@ export function friendlyStoreError(raw?: string | null, fallback = "Something we
   if (/pick a rating|enter your name|write a short review/i.test(lower)) return message;
   if (/already liked|already left a thumbs/i.test(lower)) return message;
   if (/duplicate|unique/i.test(lower)) return "That’s already saved.";
-  if (/jwt|unauthorized|forbidden|permission/i.test(lower)) return "Please refresh and try again.";
+  if (/already registered|log in instead/i.test(lower)) return "That email is already registered. Log in instead.";
+  if (/no account found|register instead/i.test(lower)) return "No account found. Register instead.";
+  if (/jwt|unauthorized|forbidden|permission/i.test(lower)) return "Please sign in again.";
   if (/column|relation|postgres|sql|null value|violates/i.test(lower)) {
     return fallback;
   }

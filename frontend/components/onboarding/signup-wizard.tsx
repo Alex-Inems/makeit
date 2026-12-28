@@ -314,7 +314,7 @@ export function SignupWizard() {
           <>
             <OnboardNext busy={emailBusy}>Continue</OnboardNext>
             <p className="onboard-login">
-              Already have a shop?{" "}
+              {/already registered/i.test(error) ? "That email is already registered. " : "Already have a shop? "}
               <Link href="/dashboard/login">Log in</Link>
             </p>
           </>

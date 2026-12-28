@@ -89,8 +89,9 @@ export function safeGoogleNext(value: string | null | undefined) {
 
 /** Safari drops Set-Cookie on 302/307, especially after Google returns to the site. */
 export function googleBounceResponse(target: string) {
-  const href = target.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${href}"><title>Continuing</title></head><body><p><a href="${href}">Continue</a></p><script>location.replace(${JSON.stringify(target)})</script></body></html>`;
+  const dest = String(target || "/dashboard");
+  const href = dest.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Continuing</title></head><body><p><a href="${href}">Continue</a></p><script>location.replace(${JSON.stringify(dest)})</script></body></html>`;
   return new NextResponse(html, {
     status: 200,
     headers: {

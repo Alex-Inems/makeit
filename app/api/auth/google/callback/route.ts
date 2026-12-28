@@ -54,15 +54,17 @@ export async function GET(request: NextRequest) {
 
   try {
     const profile = await exchangeGoogleCode({ request, code, verifier });
+    const nextCookie = safeGoogleNext(request.cookies.get(GOOGLE_NEXT_COOKIE)?.value);
+    const intent = nextCookie.startsWith("/dashboard/signup") ? "signup" : "login";
     const { account } = await ensureGoogleAuthUser({
       email: profile.email,
       firstName: profile.firstName,
       lastName: profile.lastName,
+      intent,
     });
     const hashedToken = await createGoogleAuthSession(profile.email);
     const shopId = await shopIdAfterLogin(account.id);
-    const next = safeGoogleNext(request.cookies.get(GOOGLE_NEXT_COOKIE)?.value);
-    const dest = await destinationAfterLogin(account.id, next);
+    const dest = await destinationAfterLogin(account.id, nextCookie);
     const host = incomingHost(request.headers);
     const response = googleBounceResponse(dest);
     const supabase = createRouteSupabase(request, response);

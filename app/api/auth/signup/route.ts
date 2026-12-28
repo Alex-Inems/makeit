@@ -5,6 +5,7 @@ import { isValidEmail, normalizeEmail } from "@/lib/auth/email";
 import { hashPassword } from "@/lib/auth/password";
 import { clearPendingSignup, notePendingSignup } from "@/lib/auth/pending-signup";
 import { sessionClearVariants, shopCookie } from "@/lib/auth/session";
+import { findAuthUserByEmail } from "@/lib/auth/auth-users";
 import { findAccountByEmail, linkAccountShop } from "@/lib/auth/store";
 import { createSupabaseAuthUser } from "@/lib/auth/supabase-bridge";
 import { supabaseAuthConfigured } from "@/lib/env";
@@ -65,7 +66,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Confirm the store policies to continue" }, { status: 400 });
   }
 
-  const existing = await findAccountByEmail(email);
+  const existing = (await findAccountByEmail(email)) || (await findAuthUserByEmail(email));
   if (existing) {
     return NextResponse.json({ error: "That email is already registered. Log in instead." }, { status: 409 });
   }

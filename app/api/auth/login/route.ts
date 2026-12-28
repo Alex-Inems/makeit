@@ -4,6 +4,7 @@ import { SHOP_COOKIE } from "@/lib/auth/constants";
 import { shopCookie } from "@/lib/auth/session";
 import { verifyPassword } from "@/lib/auth/password";
 import { shopIdAfterLogin } from "@/lib/auth/after-login";
+import { findAuthUserByEmail } from "@/lib/auth/auth-users";
 import { findAccountByEmail } from "@/lib/auth/store";
 import { createSupabaseAuthUser, ensureMerchantAccount, toE164Phone } from "@/lib/auth/supabase-bridge";
 import { supabaseAuthConfigured } from "@/lib/env";
@@ -56,9 +57,12 @@ export async function POST(request: NextRequest) {
   try {
     if (mode === "email_otp") {
       if (!email) return NextResponse.json({ error: "Email is required" }, { status: 400 });
+      if (!(await findAccountByEmail(email)) && !(await findAuthUserByEmail(email))) {
+        return NextResponse.json({ error: "No account found. Register instead." }, { status: 404 });
+      }
       const response = NextResponse.json({ ok: true, sent: true, channel: "email" });
       const supabase = createRouteSupabase(request, response);
-      const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+      const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
       if (error) return NextResponse.json({ error: error.message }, { status: 400 });
       return response;
     }
@@ -67,7 +71,7 @@ export async function POST(request: NextRequest) {
       if (!phone) return NextResponse.json({ error: "Phone number is required" }, { status: 400 });
       const response = NextResponse.json({ ok: true, sent: true, channel: "phone" });
       const supabase = createRouteSupabase(request, response);
-      const { error } = await supabase.auth.signInWithOtp({ phone, options: { shouldCreateUser: true } });
+      const { error } = await supabase.auth.signInWithOtp({ phone, options: { shouldCreateUser: false } });
       if (error) return NextResponse.json({ error: error.message }, { status: 400 });
       return response;
     }
@@ -89,6 +93,10 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: verified.error?.message || "Invalid code" }, { status: 401 });
       }
       const user = verified.data.user;
+      const loginEmail = normalizeEmail(user.email || email || "");
+      if (loginEmail && !(await findAccountByEmail(loginEmail)) && !(await findAuthUserByEmail(loginEmail))) {
+        return NextResponse.json({ error: "No account found. Register instead." }, { status: 404 });
+      }
       const account = await ensureMerchantAccount({
         authUserId: user.id,
         email: user.email || email || null,
@@ -100,6 +108,11 @@ export async function POST(request: NextRequest) {
 
     if (!email || !password) {
       return NextResponse.json({ error: "Email and password are required" }, { status: 400 });
+    }
+
+    const existing = await findAccountByEmail(email);
+    if (!existing && !(await findAuthUserByEmail(email))) {
+      return NextResponse.json({ error: "No account found. Register instead." }, { status: 404 });
     }
 
     const jar = NextResponse.json({ ok: true });
@@ -116,7 +129,7 @@ export async function POST(request: NextRequest) {
     }
 
     // One-time migrate: old password_hash accounts → Supabase, then sign in.
-    const legacy = await findAccountByEmail(email);
+    const legacy = existing;
     if (legacy && (await verifyPassword(password, legacy.password_hash))) {
       try {
         await createSupabaseAuthUser({

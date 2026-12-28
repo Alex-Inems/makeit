@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { findAuthUserByEmail } from "@/lib/auth/auth-users";
 import { isValidEmail, normalizeEmail } from "@/lib/auth/email";
 import { findAccountByEmail } from "@/lib/auth/store";
 
@@ -8,7 +9,7 @@ export async function POST(request: Request) {
   if (!isValidEmail(email)) {
     return NextResponse.json({ available: false, error: "Enter a full email, like you@email.com." }, { status: 400 });
   }
-  const existing = await findAccountByEmail(email);
+  const existing = (await findAccountByEmail(email)) || (await findAuthUserByEmail(email));
   if (existing) {
     return NextResponse.json({
       available: false,

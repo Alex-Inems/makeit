@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Suspense, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { GoogleSignInButton } from "@/components/admin/google-sign-in";
 import { MakeitMark } from "@/components/admin/icons";
 import { readJson } from "@/lib/http/json";
@@ -18,7 +18,6 @@ export default function AdminLoginPage() {
 }
 
 function LoginForm() {
-  const router = useRouter();
   const params = useSearchParams();
   const [mode, setMode] = useState<Mode>("password");
   const [email, setEmail] = useState("");
@@ -59,8 +58,7 @@ function LoginForm() {
         setSent(true);
         return;
       }
-      router.push(params.get("from") || "/dashboard");
-      router.refresh();
+      window.location.assign(params.get("from") || "/dashboard");
     } finally {
       setBusy(false);
     }
@@ -153,7 +151,16 @@ function LoginForm() {
           />
         ) : null}
 
-        {error ? <p className="mt-2 text-[13px] text-danger">{error}</p> : null}
+        {error ? (
+          <p className="mt-2 text-[13px] text-danger">
+            {error}{" "}
+            {/register instead/i.test(error) ? (
+              <Link href="/dashboard/signup" className="font-medium text-ink">
+                Register
+              </Link>
+            ) : null}
+          </p>
+        ) : null}
         <button type="submit" className="p-btn p-btn-primary mt-4 h-9 w-full" disabled={busy}>
           {busy ? "Please wait…" : mode === "password" ? "Log in" : sent ? "Verify code" : "Send code"}
         </button>

@@ -5,6 +5,7 @@ import { shopError, publicShopError } from "@/lib/shop/guard";
 import { peekStorefrontShop } from "@/lib/shop/shop";
 import { customerAccountsEnabled, normalizeEmail } from "@/lib/shop/customer-auth";
 import { CUSTOMER_EMAIL_COOKIE, guestCookieOptions, resolveStoreVisitor } from "@/lib/shop/guest";
+import { findAuthUserByEmail } from "@/lib/auth/auth-users";
 import { ensureShopCustomer, toE164Phone } from "@/lib/auth/supabase-bridge";
 import { supabaseAuthConfigured } from "@/lib/env";
 import { copyResponseCookies, createRouteSupabase } from "@/lib/supabase/route";
@@ -172,14 +173,30 @@ export async function POST(request: NextRequest) {
 
       const response = NextResponse.json({ ok: true, customer: null as null | object });
       const supabase = createRouteSupabase(request, response);
+      const { data: existingCustomer } = await db
+        .from("customers")
+        .select("id, auth_user_id")
+        .eq("shop_id", shop.id)
+        .eq("email", email)
+        .maybeSingle();
+      const existingAuth = await findAuthUserByEmail(email);
 
       if (mode === "register") {
+        if (existingCustomer || existingAuth) {
+          return publicShopError({ message: "That email is already registered. Log in instead." });
+        }
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: { data: { first_name: firstName, last_name: lastName, shop_id: shop.id } },
         });
-        if (error) return publicShopError({ message: error.message });
+        if (error) {
+          const message = error.message.toLowerCase();
+          if (message.includes("already") || message.includes("registered")) {
+            return publicShopError({ message: "That email is already registered. Log in instead." });
+          }
+          return publicShopError({ message: error.message });
+        }
         if (!data.user) return publicShopError({ message: "Could not create account" });
         const customer = await ensureShopCustomer({
           shopId: shop.id,
@@ -195,6 +212,9 @@ export async function POST(request: NextRequest) {
         return finalResponse;
       }
 
+      if (!existingCustomer && !existingAuth) {
+        return publicShopError({ message: "No account found. Register instead." });
+      }
       const signedIn = await supabase.auth.signInWithPassword({ email, password });
       if (signedIn.error || !signedIn.data.user) {
         return publicShopError({ message: signedIn.error?.message || "Wrong email or password" });

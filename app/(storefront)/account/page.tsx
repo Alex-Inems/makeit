@@ -48,8 +48,7 @@ function AccountBody() {
 
   async function signOut() {
     await storeFetch("/api/shop/account", { method: "DELETE" }, pathname);
-    router.push(storeHref("/account/login", pathname));
-    router.refresh();
+    window.location.assign(storeHref("/account/login", pathname));
   }
 
   if (!data?.customer) {

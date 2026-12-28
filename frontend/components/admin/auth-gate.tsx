@@ -24,14 +24,16 @@ export function AdminAuthGate({ children }: { children: React.ReactNode }) {
     const original = window.fetch.bind(window);
     window.fetch = async (input, init) => {
       const res = await original(input, init);
-      if (res.status === 401 && isMerchantApi(requestUrl(input))) {
+      if (
+        res.status === 401 &&
+        isMerchantApi(requestUrl(input)) &&
+        !window.location.pathname.startsWith("/dashboard/login") &&
+        !window.location.pathname.startsWith("/dashboard/signup")
+      ) {
         window.location.replace(LOGIN);
       }
       return res;
     };
-    void original("/api/shop/bootstrap").then((res) => {
-      if (res.status === 401) window.location.replace(LOGIN);
-    });
     return () => {
       window.fetch = original;
     };
