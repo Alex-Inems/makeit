@@ -17,7 +17,7 @@ import {
   validWhatsAppForCountry,
   whatsappDigitsForCountry,
 } from "@/lib/onboarding/phone-countries";
-import { FIRST_NAME_SUGGESTIONS, shopNameSuggestions, taglineSuggestions } from "@/lib/onboarding/suggestions";
+import { shopNameSuggestions, taglineSuggestions } from "@/lib/onboarding/suggestions";
 import { SELL_KINDS } from "@/lib/onboarding/palette";
 import { storefrontHost, storefrontPath } from "@/lib/shop/url";
 
@@ -334,11 +334,6 @@ export function SignupWizard() {
               autoFocus
             />
           </label>
-          <SuggestRow
-            label="Ideas"
-            items={[...FIRST_NAME_SUGGESTIONS]}
-            onPick={(value) => setYou((current) => ({ ...current, first_name: value }))}
-          />
           <label className="onboard-label">
             Email
             <input

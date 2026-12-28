@@ -6,8 +6,6 @@ function possessive(name: string) {
   return /s$/i.test(trimmed) ? `${trimmed}'` : `${trimmed}'s`;
 }
 
-export const FIRST_NAME_SUGGESTIONS = ["Ada", "Tunde", "Amara", "Kai", "Zainab", "Leo"] as const;
-
 export function shopNameSuggestions(input: {
   firstName: string;
   industry: string;
