@@ -91,7 +91,7 @@ export function safeGoogleNext(value: string | null | undefined) {
 export function googleBounceResponse(target: string) {
   const dest = String(target || "/dashboard");
   const href = dest.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Continuing</title></head><body><p><a href="${href}">Continue</a></p><script>location.replace(${JSON.stringify(dest)})</script></body></html>`;
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Yangaa</title><style>html,body{margin:0;min-height:100%;background:#f7f7f5}</style></head><body><script>location.replace(${JSON.stringify(dest)})</script><noscript><p><a href="${href}">Continue</a></p></noscript></body></html>`;
   return new NextResponse(html, {
     status: 200,
     headers: {
