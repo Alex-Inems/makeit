@@ -6,6 +6,7 @@ import {
   createGooglePkce,
   googleAuthConfigured,
   googleAuthorizeUrl,
+  googleBounceResponse,
   googleCookieOptions,
   safeGoogleNext,
 } from "@/lib/auth/google";
@@ -21,8 +22,8 @@ export async function GET(request: NextRequest) {
 
   const pkce = createGooglePkce();
   const next = safeGoogleNext(request.nextUrl.searchParams.get("next"));
-  const response = NextResponse.redirect(
-    googleAuthorizeUrl({ request, state: pkce.state, challenge: pkce.challenge }),
+  const response = googleBounceResponse(
+    googleAuthorizeUrl({ request, state: pkce.state, challenge: pkce.challenge }).toString(),
   );
   const cookie = googleCookieOptions(request);
   response.cookies.set(GOOGLE_STATE_COOKIE, pkce.state, cookie);

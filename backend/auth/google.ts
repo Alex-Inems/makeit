@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHash, createPublicKey, createVerify, randomBytes } from "node:crypto";
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { supabaseAuthCookieOptions } from "@/lib/auth/session";
 import { canonicalPublicOrigin, configuredAppDomain, hostnameOf, incomingHost, isLocalHostname } from "@/lib/shop/url";
 
@@ -85,6 +85,19 @@ export function safeGoogleNext(value: string | null | undefined) {
   const next = String(value || "").trim();
   if (!next.startsWith("/") || next.startsWith("//") || next.includes("://")) return "";
   return next;
+}
+
+/** Safari drops Set-Cookie on 302/307, especially after Google returns to the site. */
+export function googleBounceResponse(target: string) {
+  const href = target.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${href}"><title>Continuing</title></head><body><p><a href="${href}">Continue</a></p><script>location.replace(${JSON.stringify(target)})</script></body></html>`;
+  return new NextResponse(html, {
+    status: 200,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+    },
+  });
 }
 
 export function createGooglePkce() {

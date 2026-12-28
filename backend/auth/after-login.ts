@@ -17,21 +17,17 @@ export async function shopIdAfterLogin(accountId: string) {
   );
 }
 
-export async function destinationAfterLogin(accountId: string, next?: string | null) {
-  const shopIds = await shopIdsForAccount(accountId);
-  if (!shopIds.length) return "/stores/new";
+export async function destinationAfterLogin(_accountId: string, next?: string | null) {
   const safeNext = String(next || "").trim();
   if (
     safeNext.startsWith("/") &&
     !safeNext.startsWith("//") &&
     !safeNext.startsWith("/dashboard/login") &&
     !safeNext.startsWith("/dashboard/signup") &&
-    safeNext !== "/dashboard/setup"
+    safeNext !== "/dashboard/setup" &&
+    safeNext !== "/stores/new"
   ) {
     return safeNext;
   }
-  const shopId = await shopIdAfterLogin(accountId);
-  if (!shopId) return "/stores/new";
-  const { data } = await supabaseAdmin().from("shop_settings").select("onboarding").eq("shop_id", shopId).maybeSingle();
-  return needsOnboarding(data?.onboarding) ? "/dashboard/setup" : "/dashboard";
+  return "/dashboard";
 }

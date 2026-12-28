@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-const REGISTER = "/dashboard/signup";
+const LOGIN = "/dashboard/login";
 
 function requestUrl(input: RequestInfo | URL) {
   if (typeof input === "string") return input;
@@ -25,12 +25,12 @@ export function AdminAuthGate({ children }: { children: React.ReactNode }) {
     window.fetch = async (input, init) => {
       const res = await original(input, init);
       if (res.status === 401 && isMerchantApi(requestUrl(input))) {
-        window.location.replace(REGISTER);
+        window.location.replace(LOGIN);
       }
       return res;
     };
     void original("/api/shop/bootstrap").then((res) => {
-      if (res.status === 401) window.location.replace(REGISTER);
+      if (res.status === 401) window.location.replace(LOGIN);
     });
     return () => {
       window.fetch = original;

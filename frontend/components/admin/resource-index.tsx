@@ -65,7 +65,7 @@ export function ResourceIndex({
       .then(async (res) => {
         const json = await res.json();
         if (res.status === 401 || json.error === "Unauthorized") {
-          window.location.replace("/dashboard/signup");
+          window.location.replace("/dashboard/login");
           return;
         }
         if (!cancelled) {

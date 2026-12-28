@@ -49,7 +49,7 @@ function StoresList() {
       )
       .then((json) => {
         if (json.error === "Unauthorized") {
-          window.location.replace("/dashboard/signup");
+          window.location.replace("/dashboard/login");
           return;
         }
         setShops(json.shops ?? []);

@@ -50,11 +50,6 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       const json = await fetch("/api/shop/bootstrap")
         .then((res) => readJson(res, {} as Record<string, unknown>))
         .catch(() => ({} as Record<string, unknown>));
-      const onboarding = json.onboarding as { needed?: boolean } | undefined;
-      if (onboarding?.needed) {
-        location.assign("/dashboard/setup");
-        return;
-      }
       const shop = json.shop as { name?: string; plan?: string; shop_domain?: string; primary_domain?: string } | undefined;
       if (shop?.name) setShopName(shop.name);
       if (shop?.plan) setPlan(shop.plan === "trial" ? "Starter" : shop.plan);

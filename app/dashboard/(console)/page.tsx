@@ -49,7 +49,7 @@ export default function AdminHome() {
       .then(async (res) => {
         const json = await res.json();
         if (res.status === 401 || json.error === "Unauthorized") {
-          window.location.replace("/dashboard/signup");
+          window.location.replace("/dashboard/login");
           return;
         }
         setData(json);
@@ -77,6 +77,7 @@ export default function AdminHome() {
   const toPack = stats?.ordersToFulfill ?? 0;
   const products = stats?.productCount ?? 0;
   const customers = stats?.customerCount ?? 0;
+  const needsStore = Boolean(data && !data.shop);
 
   return (
     <div className="dash-home">
@@ -92,11 +93,20 @@ export default function AdminHome() {
               See shop
             </Button>
           ) : null}
-          <Button href="/dashboard/products/new">Add product</Button>
+          <Button href={needsStore ? "/stores/new" : "/dashboard/products/new"}>{needsStore ? "Create store" : "Add product"}</Button>
         </div>
         <InstallDashboard />
       </div>
 
+      {needsStore ? (
+        <Card className="mb-4 p-4">
+          <p className="text-[15px] font-semibold">Create your store</p>
+          <p className="mt-1 text-[13px] text-muted">Your account is saved. Add a store when you are ready to sell.</p>
+          <div className="mt-3">
+            <Button href="/stores/new">Create store</Button>
+          </div>
+        </Card>
+      ) : null}
       {data?.error && data.error !== "Unauthorized" ? <Card className="mb-4 p-4 text-[13px] text-danger">{data.error}</Card> : null}
       {data?.emailVerification && !data.emailVerification.verified ? (
         <Card className="mb-4 p-4">

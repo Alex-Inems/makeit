@@ -168,7 +168,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!hasSupabaseAuthRequest(request)) {
-    return NextResponse.redirect(new URL("/dashboard/signup", request.url));
+    return NextResponse.redirect(new URL("/dashboard/login", request.url));
   }
   return nextWithPreview(request);
 }

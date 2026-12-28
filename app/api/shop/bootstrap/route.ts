@@ -11,7 +11,32 @@ export async function GET() {
   if (denied) return denied;
   const account = await getAccount();
   try {
-    const shop = await getShop();
+    let shop;
+    try {
+      shop = await getShop();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (!/no shop yet/i.test(message) || !account) throw error;
+      const verification = await getAccountVerification(account.id);
+      return Response.json({
+        shop: null,
+        account,
+        stats: {
+          productCount: 0,
+          customerCount: 0,
+          openCheckouts: 0,
+          ordersToFulfill: 0,
+          salesLabel: formatMoney(0),
+          fulfillLabel: formatMoney(0),
+        },
+        recentOrders: [],
+        onboarding: { needed: false },
+        emailVerification: {
+          verified: verification.verified,
+          email: verification.email || account.email || "",
+        },
+      });
+    }
     const db = supabaseAdmin();
     const [orders, products, customers, checkouts, paidSales, unfulfilled, settings, verification] = await Promise.all([
       db.from("orders").select("id, name, email, total_price, financial_status, fulfillment_status, created_at").eq("shop_id", shop.id).order("created_at", { ascending: false }).limit(8),

@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { type NextRequest } from "next/server";
 import { SHOP_COOKIE } from "@/lib/auth/constants";
 import {
   GOOGLE_NEXT_COOKIE,
@@ -7,6 +7,7 @@ import {
   clearGoogleCookieOptions,
   exchangeGoogleCode,
   googleAuthConfigured,
+  googleBounceResponse,
   safeGoogleNext,
 } from "@/lib/auth/google";
 import { destinationAfterLogin, shopIdAfterLogin } from "@/lib/auth/after-login";
@@ -21,12 +22,12 @@ function fail(request: NextRequest, message: string) {
   const dest = next.startsWith("/dashboard/signup") ? "/dashboard/signup" : "/dashboard/login";
   const url = new URL(dest, request.url);
   url.searchParams.set("error", message);
-  const response = NextResponse.redirect(url);
+  const response = googleBounceResponse(`${url.pathname}${url.search}`);
   clearGoogleCookies(request, response);
   return response;
 }
 
-function clearGoogleCookies(request: NextRequest, response: NextResponse) {
+function clearGoogleCookies(request: NextRequest, response: ReturnType<typeof googleBounceResponse>) {
   const clear = clearGoogleCookieOptions(request);
   response.cookies.set(GOOGLE_STATE_COOKIE, "", clear);
   response.cookies.set(GOOGLE_VERIFIER_COOKIE, "", clear);
@@ -63,7 +64,7 @@ export async function GET(request: NextRequest) {
     const next = safeGoogleNext(request.cookies.get(GOOGLE_NEXT_COOKIE)?.value);
     const dest = await destinationAfterLogin(account.id, next);
     const host = incomingHost(request.headers);
-    const response = NextResponse.redirect(new URL(dest, request.url));
+    const response = googleBounceResponse(dest);
     const supabase = createRouteSupabase(request, response);
     const verified = await supabase.auth.verifyOtp({ type: "magiclink", token_hash: hashedToken });
     if (verified.error || !verified.data.user) {

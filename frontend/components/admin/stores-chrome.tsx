@@ -22,7 +22,7 @@ function StoresChromeInner({ children }: { children: React.ReactNode }) {
     void fetch("/api/auth/account")
       .then((res) => {
         if (res.status === 401) {
-          window.location.replace("/dashboard/signup");
+          window.location.replace("/dashboard/login");
           return { account: null as { email?: string } | null };
         }
         return readJson(res, { account: null as { email?: string } | null });
@@ -33,7 +33,7 @@ function StoresChromeInner({ children }: { children: React.ReactNode }) {
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/dashboard/signup");
+    router.push("/dashboard/login");
     router.refresh();
   }
 
