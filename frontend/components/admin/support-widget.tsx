@@ -78,6 +78,14 @@ export function SupportWidget() {
   }, []);
 
   useEffect(() => {
+    function openSupport() {
+      setOpen(true);
+    }
+    window.addEventListener("yangaa-support-open", openSupport);
+    return () => window.removeEventListener("yangaa-support-open", openSupport);
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
     endRef.current?.scrollIntoView({ block: "end" });
   }, [messages, open]);

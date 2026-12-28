@@ -8,7 +8,7 @@ import { readJson } from "@/lib/http/json";
 import { formatMoney } from "@/lib/shop/money";
 import { storefrontHost, storefrontPath } from "@/lib/shop/url";
 import { useAdminPwa } from "./pwa";
-import { MakeitMark, icons } from "./icons";
+import { icons } from "./icons";
 import { SideGlyph, gearPath } from "./side-icons";
 import { SupportWidget } from "./support-widget";
 
@@ -24,13 +24,13 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   useAdminPwa();
   const pathname = usePathname();
   const [shopName, setShopName] = useState("Store");
-  const [shopDomain, setShopDomain] = useState("");
   const [websiteHref, setWebsiteHref] = useState("/store");
   const [initials, setInitials] = useState("•");
+  const [firstName, setFirstName] = useState("there");
+  const [city, setCity] = useState("");
   const [shops, setShops] = useState<Array<{ id: string; name: string; shop_domain: string }>>([]);
   const [switcher, setSwitcher] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
-  const [plan, setPlan] = useState("Starter");
   const [walletLabel, setWalletLabel] = useState("₦0");
   const [walletHidden, setWalletHidden] = useState(true);
 
@@ -50,16 +50,20 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       const json = await fetch("/api/shop/bootstrap")
         .then((res) => readJson(res, {} as Record<string, unknown>))
         .catch(() => ({} as Record<string, unknown>));
-      const shop = json.shop as { name?: string; plan?: string; shop_domain?: string; primary_domain?: string } | undefined;
+      const shop = json.shop as { name?: string; plan?: string; city?: string | null; shop_domain?: string; primary_domain?: string } | undefined;
       if (shop?.name) setShopName(shop.name);
-      if (shop?.plan) setPlan(shop.plan === "trial" ? "Starter" : shop.plan);
+      if (shop?.city) setCity(shop.city);
       if (shop?.shop_domain || shop?.primary_domain) {
-        setShopDomain(storefrontHost(shop));
         setWebsiteHref(storefrontPath(shop));
       }
       const account = json.account as { first_name?: string | null; email?: string } | undefined;
-      if (account?.first_name) setInitials(account.first_name.slice(0, 2).toUpperCase());
-      else if (account?.email) setInitials(account.email.slice(0, 2).toUpperCase());
+      if (account?.first_name) {
+        setFirstName(account.first_name);
+        setInitials(account.first_name.slice(0, 2).toUpperCase());
+      } else if (account?.email) {
+        setFirstName(account.email.split("@")[0] || "there");
+        setInitials(account.email.slice(0, 2).toUpperCase());
+      }
       const shopsJson = await fetch("/api/shop/shops")
         .then((res) => readJson(res, { shops: [] as Array<{ id: string; name: string; shop_domain: string }> }))
         .catch(() => ({ shops: [] as Array<{ id: string; name: string; shop_domain: string }> }));
@@ -91,57 +95,62 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   }, [navOpen]);
 
   return (
-    <div className="min-h-svh bg-background pt-[calc(4rem+env(safe-area-inset-top,0px))]">
-      <header className="fixed inset-x-0 top-0 z-40 flex min-h-16 items-center gap-2 border-b border-line bg-white px-2 pt-[env(safe-area-inset-top,0px)] text-ink sm:gap-3 sm:px-3">
-        <button
-          type="button"
-          className="grid h-11 w-11 place-items-center rounded-lg text-ink hover:bg-[#f5f6f8] md:hidden"
-          aria-label={navOpen ? "Close menu" : "Open menu"}
-          aria-expanded={navOpen}
-          aria-controls="admin-nav"
-          onClick={() => setNavOpen((value) => !value)}
-        >
-          <span className="relative block h-3.5 w-4">
-            <span className={`absolute left-0 block h-0.5 w-4 bg-ink transition ${navOpen ? "top-1.5 rotate-45" : "top-0"}`} />
-            <span className={`absolute top-1.5 left-0 block h-0.5 w-4 bg-ink transition ${navOpen ? "opacity-0" : "opacity-100"}`} />
-            <span className={`absolute left-0 block h-0.5 w-4 bg-ink transition ${navOpen ? "top-1.5 -rotate-45" : "top-3"}`} />
-          </span>
-        </button>
-        <Link href="/dashboard" className="flex shrink-0 items-center gap-2 pr-1 text-ink" aria-label="Yangaa home">
-          <span className="hidden md:inline-flex">
-            <MakeitMark fill="#1E40AF" />
-          </span>
-          <span className="text-[15px] font-semibold md:text-[13px]">Yangaa</span>
-        </Link>
-        <div className="ml-auto flex items-center gap-1">
-        <Link href="/dashboard/orders/abandoned" aria-label="Cart" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-ink hover:bg-[#f5f6f8]">
-          <svg viewBox="0 0 256 256" className="h-5 w-5 fill-current" aria-hidden>
-            <path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4.71-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z" />
-          </svg>
-        </Link>
-        <InboxBell />
-        <button
-          type="button"
-          className="hidden h-10 min-w-10 items-center justify-center rounded-lg px-2 text-[13px] font-semibold text-ink hover:bg-[#f5f6f8] sm:inline-flex"
-          aria-label="Language"
-        >
-          EN
-        </button>
-        <div className="relative">
+    <div className="min-h-svh bg-white pt-[calc(5.25rem+env(safe-area-inset-top,0px))] md:pt-[calc(5.5rem+env(safe-area-inset-top,0px))]">
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-[#f0f0f0] bg-white pt-[env(safe-area-inset-top,0px)] text-ink">
+        <div className="flex min-h-[5.25rem] items-center gap-2 px-3 md:min-h-[5.5rem] md:gap-4 md:px-6">
           <button
             type="button"
-            className="flex min-h-11 items-center gap-2 rounded-lg px-1 py-1 text-left hover:bg-[#f5f6f8] sm:px-2"
-            aria-label="Profile"
-            onClick={() => setSwitcher((value) => !value)}
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-[#f4f4f5] text-ink md:hidden"
+            aria-label={navOpen ? "Close menu" : "Open menu"}
+            aria-expanded={navOpen}
+            aria-controls="admin-nav"
+            onClick={() => setNavOpen((value) => !value)}
           >
-            <span className="hidden sm:block text-right">
-              <span className="block text-[12px] font-semibold leading-tight text-ink">Creator</span>
-              <span className="block text-[11px] capitalize leading-tight text-muted">{plan}</span>
+            <span className="relative block h-3.5 w-4">
+              <span className={`absolute left-0 block h-0.5 w-4 bg-ink transition ${navOpen ? "top-1.5 rotate-45" : "top-0"}`} />
+              <span className={`absolute top-1.5 left-0 block h-0.5 w-4 bg-ink transition ${navOpen ? "opacity-0" : "opacity-100"}`} />
+              <span className={`absolute left-0 block h-0.5 w-4 bg-ink transition ${navOpen ? "top-1.5 -rotate-45" : "top-3"}`} />
             </span>
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#fff1e8] text-[11px] font-semibold text-[#ff751f]">{initials}</span>
           </button>
-          {switcher ? <StoreMenu shops={shops} websiteHref={websiteHref} onClose={() => setSwitcher(false)} /> : null}
-        </div>
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              className="relative shrink-0"
+              aria-label="Profile"
+              onClick={() => setSwitcher((value) => !value)}
+            >
+              <span className="grid size-11 place-items-center rounded-full bg-[#c4b5fd] text-[14px] font-semibold text-[#1f1635] md:size-14 md:text-[16px]">
+                {initials}
+              </span>
+            </button>
+            {switcher ? <StoreMenu shops={shops} websiteHref={websiteHref} onClose={() => setSwitcher(false)} /> : null}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[20px] font-semibold leading-tight tracking-[-0.03em] text-ink md:text-[26px]">
+              Hello, {firstName} <span aria-hidden="true">👋</span>
+            </p>
+            <p className="mt-1 flex items-center gap-1 text-[13px] text-[#8b8b93] md:text-[14px]">
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 fill-current" aria-hidden>
+                <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5Z" />
+              </svg>
+              <span className="truncate">{city || shopName}</span>
+            </p>
+          </div>
+          <div className="relative flex shrink-0 items-center gap-2 md:gap-3">
+            <InboxBell />
+            <button
+              type="button"
+              className="grid size-11 place-items-center rounded-full bg-[#f4f4f5] text-ink md:size-12"
+              aria-label="Support"
+              onClick={() => window.dispatchEvent(new Event("yangaa-support-open"))}
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current" strokeWidth="1.8" aria-hidden>
+                <path d="M4.5 12a7.5 7.5 0 0 1 15 0" />
+                <path d="M4.5 12v3.2A1.8 1.8 0 0 0 6.3 17H8v-5H6.3A1.8 1.8 0 0 0 4.5 13.8V12Zm15 0v1.8A1.8 1.8 0 0 1 17.7 17H16v-5h1.7A1.8 1.8 0 0 1 19.5 13.8V12Z" />
+                <path d="M16 17.2c0 1.5-1.6 2.8-4 2.8" />
+              </svg>
+            </button>
+          </div>
         </div>
       </header>
       {navOpen ? (
@@ -150,7 +159,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       <div className="md:pl-[256px]">
         <aside
           id="admin-nav"
-          className={`fixed top-[calc(4rem+env(safe-area-inset-top,0px))] bottom-0 left-0 z-50 w-[min(280px,86vw)] flex-col border-r border-[#ece7f2] bg-white md:w-[256px] ${navOpen ? "flex" : "hidden md:flex"}`}
+          className={`fixed top-[calc(5.25rem+env(safe-area-inset-top,0px))] bottom-0 left-0 z-50 w-[min(280px,86vw)] flex-col border-r border-[#ece7f2] bg-white md:top-[calc(5.5rem+env(safe-area-inset-top,0px))] md:w-[256px] ${navOpen ? "flex" : "hidden md:flex"}`}
         >
           <OwnerBlock name={shopName} storeHref={websiteHref} />
           <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3 pb-24 md:pb-3">
@@ -356,7 +365,7 @@ function StoreMenu({
   onClose: () => void;
 }) {
   return (
-    <div className="absolute right-0 mt-1 w-[min(16rem,calc(100vw-1.5rem))] rounded-xl bg-white p-1 text-ink shadow-[0_8px_16px_-4px_rgba(26,26,26,.22)]">
+    <div className="absolute left-0 z-50 mt-1 w-[min(16rem,calc(100vw-1.5rem))] rounded-xl bg-white p-1 text-ink shadow-[0_8px_16px_-4px_rgba(26,26,26,.22)]">
       {shops.map((shop) => (
         <button
           key={shop.id}
@@ -432,7 +441,7 @@ function InboxBell() {
     <div className="relative">
       <button
         type="button"
-        className="relative grid h-11 w-11 place-items-center rounded-lg text-ink hover:bg-[#f5f6f8]"
+        className="relative grid size-11 place-items-center rounded-full bg-[#f4f4f5] text-ink md:size-12"
         aria-label={unread ? `${unread} unread notifications` : "Notifications"}
         aria-expanded={open}
         onClick={() => {

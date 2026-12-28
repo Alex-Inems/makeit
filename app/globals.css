@@ -57,12 +57,19 @@ select {
 }
 
 .admin-app {
+  min-height: 100svh;
   font-family: var(--font-dm), "DM Sans", Arial, Helvetica, sans-serif;
   font-size: 15px;
   letter-spacing: 0;
   --accent: #ff751f;
   --accent-hover: #e86816;
   --focus: #ff751f;
+  --background: #ffffff;
+  background: #ffffff;
+}
+
+body:has(.admin-app) {
+  background: #ffffff;
 }
 
 .admin-app .p-btn,
