@@ -6,7 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { bottomNav, sideGroups } from "@/lib/admin/nav";
 import { readJson } from "@/lib/http/json";
 import { formatMoney } from "@/lib/shop/money";
-import { storefrontHost, storefrontPath } from "@/lib/shop/url";
+import { storefrontPath } from "@/lib/shop/url";
 import { useAdminPwa } from "./pwa";
 import { icons } from "./icons";
 import { SideGlyph, gearPath } from "./side-icons";
@@ -25,11 +25,8 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [shopName, setShopName] = useState("Store");
   const [websiteHref, setWebsiteHref] = useState("/store");
-  const [initials, setInitials] = useState("•");
   const [firstName, setFirstName] = useState("there");
   const [city, setCity] = useState("");
-  const [shops, setShops] = useState<Array<{ id: string; name: string; shop_domain: string }>>([]);
-  const [switcher, setSwitcher] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [walletLabel, setWalletLabel] = useState("₦0");
   const [walletHidden, setWalletHidden] = useState(true);
@@ -59,15 +56,9 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       const account = json.account as { first_name?: string | null; email?: string } | undefined;
       if (account?.first_name) {
         setFirstName(account.first_name);
-        setInitials(account.first_name.slice(0, 2).toUpperCase());
       } else if (account?.email) {
         setFirstName(account.email.split("@")[0] || "there");
-        setInitials(account.email.slice(0, 2).toUpperCase());
       }
-      const shopsJson = await fetch("/api/shop/shops")
-        .then((res) => readJson(res, { shops: [] as Array<{ id: string; name: string; shop_domain: string }> }))
-        .catch(() => ({ shops: [] as Array<{ id: string; name: string; shop_domain: string }> }));
-      setShops(shopsJson.shops ?? []);
       const balanceJson = await fetch("/api/shop/balance")
         .then((res) => readJson(res, { balance: { available: 0 } }))
         .catch(() => ({ balance: { available: 0 } }));
@@ -78,7 +69,6 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    setSwitcher(false);
     setNavOpen(false);
   }, [pathname]);
 
@@ -96,7 +86,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-svh bg-white pt-[calc(5.25rem+env(safe-area-inset-top,0px))] md:pt-[calc(5.5rem+env(safe-area-inset-top,0px))]">
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-[#f0f0f0] bg-white pt-[env(safe-area-inset-top,0px)] text-ink">
+      <header className="fixed inset-x-0 top-0 z-40 bg-white pt-[env(safe-area-inset-top,0px)] text-ink md:border-b md:border-[#f0f0f0]">
         <div className="flex min-h-[5.25rem] items-center gap-2 px-3 md:min-h-[5.5rem] md:gap-4 md:px-6">
           <button
             type="button"
@@ -112,19 +102,6 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
               <span className={`absolute left-0 block h-0.5 w-4 bg-ink transition ${navOpen ? "top-1.5 -rotate-45" : "top-3"}`} />
             </span>
           </button>
-          <div className="relative shrink-0">
-            <button
-              type="button"
-              className="relative shrink-0"
-              aria-label="Profile"
-              onClick={() => setSwitcher((value) => !value)}
-            >
-              <span className="grid size-11 place-items-center rounded-full bg-[#c4b5fd] text-[14px] font-semibold text-[#1f1635] md:size-14 md:text-[16px]">
-                {initials}
-              </span>
-            </button>
-            {switcher ? <StoreMenu shops={shops} websiteHref={websiteHref} onClose={() => setSwitcher(false)} /> : null}
-          </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[20px] font-semibold leading-tight tracking-[-0.03em] text-ink md:text-[26px]">
               Hello, {firstName} <span aria-hidden="true">👋</span>
@@ -142,7 +119,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
               type="button"
               className="grid size-11 place-items-center rounded-full bg-[#f4f4f5] text-ink md:size-12"
               aria-label="Support"
-              onClick={() => window.dispatchEvent(new Event("yangaa-support-open"))}
+              onClick={() => window.dispatchEvent(new Event("yangaa-support-toggle"))}
             >
               <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current" strokeWidth="1.8" aria-hidden>
                 <path d="M4.5 12a7.5 7.5 0 0 1 15 0" />
@@ -171,6 +148,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             onToggle={() => setWalletHidden((value) => !value)}
           />
           <UpgradeFoot />
+          <LogoutFoot />
         </aside>
         <div className="px-3 py-4 pb-[calc(8rem+env(safe-area-inset-bottom,0px))] md:px-8 md:py-5 md:pb-5">{children}</div>
       </div>
@@ -269,7 +247,7 @@ function WalletFoot({ amount, hidden, onToggle }: { amount: string; hidden: bool
 
 function UpgradeFoot() {
   return (
-    <div className="px-4 py-3 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-4">
+    <div className="px-4 py-3">
       <div className="mb-3 border-t border-dashed border-[#e4e0ea]" />
       <Link href="/dashboard/settings/plan" className="flex items-center justify-between gap-2 rounded-xl bg-[#fff6f0] px-4 py-3 text-sm font-semibold text-[#1d2433] hover:bg-[#ece7f2]">
         <span className="flex items-center gap-1.5">
@@ -355,49 +333,12 @@ function SideRow({ item, pathname, onPick }: { item: (typeof sideGroups)[number]
   );
 }
 
-function StoreMenu({
-  shops,
-  websiteHref,
-  onClose,
-}: {
-  shops: Array<{ id: string; name: string; shop_domain: string }>;
-  websiteHref: string;
-  onClose: () => void;
-}) {
+function LogoutFoot() {
   return (
-    <div className="absolute left-0 z-50 mt-1 w-[min(16rem,calc(100vw-1.5rem))] rounded-xl bg-white p-1 text-ink shadow-[0_8px_16px_-4px_rgba(26,26,26,.22)]">
-      {shops.map((shop) => (
-        <button
-          key={shop.id}
-          type="button"
-          className="block min-h-11 w-full rounded-lg px-3 py-2 text-left hover:bg-[#f1f1f1]"
-          onClick={() => {
-            onClose();
-            void fetch("/api/shop/shops", {
-              method: "PATCH",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ id: shop.id }),
-            }).then(() => window.location.assign("/dashboard"));
-          }}
-        >
-          <span className="block text-[13px] font-medium">{shop.name}</span>
-          <span className="block text-[11px] text-muted">{storefrontHost(shop)}</span>
-        </button>
-      ))}
-      {websiteHref ? (
-        <a href={websiteHref} className="mt-1 block min-h-11 rounded-lg px-3 py-2 text-[15px] hover:bg-[#f1f1f1] md:text-[13px]">
-          See shop
-        </a>
-      ) : null}
-      <Link href="/stores" className="block min-h-11 rounded-lg px-3 py-2 text-[15px] hover:bg-[#f1f1f1] md:text-[13px]">
-        All stores
-      </Link>
-      <Link href="/stores/new" className="block min-h-11 rounded-lg px-3 py-2 text-[15px] hover:bg-[#f1f1f1] md:text-[13px]">
-        Add store
-      </Link>
+    <div className="px-4 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-4">
       <button
         type="button"
-        className="block min-h-11 w-full rounded-lg px-3 py-2 text-left text-[15px] hover:bg-[#f1f1f1] md:text-[13px]"
+        className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-[15px] font-medium text-[#344054] hover:bg-[#faf8fb]"
         onClick={() => {
           void fetch("/api/auth/logout", { method: "POST" }).then(() => window.location.assign("/dashboard/login"));
         }}

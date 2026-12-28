@@ -9,6 +9,7 @@ import {
   googleBounceResponse,
   googleCookieOptions,
   safeGoogleNext,
+  signGoogleOAuthState,
 } from "@/lib/auth/google";
 import { supabaseAuthConfigured } from "@/lib/env";
 
@@ -21,13 +22,15 @@ export async function GET(request: NextRequest) {
   }
 
   const pkce = createGooglePkce();
-  const next = safeGoogleNext(request.nextUrl.searchParams.get("next"));
+  const next = safeGoogleNext(request.nextUrl.searchParams.get("next")) || from;
+  const intent = from === "/dashboard/signup" ? "signup" : "login";
+  const state = signGoogleOAuthState({ verifier: pkce.verifier, next, intent });
   const response = googleBounceResponse(
-    googleAuthorizeUrl({ request, state: pkce.state, challenge: pkce.challenge }).toString(),
+    googleAuthorizeUrl({ request, state, challenge: pkce.challenge }).toString(),
   );
   const cookie = googleCookieOptions(request);
-  response.cookies.set(GOOGLE_STATE_COOKIE, pkce.state, cookie);
+  response.cookies.set(GOOGLE_STATE_COOKIE, state, cookie);
   response.cookies.set(GOOGLE_VERIFIER_COOKIE, pkce.verifier, cookie);
-  response.cookies.set(GOOGLE_NEXT_COOKIE, next || from, cookie);
+  response.cookies.set(GOOGLE_NEXT_COOKIE, next, cookie);
   return response;
 }

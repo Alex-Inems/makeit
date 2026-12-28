@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { GoogleSignInButton } from "@/components/admin/google-sign-in";
 import { MakeitMark } from "@/components/admin/icons";
@@ -27,6 +27,14 @@ function LoginForm() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState(params.get("error") || "");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void fetch("/api/auth/me")
+      .then((res) => {
+        if (res.ok) window.location.replace(params.get("from") || "/dashboard");
+      })
+      .catch(() => undefined);
+  }, [params]);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();

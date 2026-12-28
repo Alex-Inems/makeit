@@ -1,5 +1,4 @@
 import { type NextRequest } from "next/server";
-import { SHOP_COOKIE } from "@/lib/auth/constants";
 import {
   GOOGLE_NEXT_COOKIE,
   GOOGLE_STATE_COOKIE,
@@ -8,18 +7,18 @@ import {
   exchangeGoogleCode,
   googleAuthConfigured,
   googleBounceResponse,
+  readGoogleOAuthState,
   safeGoogleNext,
+  signGoogleFinishTicket,
 } from "@/lib/auth/google";
-import { destinationAfterLogin, shopIdAfterLogin } from "@/lib/auth/after-login";
-import { createGoogleAuthSession, ensureGoogleAuthUser } from "@/lib/auth/google-account";
-import { shopCookie } from "@/lib/auth/session";
+import { destinationAfterLogin } from "@/lib/auth/after-login";
+import { confirmMerchantAccountSaved, createGoogleAuthSession, ensureGoogleAuthUser } from "@/lib/auth/google-account";
 import { supabaseAuthConfigured } from "@/lib/env";
-import { incomingHost } from "@/lib/shop/url";
-import { createRouteSupabase } from "@/lib/supabase/route";
 
 function fail(request: NextRequest, message: string) {
-  const next = safeGoogleNext(request.cookies.get(GOOGLE_NEXT_COOKIE)?.value);
-  const dest = next.startsWith("/dashboard/signup") ? "/dashboard/signup" : "/dashboard/login";
+  const packed = readGoogleOAuthState(request.nextUrl.searchParams.get("state"));
+  const next = safeGoogleNext(packed?.next || request.cookies.get(GOOGLE_NEXT_COOKIE)?.value);
+  const dest = packed?.intent === "signup" || next.startsWith("/dashboard/signup") ? "/dashboard/signup" : "/dashboard/login";
   const url = new URL(dest, request.url);
   url.searchParams.set("error", message);
   const response = googleBounceResponse(`${url.pathname}${url.search}`);
@@ -46,37 +45,34 @@ export async function GET(request: NextRequest) {
 
   const code = request.nextUrl.searchParams.get("code") || "";
   const state = request.nextUrl.searchParams.get("state") || "";
+  const packed = readGoogleOAuthState(state);
   const expectedState = request.cookies.get(GOOGLE_STATE_COOKIE)?.value || "";
-  const verifier = request.cookies.get(GOOGLE_VERIFIER_COOKIE)?.value || "";
-  if (!code || !state || !expectedState || state !== expectedState || !verifier) {
+  const verifier = packed?.verifier || request.cookies.get(GOOGLE_VERIFIER_COOKIE)?.value || "";
+  const stateOk = Boolean(packed) || Boolean(expectedState && state === expectedState);
+  if (!code || !state || !stateOk || !verifier) {
     return fail(request, "Google sign-in expired. Try again.");
   }
 
   try {
     const profile = await exchangeGoogleCode({ request, code, verifier });
-    const nextCookie = safeGoogleNext(request.cookies.get(GOOGLE_NEXT_COOKIE)?.value);
-    const intent = nextCookie.startsWith("/dashboard/signup") ? "signup" : "login";
+    const nextCookie = safeGoogleNext(packed?.next || request.cookies.get(GOOGLE_NEXT_COOKIE)?.value);
+    const intent = packed?.intent || (nextCookie.startsWith("/dashboard/signup") ? "signup" : "login");
     const { account } = await ensureGoogleAuthUser({
       email: profile.email,
       firstName: profile.firstName,
       lastName: profile.lastName,
       intent,
     });
+    const saved = await confirmMerchantAccountSaved(account.id, profile.email);
     const hashedToken = await createGoogleAuthSession(profile.email);
-    const shopId = await shopIdAfterLogin(account.id);
-    const dest = await destinationAfterLogin(account.id, nextCookie);
-    const host = incomingHost(request.headers);
-    const response = googleBounceResponse(dest);
-    const supabase = createRouteSupabase(request, response);
-    const verified = await supabase.auth.verifyOtp({ type: "magiclink", token_hash: hashedToken });
-    if (verified.error || !verified.data.user) {
-      return fail(request, verified.error?.message || "Could not finish Google sign-in.");
-    }
-    if (shopId) {
-      response.cookies.set(SHOP_COOKIE, shopId, shopCookie(host));
-    } else {
-      response.cookies.set(SHOP_COOKIE, "", { ...shopCookie(host), maxAge: 0 });
-    }
+    const dest = await destinationAfterLogin(saved.id, nextCookie);
+    const ticket = signGoogleFinishTicket({
+      hashedToken,
+      dest,
+      accountId: saved.id,
+      email: saved.email,
+    });
+    const response = googleBounceResponse(`/api/auth/google/finish?ticket=${encodeURIComponent(ticket)}`);
     clearGoogleCookies(request, response);
     return response;
   } catch (caught) {

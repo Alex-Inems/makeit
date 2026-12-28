@@ -1,8 +1,9 @@
 import "server-only";
 
-import { createHash, createPublicKey, createVerify, randomBytes } from "node:crypto";
+import { createHash, createHmac, createPublicKey, createVerify, randomBytes, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseAuthCookieOptions } from "@/lib/auth/session";
+import { adminSecret } from "@/lib/env";
 import { canonicalPublicOrigin, configuredAppDomain, hostnameOf, incomingHost, isLocalHostname } from "@/lib/shop/url";
 
 const GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -87,11 +88,92 @@ export function safeGoogleNext(value: string | null | undefined) {
   return next;
 }
 
+type GoogleOAuthState = {
+  verifier: string;
+  next: string;
+  intent: "login" | "signup";
+  exp: number;
+};
+
+type GoogleFinishTicket = {
+  hashedToken: string;
+  dest: string;
+  accountId: string;
+  email: string;
+  exp: number;
+};
+
+function signPayload(payload: object) {
+  const body = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sig = createHmac("sha256", adminSecret()).update(body).digest("base64url");
+  return `${body}.${sig}`;
+}
+
+function readPayload<T extends { exp?: number }>(token: string | null | undefined): T | null {
+  const value = String(token || "");
+  const dot = value.lastIndexOf(".");
+  if (dot < 1) return null;
+  const body = value.slice(0, dot);
+  const sig = value.slice(dot + 1);
+  const expected = createHmac("sha256", adminSecret()).update(body).digest("base64url");
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as T;
+    if (!parsed || typeof parsed.exp !== "number" || parsed.exp < Date.now()) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+/** Carry PKCE in Google's returned state so mobile Safari can finish login without cookies. */
+export function signGoogleOAuthState(input: { verifier: string; next: string; intent: "login" | "signup" }) {
+  return signPayload({
+    verifier: input.verifier,
+    next: safeGoogleNext(input.next) || (input.intent === "signup" ? "/dashboard/signup" : "/dashboard/login"),
+    intent: input.intent,
+    exp: Date.now() + 10 * 60_000,
+  } satisfies GoogleOAuthState);
+}
+
+export function readGoogleOAuthState(token: string | null | undefined) {
+  const parsed = readPayload<GoogleOAuthState>(token);
+  if (!parsed?.verifier || (parsed.intent !== "login" && parsed.intent !== "signup")) return null;
+  return {
+    verifier: String(parsed.verifier),
+    next: safeGoogleNext(parsed.next),
+    intent: parsed.intent,
+  };
+}
+
+export function signGoogleFinishTicket(input: { hashedToken: string; dest: string; accountId: string; email: string }) {
+  return signPayload({
+    hashedToken: input.hashedToken,
+    dest: safeGoogleNext(input.dest) || "/dashboard",
+    accountId: input.accountId,
+    email: input.email,
+    exp: Date.now() + 2 * 60_000,
+  } satisfies GoogleFinishTicket);
+}
+
+export function readGoogleFinishTicket(token: string | null | undefined) {
+  const parsed = readPayload<GoogleFinishTicket>(token);
+  if (!parsed?.hashedToken || !parsed.accountId || !parsed.email) return null;
+  return {
+    hashedToken: String(parsed.hashedToken),
+    dest: safeGoogleNext(parsed.dest) || "/dashboard",
+    accountId: String(parsed.accountId),
+    email: String(parsed.email).trim().toLowerCase(),
+  };
+}
+
 /** Safari drops Set-Cookie on 302/307, especially after Google returns to the site. */
 export function googleBounceResponse(target: string) {
   const dest = String(target || "/dashboard");
   const href = dest.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Yangaa</title><style>html,body{margin:0;min-height:100%;background:#f7f7f5}</style></head><body><script>location.replace(${JSON.stringify(dest)})</script><noscript><p><a href="${href}">Continue</a></p></noscript></body></html>`;
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="1;url=${href}"><title>Yangaa</title><style>html,body{margin:0;min-height:100%;background:#f7f7f5}</style></head><body><script>setTimeout(function(){location.replace(${JSON.stringify(dest)})},350)</script><noscript><p><a href="${href}">Continue</a></p></noscript></body></html>`;
   return new NextResponse(html, {
     status: 200,
     headers: {

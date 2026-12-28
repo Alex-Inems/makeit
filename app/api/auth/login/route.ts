@@ -5,7 +5,7 @@ import { shopCookie } from "@/lib/auth/session";
 import { verifyPassword } from "@/lib/auth/password";
 import { shopIdAfterLogin } from "@/lib/auth/after-login";
 import { findAuthUserByEmail } from "@/lib/auth/auth-users";
-import { findAccountByEmail } from "@/lib/auth/store";
+import { findAccountByEmail, findAccountById } from "@/lib/auth/store";
 import { createSupabaseAuthUser, ensureMerchantAccount, toE164Phone } from "@/lib/auth/supabase-bridge";
 import { supabaseAuthConfigured } from "@/lib/env";
 import { incomingHost } from "@/lib/shop/url";
@@ -29,7 +29,11 @@ async function finishLogin(
     account: { id: account.id, email: account.email, first_name: account.first_name },
   });
   copyResponseCookies(jar, response);
-  const shopId = await shopIdAfterLogin(account.id);
+  const saved = (await findAccountById(account.id)) || (account.email ? await findAccountByEmail(account.email) : null);
+  if (!saved) {
+    return NextResponse.json({ error: "Could not save this account. Try again." }, { status: 500 });
+  }
+  const shopId = await shopIdAfterLogin(saved.id);
   if (shopId) {
     response.cookies.set(SHOP_COOKIE, shopId, shopCookie(host));
   } else {

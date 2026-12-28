@@ -4,7 +4,7 @@ import type { User } from "@supabase/supabase-js";
 import { findAuthUserByEmail } from "@/lib/auth/auth-users";
 import { normalizeEmail } from "@/lib/auth/email";
 import { markAccountEmailVerified } from "@/lib/auth/email-verification";
-import { findAccountByEmail } from "@/lib/auth/store";
+import { findAccountByEmail, findAccountById } from "@/lib/auth/store";
 import { ensureMerchantAccount } from "@/lib/auth/supabase-bridge";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -67,7 +67,16 @@ export async function ensureGoogleAuthUser(input: {
     firstName: input.firstName || (user.user_metadata?.full_name as string) || null,
   });
   await markAccountEmailVerified(account.id);
-  return { user, account };
+  const saved = await confirmMerchantAccountSaved(account.id, email);
+  return { user, account: saved };
+}
+
+export async function confirmMerchantAccountSaved(accountId: string, email: string) {
+  const byId = await findAccountById(accountId);
+  const byEmail = email ? await findAccountByEmail(email) : null;
+  const saved = byId || byEmail;
+  if (!saved) throw new Error("Could not save this account. Try again.");
+  return saved;
 }
 
 export async function createGoogleAuthSession(email: string) {
