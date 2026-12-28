@@ -59,7 +59,7 @@ function LoginForm() {
         setSent(true);
         return;
       }
-      router.push(params.get("from") || "/dashboard/setup");
+      router.push(params.get("from") || "/dashboard");
       router.refresh();
     } finally {
       setBusy(false);

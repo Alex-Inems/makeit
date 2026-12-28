@@ -119,20 +119,30 @@ export async function createAccount(input: {
   return fileCreateAccount(input);
 }
 
+function escapeIlike(value: string) {
+  return value.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
+}
+
 export async function findAccountByEmail(email: string) {
+  const needle = email.trim().toLowerCase();
   const { pendingAccountByEmail } = await import("@/lib/auth/pending-signup");
-  const pending = pendingAccountByEmail(email);
+  const pending = pendingAccountByEmail(needle);
   if (pending) return pending;
   try {
     if (postgres !== false) {
       const { data, error } = await supabaseAdmin()
         .from("accounts")
         .select("id, email, first_name, last_name, password_hash")
-        .eq("email", email)
-        .maybeSingle();
+        .ilike("email", escapeIlike(needle))
+        .limit(5);
       if (!error) {
         postgres = true;
-        return (data as AccountRecord | null) ?? null;
+        const rows = ((data ?? []) as AccountRecord[]).filter((row) => row.email.trim().toLowerCase() === needle);
+        if (rows.length <= 1) return rows[0] ?? null;
+        const ids = rows.map((row) => row.id);
+        const { data: memberships } = await supabaseAdmin().from("account_shops").select("account_id").in("account_id", ids);
+        const owned = new Set((memberships ?? []).map((row) => String(row.account_id)));
+        return rows.find((row) => owned.has(row.id)) ?? rows[0];
       }
       if (missingRelation(error)) postgres = false;
       else if (!isUnavailable(error)) throw new Error(error.message);
@@ -142,7 +152,7 @@ export async function findAccountByEmail(email: string) {
   }
   if (!allowFileFallback()) return null;
   const db = await readFileDB();
-  return db.accounts.find((row) => row.email === email) ?? null;
+  return db.accounts.find((row) => row.email.trim().toLowerCase() === needle) ?? null;
 }
 
 export async function findAccountById(id: string) {

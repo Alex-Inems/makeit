@@ -29,27 +29,49 @@ export async function ensureMerchantAccount(input: {
   const email = normalizeEmail(input.email || "");
   const phone = input.phone ? toE164Phone(input.phone) : "";
   const db = supabaseAdmin();
+  const { shopIdsForAccount } = await import("@/lib/auth/store");
 
   const { data: byAuth } = await db
     .from("accounts")
     .select("id, email, first_name, last_name, password_hash, auth_user_id, phone")
     .eq("auth_user_id", input.authUserId)
     .maybeSingle();
-  if (byAuth) return byAuth;
+  const existing = email ? await findAccountByEmail(email) : null;
 
-  if (email) {
-    const existing = await findAccountByEmail(email);
-    if (existing) {
+  if (byAuth && existing && byAuth.id !== existing.id) {
+    const [authShops, emailShops] = await Promise.all([shopIdsForAccount(byAuth.id), shopIdsForAccount(existing.id)]);
+    const emailOwnsShops = emailShops.length > 0;
+    const authOwnsShops = authShops.length > 0;
+    if (emailOwnsShops && !authOwnsShops) {
+      const { data: current } = await db.from("accounts").select("phone").eq("id", existing.id).maybeSingle();
+      const nextPhone = phone || (current?.phone as string | null) || byAuth.phone || null;
+      await db.from("accounts").update({ auth_user_id: null }).eq("id", byAuth.id);
       await db
         .from("accounts")
         .update({
           auth_user_id: input.authUserId,
-          phone: phone || null,
+          phone: nextPhone,
           first_name: input.firstName || existing.first_name,
         })
         .eq("id", existing.id);
-      return { ...existing, auth_user_id: input.authUserId, phone: phone || null };
+      return { ...existing, auth_user_id: input.authUserId, phone: nextPhone };
     }
+  }
+
+  if (byAuth) return byAuth;
+
+  if (existing) {
+    const { data: current } = await db.from("accounts").select("phone").eq("id", existing.id).maybeSingle();
+    const nextPhone = phone || (current?.phone as string | null) || null;
+    await db
+      .from("accounts")
+      .update({
+        auth_user_id: input.authUserId,
+        phone: nextPhone,
+        first_name: input.firstName || existing.first_name,
+      })
+      .eq("id", existing.id);
+    return { ...existing, auth_user_id: input.authUserId, phone: nextPhone };
   }
 
   if (!email) {

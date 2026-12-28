@@ -3,7 +3,8 @@ import { normalizeEmail } from "@/lib/auth/account";
 import { SHOP_COOKIE } from "@/lib/auth/constants";
 import { shopCookie } from "@/lib/auth/session";
 import { verifyPassword } from "@/lib/auth/password";
-import { findAccountByEmail, shopIdsForAccount } from "@/lib/auth/store";
+import { shopIdAfterLogin } from "@/lib/auth/after-login";
+import { findAccountByEmail } from "@/lib/auth/store";
 import { createSupabaseAuthUser, ensureMerchantAccount, toE164Phone } from "@/lib/auth/supabase-bridge";
 import { supabaseAuthConfigured } from "@/lib/env";
 import { incomingHost } from "@/lib/shop/url";
@@ -27,9 +28,9 @@ async function finishLogin(
     account: { id: account.id, email: account.email, first_name: account.first_name },
   });
   copyResponseCookies(jar, response);
-  const shopIds = await shopIdsForAccount(account.id);
-  if (shopIds[0]) {
-    response.cookies.set(SHOP_COOKIE, shopIds[0], shopCookie(host));
+  const shopId = await shopIdAfterLogin(account.id);
+  if (shopId) {
+    response.cookies.set(SHOP_COOKIE, shopId, shopCookie(host));
   } else {
     response.cookies.set(SHOP_COOKIE, "", { ...shopCookie(host), maxAge: 0 });
   }

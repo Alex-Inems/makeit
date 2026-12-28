@@ -9,9 +9,9 @@ import {
   googleAuthConfigured,
   safeGoogleNext,
 } from "@/lib/auth/google";
+import { destinationAfterLogin, shopIdAfterLogin } from "@/lib/auth/after-login";
 import { createGoogleAuthSession, ensureGoogleAuthUser } from "@/lib/auth/google-account";
 import { shopCookie } from "@/lib/auth/session";
-import { shopIdsForAccount } from "@/lib/auth/store";
 import { supabaseAuthConfigured } from "@/lib/env";
 import { incomingHost } from "@/lib/shop/url";
 import { createRouteSupabase } from "@/lib/supabase/route";
@@ -59,13 +59,9 @@ export async function GET(request: NextRequest) {
       lastName: profile.lastName,
     });
     const hashedToken = await createGoogleAuthSession(profile.email);
-    const shopIds = await shopIdsForAccount(account.id);
+    const shopId = await shopIdAfterLogin(account.id);
     const next = safeGoogleNext(request.cookies.get(GOOGLE_NEXT_COOKIE)?.value);
-    const dest = shopIds[0]
-      ? next && !next.startsWith("/dashboard/login") && !next.startsWith("/dashboard/signup")
-        ? next
-        : "/dashboard/setup"
-      : "/stores/new";
+    const dest = await destinationAfterLogin(account.id, next);
     const host = incomingHost(request.headers);
     const response = NextResponse.redirect(new URL(dest, request.url));
     const supabase = createRouteSupabase(request, response);
@@ -73,8 +69,8 @@ export async function GET(request: NextRequest) {
     if (verified.error || !verified.data.user) {
       return fail(request, verified.error?.message || "Could not finish Google sign-in.");
     }
-    if (shopIds[0]) {
-      response.cookies.set(SHOP_COOKIE, shopIds[0], shopCookie(host));
+    if (shopId) {
+      response.cookies.set(SHOP_COOKIE, shopId, shopCookie(host));
     } else {
       response.cookies.set(SHOP_COOKIE, "", { ...shopCookie(host), maxAge: 0 });
     }

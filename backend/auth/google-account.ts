@@ -9,7 +9,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 async function findAuthUserByEmail(email: string) {
   const admin = supabaseAdmin();
   const wanted = normalizeEmail(email);
-  for (let page = 1; page <= 10; page++) {
+  for (let page = 1; page <= 50; page++) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
     if (error) throw new Error(error.message);
     const found = data.users.find((user) => normalizeEmail(user.email || "") === wanted);
@@ -27,23 +27,26 @@ export async function ensureGoogleAuthUser(input: {
   const email = normalizeEmail(input.email);
   const admin = supabaseAdmin();
   const fullName = [input.firstName, input.lastName].filter(Boolean).join(" ").trim();
-  const created = await admin.auth.admin.createUser({
-    email,
-    email_confirm: true,
-    user_metadata: {
-      full_name: fullName,
-      given_name: input.firstName || "",
-      family_name: input.lastName || "",
-      role: "merchant",
-    },
-  });
-  let user: User | null = created.data.user ?? null;
-  if (created.error) {
-    const message = created.error.message.toLowerCase();
-    if (!message.includes("already") && !message.includes("registered")) {
-      throw new Error(created.error.message);
+  let user: User | null = await findAuthUserByEmail(email);
+  if (!user) {
+    const created = await admin.auth.admin.createUser({
+      email,
+      email_confirm: true,
+      user_metadata: {
+        full_name: fullName,
+        given_name: input.firstName || "",
+        family_name: input.lastName || "",
+        role: "merchant",
+      },
+    });
+    user = created.data.user ?? null;
+    if (created.error) {
+      const message = created.error.message.toLowerCase();
+      if (!message.includes("already") && !message.includes("registered")) {
+        throw new Error(created.error.message);
+      }
+      user = await findAuthUserByEmail(email);
     }
-    user = await findAuthUserByEmail(email);
   }
   if (!user) throw new Error("Could not save this Google account");
 

@@ -21,6 +21,27 @@ export async function resolveMerchantFromSupabaseUser(user: User): Promise<Merch
     .eq("auth_user_id", user.id)
     .maybeSingle();
   if (byAuthError) throw new Error(byAuthError.message);
+  const email = normalizeEmail(user.email || "");
+  const existing = email ? await findAccountByEmail(email) : null;
+
+  if (byAuth && existing && byAuth.id !== existing.id) {
+    const { shopIdsForAccount } = await import("@/lib/auth/store");
+    const [authShops, emailShops] = await Promise.all([
+      shopIdsForAccount(String(byAuth.id)),
+      shopIdsForAccount(existing.id),
+    ]);
+    if (emailShops.length && !authShops.length) {
+      await db.from("accounts").update({ auth_user_id: null }).eq("id", byAuth.id);
+      await db.from("accounts").update({ auth_user_id: user.id }).eq("id", existing.id);
+      return {
+        id: existing.id,
+        email: existing.email,
+        first_name: existing.first_name,
+        last_name: existing.last_name,
+      };
+    }
+  }
+
   if (byAuth) {
     return {
       id: String(byAuth.id),
@@ -30,11 +51,7 @@ export async function resolveMerchantFromSupabaseUser(user: User): Promise<Merch
     };
   }
 
-  const email = normalizeEmail(user.email || "");
-  if (!email) return null;
-
-  const existing = await findAccountByEmail(email);
-  if (!existing) return null;
+  if (!email || !existing) return null;
 
   await db.from("accounts").update({ auth_user_id: user.id }).eq("id", existing.id);
   return {
