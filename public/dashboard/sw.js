@@ -1,5 +1,5 @@
-const CACHE = "makeit-admin-v1";
-const PRECACHE = ["/dashboard", "/dashboard/manifest.webmanifest"];
+const CACHE = "makeit-admin-v2";
+const PRECACHE = ["/dashboard", "/dashboard/enter?next=/dashboard", "/dashboard/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

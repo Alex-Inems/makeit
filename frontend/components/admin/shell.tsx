@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { bottomNav, sideGroups } from "@/lib/admin/nav";
 import { readJson } from "@/lib/http/json";
 import { formatMoney } from "@/lib/shop/money";
 import { storefrontPath } from "@/lib/shop/url";
+import { readDashBoot } from "@/lib/admin/dash-boot";
 import { useAdminPwa } from "./pwa";
 import { icons } from "./icons";
 import { SideGlyph, gearPath } from "./side-icons";
@@ -30,6 +31,19 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const [navOpen, setNavOpen] = useState(false);
   const [walletLabel, setWalletLabel] = useState("₦0");
   const [walletHidden, setWalletHidden] = useState(true);
+
+  useLayoutEffect(() => {
+    const cached = readDashBoot();
+    const shop = cached?.bootstrap?.shop as { name?: string; city?: string | null; shop_domain?: string; primary_domain?: string } | undefined;
+    const account = cached?.bootstrap?.account as { first_name?: string | null; email?: string } | undefined;
+    if (shop?.name) setShopName(shop.name);
+    if (shop?.city) setCity(shop.city);
+    if (shop?.shop_domain || shop?.primary_domain) setWebsiteHref(storefrontPath(shop));
+    if (account?.first_name) setFirstName(account.first_name);
+    else if (account?.email) setFirstName(account.email.split("@")[0] || "there");
+    const available = Number(cached?.balance?.balance?.available || 0);
+    if (cached?.balance) setWalletLabel(formatMoney(available));
+  }, []);
 
   useEffect(() => {
     async function boot() {
@@ -364,6 +378,14 @@ function InboxBell() {
     setItems(json.inbox ?? []);
     setUnread(json.unread ?? 0);
   }
+
+  useLayoutEffect(() => {
+    const cached = readDashBoot();
+    if (cached?.notifications) {
+      setItems((cached.notifications.inbox as typeof items) ?? []);
+      setUnread(cached.notifications.unread ?? 0);
+    }
+  }, []);
 
   useEffect(() => {
     void load();

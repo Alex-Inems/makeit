@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AuthEnterScreen } from "@/components/admin/auth-enter";
+import { markEnterReady, preloadDashboard } from "@/lib/admin/dash-boot";
 import { safeEnterNext } from "@/lib/auth/enter";
 
 export default function AuthEnterPage() {
@@ -17,10 +18,11 @@ export default function AuthEnterPage() {
 
   useEffect(() => {
     let cancelled = false;
-    void fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" })
-      .then((res) => {
+    const dest = safeEnterNext(new URLSearchParams(window.location.search).get("next"));
+    void preloadDashboard(dest)
+      .then((result) => {
         if (cancelled) return;
-        if (!res.ok) {
+        if (!result.signedIn) {
           window.location.replace("/dashboard/login");
           return;
         }
@@ -35,7 +37,9 @@ export default function AuthEnterPage() {
   }, []);
 
   useEffect(() => {
-    if (played && ready) window.location.replace(next);
+    if (!played || !ready) return;
+    markEnterReady();
+    window.location.replace(next);
   }, [next, played, ready]);
 
   return <AuthEnterScreen onComplete={finishStory} />;

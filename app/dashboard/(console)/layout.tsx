@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AdminAuthGate } from "@/components/admin/auth-gate";
 import { AdminShell } from "@/components/admin/shell";
 import { AuthEnterScreen } from "@/components/admin/auth-enter";
+import { DashEnterResume } from "@/components/admin/dash-enter-resume";
 import { requireMerchantPage } from "@/lib/auth/require-merchant-page";
 
 export const metadata: Metadata = {
@@ -35,6 +36,7 @@ export const viewport: Viewport = {
 export default function ConsoleLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="admin-app">
+      <DashEnterResume />
       <Suspense fallback={<AuthEnterScreen mode="hold" />}>
         <MerchantConsole>{children}</MerchantConsole>
       </Suspense>

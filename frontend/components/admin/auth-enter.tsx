@@ -2,22 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-const BEATS = [
-  {
-    word: "CREATE",
-    kind: "create" as const,
-  },
-  {
-    word: "MANAGE",
-    kind: "manage" as const,
-    items: ["Products", "Inventory", "Orders", "Customers", "Finances"],
-  },
-  {
-    word: "GROW",
-    kind: "grow" as const,
-    items: ["Marketing", "Advertising", "Analytics", "Sales"],
-  },
-];
+const BEATS = ["CREATE", "MANAGE", "GROW"];
 
 export function AuthEnterScreen({
   mode = "story",
@@ -29,7 +14,6 @@ export function AuthEnterScreen({
   const [index, setIndex] = useState(0);
   const [text, setText] = useState("");
   const [deleting, setDeleting] = useState(false);
-  const [showScene, setShowScene] = useState(false);
   const [logo, setLogo] = useState(mode === "hold");
   const [reduceMotion, setReduceMotion] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -50,7 +34,7 @@ export function AuthEnterScreen({
       return () => window.clearTimeout(done);
     }
     if (reduceMotion) {
-      setShowScene(true);
+      setText(BEATS[index] || "");
       if (logo) {
         const done = window.setTimeout(() => onComplete?.(), 700);
         return () => window.clearTimeout(done);
@@ -69,18 +53,14 @@ export function AuthEnterScreen({
       return () => window.clearTimeout(done);
     }
 
-    const beat = BEATS[index];
-    if (!beat) {
+    const word = BEATS[index];
+    if (!word) {
       setLogo(true);
       return;
     }
 
-    if (!deleting && text === beat.word) {
-      setShowScene(true);
-      const pause = window.setTimeout(() => {
-        setShowScene(false);
-        setDeleting(true);
-      }, 1500);
+    if (!deleting && text === word) {
+      const pause = window.setTimeout(() => setDeleting(true), 900);
       return () => window.clearTimeout(pause);
     }
 
@@ -95,51 +75,25 @@ export function AuthEnterScreen({
     }
 
     const tick = window.setTimeout(() => {
-      setText(deleting ? beat.word.slice(0, Math.max(0, text.length - 1)) : beat.word.slice(0, text.length + 1));
+      setText(deleting ? word.slice(0, Math.max(0, text.length - 1)) : word.slice(0, text.length + 1));
     }, deleting ? 34 : 68);
     return () => window.clearTimeout(tick);
   }, [deleting, index, logo, mode, mounted, onComplete, reduceMotion, text]);
 
-  const beat = BEATS[index];
-
   return (
     <main className="auth-enter" aria-live="polite">
-      {logo || (mounted && mode === "hold") ? (
-        <div className="auth-enter-logo">
-          <img src="/yangaa-logo.png" alt="" />
-          <p>Yangaa</p>
-        </div>
-      ) : (
-        <>
-          <p className="auth-enter-kicker">Yangaa</p>
+      <div className="auth-enter-stage">
+        {logo || (mounted && mode === "hold") ? (
+          <div className="auth-enter-logo">
+            <img src="/yangaa-logo.png" alt="Yangaa" />
+          </div>
+        ) : (
           <h1 className="auth-enter-word">
             <span>{text || "\u00a0"}</span>
             <span className="auth-enter-caret" aria-hidden="true" />
           </h1>
-          <div className={`auth-enter-scene${showScene ? " is-on" : ""}`}>
-            {beat?.kind === "create" ? (
-              <article className="auth-enter-store">
-                <div className="auth-enter-store-hero" />
-                <div className="auth-enter-store-body">
-                  <strong>Kora Studio</strong>
-                  <span>kora-studio.yangaa.store</span>
-                  <div className="auth-enter-store-grid">
-                    <i />
-                    <i />
-                    <i />
-                  </div>
-                </div>
-              </article>
-            ) : (
-              <ul className="auth-enter-chips">
-                {(beat?.items || []).map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </>
-      )}
+        )}
+      </div>
     </main>
   );
 }

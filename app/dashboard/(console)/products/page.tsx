@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { formatMoney } from "@/lib/shop/money";
 import { unitProfit } from "@/lib/shop/profit";
+import { readDashBoot } from "@/lib/admin/dash-boot";
 
 type ProductRow = {
   id: string;
@@ -38,6 +39,11 @@ export default function ProductsPage() {
   const [tab, setTab] = useState<"live" | "draft">("live");
   const [q, setQ] = useState("");
   const [added, setAdded] = useState(false);
+
+  useLayoutEffect(() => {
+    const cached = readDashBoot();
+    if (Array.isArray(cached?.products?.rows)) setRows(cached.products.rows as ProductRow[]);
+  }, []);
 
   useEffect(() => {
     setAdded(new URLSearchParams(window.location.search).get("added") === "1");

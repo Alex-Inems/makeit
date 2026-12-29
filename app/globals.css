@@ -2310,149 +2310,99 @@ a.onboard-back {
   }
 }
 
+html:has(.auth-enter),
+body:has(.auth-enter) {
+  background: #ff751f;
+  overflow: hidden;
+}
+
 .auth-enter {
   display: grid;
   min-height: 100svh;
+  min-height: 100dvh;
   place-items: center;
-  padding: 32px 20px;
-  background: #f6f4ef;
-  color: #1d2433;
+  padding:
+    calc(24px + env(safe-area-inset-top, 0px))
+    max(18px, env(safe-area-inset-right, 0px))
+    calc(24px + env(safe-area-inset-bottom, 0px))
+    max(18px, env(safe-area-inset-left, 0px));
+  background: #ff751f;
+  color: #fff;
+  font-family: var(--font-manrope), Manrope, sans-serif;
   text-align: center;
 }
 
-.auth-enter-kicker {
-  margin: 0 0 10px;
-  color: #8a8175;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+.auth-enter-stage {
+  width: min(440px, 100%);
 }
 
 .auth-enter-word {
   display: inline-flex;
   align-items: baseline;
   justify-content: center;
-  min-height: 1.1em;
+  min-height: 1.02em;
   margin: 0;
-  font-size: clamp(40px, 10vw, 72px);
-  font-weight: 750;
-  letter-spacing: -0.05em;
-  line-height: 1;
+  color: #fff;
+  font-family: var(--font-manrope), Manrope, sans-serif;
+  font-size: clamp(40px, 12vw, 72px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
 }
 
 .auth-enter-caret {
   display: inline-block;
-  width: 2px;
-  height: 0.86em;
-  margin-left: 3px;
-  background: currentColor;
+  width: 3px;
+  height: 0.74em;
+  margin-left: 5px;
+  border-radius: 2px;
+  background: #fff;
   animation: dash-caret 0.9s steps(1) infinite;
-}
-
-.auth-enter-scene {
-  min-height: 188px;
-  margin-top: 28px;
-  opacity: 0;
-  transform: translateY(10px);
-  transition: opacity 0.28s ease, transform 0.28s ease;
-}
-
-.auth-enter-scene.is-on {
-  opacity: 1;
-  transform: none;
-}
-
-.auth-enter-store {
-  width: min(320px, 100%);
-  margin: 0 auto;
-  overflow: hidden;
-  border: 1px solid #e6e0d6;
-  border-radius: 22px;
-  background: #fff;
-  text-align: left;
-  box-shadow: 0 18px 40px rgba(29, 36, 51, 0.08);
-}
-
-.auth-enter-store-hero {
-  height: 92px;
-  background:
-    linear-gradient(135deg, rgba(30, 64, 175, 0.18), rgba(255, 117, 31, 0.28)),
-    #efe8dc;
-}
-
-.auth-enter-store-body {
-  padding: 14px 16px 16px;
-}
-
-.auth-enter-store-body strong,
-.auth-enter-store-body span {
-  display: block;
-}
-
-.auth-enter-store-body span {
-  margin-top: 4px;
-  color: #6b7280;
-  font-size: 13px;
-}
-
-.auth-enter-store-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.auth-enter-store-grid i {
-  display: block;
-  height: 52px;
-  border-radius: 12px;
-  background: #f3efe7;
-}
-
-.auth-enter-chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  max-width: 360px;
-  margin: 0 auto;
-  padding: 0;
-  list-style: none;
-}
-
-.auth-enter-chips li {
-  border-radius: 999px;
-  background: #fff;
-  padding: 10px 14px;
-  font-size: 14px;
-  font-weight: 650;
-  box-shadow: 0 8px 20px rgba(29, 36, 51, 0.06);
 }
 
 .auth-enter-logo {
   display: grid;
   justify-items: center;
-  gap: 12px;
 }
 
 .auth-enter-logo img {
-  width: 72px;
-  height: 72px;
+  width: 88px;
+  height: 88px;
+  border-radius: 22px;
+  box-shadow: 0 16px 32px rgba(120, 38, 0, 0.2);
 }
 
-.auth-enter-logo p {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+@media (max-width: 640px) {
+  .auth-enter {
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+  }
+
+  .auth-enter-word {
+    font-size: clamp(36px, 13vw, 52px);
+  }
+
+  .auth-enter-logo img {
+    width: 80px;
+    height: 80px;
+    border-radius: 20px;
+  }
+}
+
+@media (max-height: 680px) {
+  .auth-enter {
+    padding-top: calc(16px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .auth-enter-word {
+    font-size: clamp(32px, 8vh, 52px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth-enter-caret,
-  .auth-enter-scene {
+  .auth-enter-caret {
     animation: none;
-    transition: none;
   }
 }
 

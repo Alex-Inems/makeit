@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { InstallDashboard } from "@/components/admin/pwa";
 import { RotateWords } from "@/components/admin/rotate-words";
 import { ShareShop } from "@/components/admin/share-shop";
 import { Button, Card } from "@/components/admin/ui";
 import { formatMoney } from "@/lib/shop/money";
 import { storefrontPath } from "@/lib/shop/url";
+import { readDashBoot } from "@/lib/admin/dash-boot";
 
 type Bootstrap = {
   shop?: { name: string; plan: string; city: string | null; currency: string; shop_domain?: string; primary_domain?: string | null };
@@ -46,6 +47,20 @@ export default function AdminHome() {
   const [data, setData] = useState<Bootstrap | null>(null);
   const [visits, setVisits] = useState<VisitStats | null>(null);
   const [balance, setBalance] = useState<BalanceSnap | null>(null);
+
+  useLayoutEffect(() => {
+    const cached = readDashBoot();
+    if (cached?.bootstrap) setData(cached.bootstrap as Bootstrap);
+    if (cached?.analytics?.stats) setVisits(cached.analytics.stats as VisitStats);
+    if (cached?.balance?.balance) {
+      const snap = cached.balance.balance;
+      setBalance({
+        pending: Number(snap.pending || 0),
+        available: Number(snap.available || 0),
+        unavailable: Boolean(snap.unavailable),
+      });
+    }
+  }, []);
 
   useEffect(() => {
     void fetch("/api/shop/bootstrap")
