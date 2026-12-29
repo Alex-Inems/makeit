@@ -3,18 +3,22 @@
 import { useCallback, useEffect, useState } from "react";
 import { AuthEnterScreen } from "@/components/admin/auth-enter";
 import { markEnterReady, preloadDashboard } from "@/lib/admin/dash-boot";
-import { safeEnterNext } from "@/lib/auth/enter";
+import { isMobileEnterClient, safeEnterNext } from "@/lib/auth/enter";
 
 export default function AuthEnterPage() {
   const [next, setNext] = useState("/dashboard");
   const [played, setPlayed] = useState(false);
   const [ready, setReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const [viewportReady, setViewportReady] = useState(false);
 
   const finishStory = useCallback(() => setPlayed(true), []);
 
   useEffect(() => {
     setNext(safeEnterNext(new URLSearchParams(window.location.search).get("next")));
+    setMobile(isMobileEnterClient());
+    setViewportReady(true);
   }, []);
 
   useEffect(() => {
@@ -47,12 +51,13 @@ export default function AuthEnterPage() {
   }, []);
 
   useEffect(() => {
-    if (!played || !ready) return;
+    if (!ready || !viewportReady) return;
+    if (mobile && !played) return;
     markEnterReady();
     window.location.replace(next);
-  }, [next, played, ready]);
+  }, [mobile, next, played, ready, viewportReady]);
 
-  if (!signedIn) return <main className="auth-enter" aria-hidden="true" />;
+  if (!signedIn || !viewportReady || !mobile) return <main className="auth-enter" aria-hidden="true" />;
 
   return <AuthEnterScreen onComplete={finishStory} />;
 }

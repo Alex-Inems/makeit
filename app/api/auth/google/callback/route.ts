@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
     });
     const [hashedToken, dest] = await Promise.all([
       createGoogleAuthSession(profile.email),
-      destinationAfterLogin(account.id, nextCookie),
+      destinationAfterLogin(account.id, nextCookie, request.headers.get("user-agent")),
     ]);
     const saved = account;
     const ticket = signGoogleFinishTicket({

@@ -19,7 +19,7 @@ import {
 } from "@/lib/onboarding/phone-countries";
 import { shopNameSuggestions, taglineSuggestions } from "@/lib/onboarding/suggestions";
 import { SELL_KINDS } from "@/lib/onboarding/palette";
-import { authEnterPath } from "@/lib/auth/enter";
+import { isMobileEnterClient, postAuthPath } from "@/lib/auth/enter";
 import { storefrontHost, storefrontPath } from "@/lib/shop/url";
 
 const TOTAL = 4;
@@ -533,7 +533,7 @@ export function SignupWizard() {
           if (!busy) setStep(3);
         }}
         onDone={() => {
-          window.location.assign(authEnterPath("/dashboard"));
+          window.location.assign(postAuthPath("/dashboard", isMobileEnterClient()));
         }}
       />
     </OnboardShell>

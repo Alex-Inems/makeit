@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { hasSupabaseAuthRequest } from "@/lib/auth/supabase-session";
-import { authEnterPath } from "@/lib/auth/enter";
+import { authEnterPath, isMobileUserAgent } from "@/lib/auth/enter";
 import { findShopByHost } from "@/lib/shop/shop";
 import {
   configuredAppDomain,
@@ -172,11 +172,17 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/dashboard/login", request.url));
   }
 
-  const ua = request.headers.get("user-agent") || "";
-  const mobile = /android|iphone|ipad|ipod|mobile/i.test(ua);
+  const mobile = isMobileUserAgent(request.headers.get("user-agent"));
   const html = (request.headers.get("accept") || "").includes("text/html");
   const entered = request.cookies.get("yangaa_entered")?.value === "1";
-  if (mobile && html && !entered && request.method === "GET" && pathname.startsWith("/dashboard")) {
+  if (
+    mobile &&
+    html &&
+    !entered &&
+    request.method === "GET" &&
+    pathname.startsWith("/dashboard") &&
+    !pathname.startsWith("/dashboard/enter")
+  ) {
     const next = `${pathname}${request.nextUrl.search}`;
     return NextResponse.redirect(new URL(authEnterPath(next), request.url));
   }
