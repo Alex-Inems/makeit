@@ -31,6 +31,7 @@ type BalancePayload = {
 
 const TABS = ["Wallet", "Payouts", "Upcoming Payouts", "Withdrawals", "Payout Settings"] as const;
 const FEE_KOBO = 5000;
+const ROYAL = "bg-[#1E3A8A]";
 
 function formatWhen(iso: string | null | undefined) {
   if (!iso) return "";
@@ -40,10 +41,19 @@ function formatWhen(iso: string | null | undefined) {
 }
 
 function describe(row: Entry) {
-  if (row.payout_status === "paid") return "Payout to bank account";
-  if (row.status === "reversed") return "Payout reversed";
-  if (row.status === "pending") return "Upcoming payout to wallet";
-  return "NGN payout to wallet";
+  if (row.payout_status === "paid") return "Withdrawal to bank account";
+  if (row.payout_status === "failed") return "Withdrawal failed";
+  if (row.payout_status === "pending") return "Withdrawal in progress";
+  if (row.status === "reversed") return "Sale reversed";
+  if (row.status === "pending") return "Sale waiting to clear";
+  return "Sale added to wallet";
+}
+
+function inDateRange(row: Entry, from: string, to: string) {
+  const when = new Date(row.created_at).getTime();
+  if (from && when < new Date(from).getTime()) return false;
+  if (to && when > new Date(`${to}T23:59:59`).getTime()) return false;
+  return true;
 }
 
 export default function BalancePage() {
@@ -51,7 +61,6 @@ export default function BalancePage() {
   const [data, setData] = useState<BalancePayload | null>(null);
   const [bankApproved, setBankApproved] = useState(false);
   const [bankLabel, setBankLabel] = useState("Not configured");
-  const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [notice, setNotice] = useState("");
   const [q, setQ] = useState("");
@@ -77,22 +86,29 @@ export default function BalancePage() {
 
   const balance = data?.balance;
   const available = balance?.available ?? 0;
-  const rows = useMemo(() => {
-    const source = balance?.entries || [];
+  const pending = balance?.pending ?? 0;
+  const entries = balance?.entries || [];
+
+  const walletRows = useMemo(() => {
     const query = q.trim().toLowerCase();
-    return source.filter((row) => {
-      const when = new Date(row.created_at).getTime();
-      if (from && when < new Date(from).getTime()) return false;
-      if (to && when > new Date(`${to}T23:59:59`).getTime()) return false;
-      if (tab === "Upcoming Payouts" && row.status !== "pending") return false;
-      if (tab === "Withdrawals" && row.payout_status !== "paid" && row.payout_status !== "failed") return false;
-      if (tab === "Payouts" && row.status === "reversed") return false;
+    return entries.filter((row) => {
+      if (!inDateRange(row, from, to)) return false;
       if (!query) return true;
       return describe(row).toLowerCase().includes(query);
     });
-  }, [balance?.entries, from, q, tab, to]);
+  }, [entries, from, q, to]);
 
-  function exportCsv() {
+  const payoutRows = useMemo(
+    () => entries.filter((row) => row.status === "available" && row.payout_status !== "paid"),
+    [entries],
+  );
+  const upcomingRows = useMemo(() => entries.filter((row) => row.status === "pending"), [entries]);
+  const withdrawalRows = useMemo(
+    () => entries.filter((row) => row.payout_status === "paid" || row.payout_status === "failed" || row.payout_status === "pending"),
+    [entries],
+  );
+
+  function exportCsv(rows: Entry[], filename: string) {
     const header = ["Currency", "Amount", "Type", "Description", "Date"];
     const lines = rows.map((row) => {
       const debit = row.payout_status === "paid";
@@ -102,7 +118,7 @@ export default function BalancePage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "yangaa-wallet.csv";
+    link.download = filename;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -121,6 +137,11 @@ export default function BalancePage() {
     setNotice("Your available balance is sent to the payout account. It can take up to 24 hours to show in the bank.");
   }
 
+  function openTab(next: (typeof TABS)[number]) {
+    setTab(next);
+    setNotice("");
+  }
+
   return (
     <div>
       <div className="mb-4 flex gap-2 overflow-x-auto">
@@ -128,7 +149,7 @@ export default function BalancePage() {
           <button
             key={item}
             type="button"
-            onClick={() => setTab(item)}
+            onClick={() => openTab(item)}
             className={`h-11 shrink-0 rounded-full px-4 text-[14px] font-semibold ${
               tab === item ? "bg-[#ff751f] text-white" : "bg-white text-[#344054]"
             }`}
@@ -138,158 +159,308 @@ export default function BalancePage() {
         ))}
       </div>
 
-      {tab === "Payout Settings" ? <PayoutSettings approved={bankApproved} bankLabel={bankLabel} /> : null}
-
-      {tab !== "Payout Settings" ? (
-        <>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <h1 className="text-[28px] font-semibold tracking-tight text-[#1d2433]">{tab === "Wallet" ? "Wallet" : tab}</h1>
-            <div className="flex flex-col items-stretch gap-2 sm:items-end">
-              <button
-                type="button"
-                onClick={() => {
-                  setWithdrawOpen(true);
-                  setNotice("");
-                }}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#5b2a86] px-4 text-[14px] font-semibold text-white"
-              >
-                Withdraw Funds
-              </button>
-              <button
-                type="button"
-                onClick={exportCsv}
-                className="inline-flex h-11 items-center justify-center rounded-lg border border-[#ece7f2] bg-white px-4 text-[14px] font-semibold text-[#1d2433]"
-              >
-                Generate Statement
-              </button>
-            </div>
-          </div>
-
-          {data?.error ? <p className="mt-3 text-[14px] text-danger">{data.error}</p> : null}
-          {balance?.unavailable ? (
-            <p className="mt-3 rounded-xl bg-[#fff7ed] px-4 py-3 text-[14px] text-[#9a3412]">Wallet ledger is not ready yet.</p>
-          ) : null}
-          {notice ? (
-            <p className={`mt-3 rounded-xl px-4 py-3 text-[14px] ${notice.startsWith("Error") ? "bg-[#fff1f2] text-[#9f1239]" : "bg-[#ecfdf3] text-[#027a48]"}`}>
-              {notice}
-            </p>
-          ) : null}
-
-          {withdrawOpen ? (
-            <section className="mt-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
-              <h2 className="text-[18px] font-semibold text-[#1d2433]">Withdraw funds to your account</h2>
-              <p className="mt-2 text-[15px] text-[#344054]">
-                Withdrawal will be paid to: <span className="font-semibold">{bankLabel}</span>
-              </p>
-              <p className="mt-2 text-[14px] text-[#667085]">
-                NB: Withdrawals might take up to 24 hours to reflect in your bank account/mobile money.
-              </p>
-              <label className="mt-4 block text-[14px] font-semibold">
-                Amount (NGN)
-                <input
-                  value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
-                  inputMode="decimal"
-                  className="mt-1.5 h-12 w-full rounded-xl border border-[#ece7f2] px-3 text-[16px]"
-                />
-              </label>
-              <p className="mt-2 text-[14px] text-[#344054]">Withdrawal Fee: {formatMoney(FEE_KOBO)}</p>
-              <button type="button" onClick={withdraw} className="mt-4 h-11 rounded-lg bg-[#5b2a86] px-5 text-[14px] font-semibold text-white">
-                Withdraw
-              </button>
-            </section>
-          ) : null}
-
-          <section className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[#ece7f2] bg-white px-4 py-4">
-            <span className="grid h-12 w-12 place-items-center rounded-xl bg-[#ecfdf3] text-[#12b76a]">
-              <svg viewBox="0 0 24 24" className="h-7 w-7 fill-current" aria-hidden>
-                <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h13A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5v-9Zm2.5-.5a.5.5 0 0 0-.5.5V9h14V7.5a.5.5 0 0 0-.5-.5h-13ZM5 11v5.5a.5.5 0 0 0 .5.5h13a.5.5 0 0 0 .5-.5V11H5Zm9.2 2.2h3.3v1.6h-3.3v-1.6Z" />
-              </svg>
-            </span>
-            <div className="text-right">
-              <p className="text-[22px] font-semibold text-[#1d2433]">{formatMoney(available)}</p>
-              <p className="text-[13px] text-[#667085]">Available to withdraw</p>
-              {(balance?.pending ?? 0) > 0 ? (
-                <p className="text-[13px] text-[#b54708]">{formatMoney(balance?.pending ?? 0)} still pending</p>
-              ) : null}
-            </div>
-          </section>
-
-          <section className="mt-4 space-y-3 rounded-2xl border border-[#ece7f2] bg-white p-4">
-            <label className="block text-[14px] font-medium text-[#344054]">
-              Search:
-              <input value={q} onChange={(event) => setQ(event.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[16px]" />
-            </label>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className="block text-[14px] font-medium text-[#344054]">
-                From
-                <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[16px]" />
-              </label>
-              <label className="block text-[14px] font-medium text-[#344054]">
-                To
-                <input type="date" value={to} onChange={(event) => setTo(event.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[16px]" />
-              </label>
-              <label className="block text-[14px] font-medium text-[#344054]">
-                Currency
-                <select className="mt-1 h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[16px]" defaultValue="NGN">
-                  <option>All Currencies</option>
-                  <option>NGN</option>
-                </select>
-              </label>
-            </div>
-            <button type="button" className="text-[14px] font-semibold text-[#ff751f]">
-              Filter
-            </button>
-          </section>
-
-          <div className="mt-3 flex justify-end">
-            <button type="button" onClick={exportCsv} className="h-10 rounded-lg bg-[#5b2a86] px-4 text-[13px] font-semibold text-white">
-              Export Data in CSV
-            </button>
-          </div>
-
-          <div className="mt-3 overflow-hidden rounded-2xl border border-[#ece7f2] bg-white">
-            {rows.length === 0 ? (
-              <p className="px-4 py-10 text-center text-[15px] text-[#667085]">No wallet activity yet.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] text-left text-[14px]">
-                  <thead>
-                    <tr className="border-b border-[#ece7f2] text-[13px] text-[#667085]">
-                      {["Currency", "Amount", "Type", "Description", "Date"].map((label) => (
-                        <th key={label} className="px-4 py-3 font-medium">
-                          {label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((row) => {
-                      const debit = row.payout_status === "paid";
-                      return (
-                        <tr key={row.id} className="border-t border-[#f2f4f7]">
-                          <td className="px-4 py-3">NGN</td>
-                          <td className={`px-4 py-3 font-semibold ${debit ? "text-[#b42318]" : "text-[#027a48]"}`}>
-                            {debit ? "-" : ""}
-                            {(row.amount_net / 100).toFixed(2)}
-                          </td>
-                          <td className="px-4 py-3">
-                            <span className={`rounded-full px-2 py-1 text-[12px] font-semibold ${debit ? "bg-[#fef3f2] text-[#b42318]" : "bg-[#ecfdf3] text-[#027a48]"}`}>
-                              {debit ? "debit" : "credit"}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3">{describe(row)}</td>
-                          <td className="px-4 py-3">{formatWhen(row.created_at)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </>
+      {data?.error ? <p className="mb-3 text-[14px] text-danger">{data.error}</p> : null}
+      {balance?.unavailable ? (
+        <p className="mb-3 rounded-xl bg-[#fff7ed] px-4 py-3 text-[14px] text-[#9a3412]">Wallet ledger is not ready yet.</p>
       ) : null}
+
+      {tab === "Wallet" ? (
+        <WalletTab
+          available={available}
+          pending={pending}
+          holdHours={balance?.hold_hours ?? 24}
+          rows={walletRows}
+          q={q}
+          from={from}
+          to={to}
+          onQuery={setQ}
+          onFrom={setFrom}
+          onTo={setTo}
+          onWithdraw={() => openTab("Withdrawals")}
+          onExport={() => exportCsv(walletRows, "yangaa-wallet.csv")}
+        />
+      ) : null}
+
+      {tab === "Payouts" ? (
+        <PayoutsTab
+          rows={payoutRows}
+          total={payoutRows.reduce((sum, row) => sum + row.amount_net, 0)}
+          onExport={() => exportCsv(payoutRows, "yangaa-payouts.csv")}
+        />
+      ) : null}
+
+      {tab === "Upcoming Payouts" ? (
+        <UpcomingTab
+          rows={upcomingRows}
+          pending={pending}
+          pendingUntil={balance?.pending_until ?? null}
+          holdHours={balance?.hold_hours ?? 24}
+        />
+      ) : null}
+
+      {tab === "Withdrawals" ? (
+        <WithdrawalsTab
+          available={available}
+          bankApproved={bankApproved}
+          bankLabel={bankLabel}
+          amount={amount}
+          notice={notice}
+          rows={withdrawalRows}
+          onAmount={setAmount}
+          onWithdraw={withdraw}
+        />
+      ) : null}
+
+      {tab === "Payout Settings" ? <PayoutSettings approved={bankApproved} bankLabel={bankLabel} /> : null}
+    </div>
+  );
+}
+
+function WalletTab({
+  available,
+  pending,
+  holdHours,
+  rows,
+  q,
+  from,
+  to,
+  onQuery,
+  onFrom,
+  onTo,
+  onWithdraw,
+  onExport,
+}: {
+  available: number;
+  pending: number;
+  holdHours: number;
+  rows: Entry[];
+  q: string;
+  from: string;
+  to: string;
+  onQuery: (value: string) => void;
+  onFrom: (value: string) => void;
+  onTo: (value: string) => void;
+  onWithdraw: () => void;
+  onExport: () => void;
+}) {
+  return (
+    <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-[28px] font-semibold tracking-tight text-[#1d2433]">Wallet</h1>
+          <p className="mt-1 text-[14px] text-[#667085]">Your Yangaa balance and every movement in one place.</p>
+        </div>
+        <button type="button" onClick={onWithdraw} className={`inline-flex h-11 items-center justify-center rounded-lg ${ROYAL} px-4 text-[14px] font-semibold text-white`}>
+          Withdraw Funds
+        </button>
+      </div>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <section className="rounded-2xl border border-[#ece7f2] bg-white px-4 py-4">
+          <p className="text-[13px] text-[#667085]">Available to withdraw</p>
+          <p className="mt-1 text-[26px] font-semibold text-[#1d2433]">{formatMoney(available)}</p>
+        </section>
+        <section className="rounded-2xl border border-[#ece7f2] bg-white px-4 py-4">
+          <p className="text-[13px] text-[#667085]">Pending for {holdHours}h</p>
+          <p className="mt-1 text-[26px] font-semibold text-[#b54708]">{formatMoney(pending)}</p>
+        </section>
+      </div>
+
+      <section className="mt-4 space-y-3 rounded-2xl border border-[#ece7f2] bg-white p-4">
+        <label className="block text-[14px] font-medium text-[#344054]">
+          Search wallet activity
+          <input value={q} onChange={(event) => onQuery(event.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[16px]" />
+        </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block text-[14px] font-medium text-[#344054]">
+            From
+            <input type="date" value={from} onChange={(event) => onFrom(event.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[16px]" />
+          </label>
+          <label className="block text-[14px] font-medium text-[#344054]">
+            To
+            <input type="date" value={to} onChange={(event) => onTo(event.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[16px]" />
+          </label>
+        </div>
+      </section>
+
+      <div className="mt-3 flex justify-end">
+        <button type="button" onClick={onExport} className={`h-10 rounded-lg ${ROYAL} px-4 text-[13px] font-semibold text-white`}>
+          Export wallet CSV
+        </button>
+      </div>
+
+      <ActivityTable rows={rows} empty="No wallet activity yet." />
+    </div>
+  );
+}
+
+function PayoutsTab({ rows, total, onExport }: { rows: Entry[]; total: number; onExport: () => void }) {
+  return (
+    <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-[28px] font-semibold tracking-tight text-[#1d2433]">Payouts</h1>
+          <p className="mt-1 text-[14px] text-[#667085]">Sales that have cleared and landed in your wallet.</p>
+        </div>
+        <button type="button" onClick={onExport} className={`inline-flex h-11 items-center justify-center rounded-lg ${ROYAL} px-4 text-[14px] font-semibold text-white`}>
+          Export payouts
+        </button>
+      </div>
+      <section className="mt-4 rounded-2xl border border-[#ece7f2] bg-white px-4 py-4">
+        <p className="text-[13px] text-[#667085]">Cleared into wallet</p>
+        <p className="mt-1 text-[26px] font-semibold text-[#1d2433]">{formatMoney(total)}</p>
+      </section>
+      <ActivityTable rows={rows} empty="No settled payouts yet." dateLabel="Cleared" dateValue={(row) => row.available_at} />
+    </div>
+  );
+}
+
+function UpcomingTab({
+  rows,
+  pending,
+  pendingUntil,
+  holdHours,
+}: {
+  rows: Entry[];
+  pending: number;
+  pendingUntil: string | null;
+  holdHours: number;
+}) {
+  return (
+    <div>
+      <h1 className="text-[28px] font-semibold tracking-tight text-[#1d2433]">Upcoming Payouts</h1>
+      <p className="mt-1 text-[14px] text-[#667085]">Paid sales stay here for {holdHours} hours, then move to your wallet.</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <section className="rounded-2xl border border-[#ece7f2] bg-white px-4 py-4">
+          <p className="text-[13px] text-[#667085]">Waiting to clear</p>
+          <p className="mt-1 text-[26px] font-semibold text-[#b54708]">{formatMoney(pending)}</p>
+        </section>
+        <section className="rounded-2xl border border-[#ece7f2] bg-white px-4 py-4">
+          <p className="text-[13px] text-[#667085]">Next release</p>
+          <p className="mt-1 text-[20px] font-semibold text-[#1d2433]">{pendingUntil ? formatWhen(pendingUntil) : "None scheduled"}</p>
+        </section>
+      </div>
+      <ActivityTable rows={rows} empty="No upcoming payouts." dateLabel="Available" dateValue={(row) => row.available_at} />
+    </div>
+  );
+}
+
+function WithdrawalsTab({
+  available,
+  bankApproved,
+  bankLabel,
+  amount,
+  notice,
+  rows,
+  onAmount,
+  onWithdraw,
+}: {
+  available: number;
+  bankApproved: boolean;
+  bankLabel: string;
+  amount: string;
+  notice: string;
+  rows: Entry[];
+  onAmount: (value: string) => void;
+  onWithdraw: () => void;
+}) {
+  return (
+    <div>
+      <h1 className="text-[28px] font-semibold tracking-tight text-[#1d2433]">Withdrawals</h1>
+      <p className="mt-1 text-[14px] text-[#667085]">Send available wallet money to your payout account.</p>
+
+      {notice ? (
+        <p className={`mt-3 rounded-xl px-4 py-3 text-[14px] ${notice.startsWith("Error") ? "bg-[#fff1f2] text-[#9f1239]" : "bg-[#ecfdf3] text-[#027a48]"}`}>
+          {notice}
+        </p>
+      ) : null}
+
+      <section className="mt-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
+        <h2 className="text-[18px] font-semibold text-[#1d2433]">Withdraw to your bank</h2>
+        <p className="mt-2 text-[15px] text-[#344054]">
+          Available: <span className="font-semibold">{formatMoney(available)}</span>
+        </p>
+        <p className="mt-2 text-[15px] text-[#344054]">
+          Paid to: <span className="font-semibold">{bankLabel}</span>
+        </p>
+        <p className="mt-2 text-[14px] text-[#667085]">Withdrawals can take up to 24 hours to show in the bank.</p>
+        <label className="mt-4 block text-[14px] font-semibold">
+          Amount (NGN)
+          <input
+            value={amount}
+            onChange={(event) => onAmount(event.target.value)}
+            inputMode="decimal"
+            className="mt-1.5 h-12 w-full rounded-xl border border-[#ece7f2] px-3 text-[16px]"
+          />
+        </label>
+        <p className="mt-2 text-[14px] text-[#344054]">Withdrawal fee: {formatMoney(FEE_KOBO)}</p>
+        {!bankApproved ? (
+          <Link href="/dashboard/settings/payments" className="mt-4 inline-flex h-11 items-center rounded-lg bg-[#ff751f] px-5 text-[14px] font-semibold text-white">
+            Add payout account
+          </Link>
+        ) : (
+          <button type="button" onClick={onWithdraw} className={`mt-4 h-11 rounded-lg ${ROYAL} px-5 text-[14px] font-semibold text-white`}>
+            Withdraw
+          </button>
+        )}
+      </section>
+
+      <h2 className="mt-6 text-[18px] font-semibold text-[#1d2433]">Withdrawal history</h2>
+      <ActivityTable rows={rows} empty="No withdrawals yet." />
+    </div>
+  );
+}
+
+function ActivityTable({
+  rows,
+  empty,
+  dateLabel = "Date",
+  dateValue,
+}: {
+  rows: Entry[];
+  empty: string;
+  dateLabel?: string;
+  dateValue?: (row: Entry) => string;
+}) {
+  return (
+    <div className="mt-3 overflow-hidden rounded-2xl border border-[#ece7f2] bg-white">
+      {rows.length === 0 ? (
+        <p className="px-4 py-10 text-center text-[15px] text-[#667085]">{empty}</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] text-left text-[14px]">
+            <thead>
+              <tr className="border-b border-[#ece7f2] text-[13px] text-[#667085]">
+                {["Amount", "Type", "Description", dateLabel].map((label) => (
+                  <th key={label} className="px-4 py-3 font-medium">
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const debit = row.payout_status === "paid";
+                return (
+                  <tr key={row.id} className="border-t border-[#f2f4f7]">
+                    <td className={`px-4 py-3 font-semibold ${debit ? "text-[#b42318]" : "text-[#027a48]"}`}>
+                      {debit ? "-" : ""}
+                      {formatMoney(row.amount_net)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`rounded-full px-2 py-1 text-[12px] font-semibold ${debit ? "bg-[#fef3f2] text-[#b42318]" : "bg-[#ecfdf3] text-[#027a48]"}`}>
+                        {debit ? "debit" : "credit"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">{describe(row)}</td>
+                    <td className="px-4 py-3">{formatWhen(dateValue ? dateValue(row) : row.created_at)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
@@ -298,19 +469,15 @@ function PayoutSettings({ approved, bankLabel }: { approved: boolean; bankLabel:
   return (
     <div>
       <h1 className="text-[28px] font-semibold tracking-tight text-[#1d2433]">Payout Settings</h1>
+      <p className="mt-1 text-[14px] text-[#667085]">Choose where withdrawals go and how money reaches your wallet.</p>
       <section className="mt-5 rounded-2xl border border-[#ece7f2] bg-white p-5">
-        <h2 className="text-[16px] font-semibold">General Payout Settings</h2>
-        <p className="mt-1 text-[14px] text-[#667085]">Modify your payout settings.</p>
-        <p className="mt-4 text-[13px] font-medium">Payout Schedule</p>
-        <p className="mt-1 text-[15px]">Manual</p>
-        <p className="mt-2 text-[14px] text-[#667085]">
-          Payouts settle to your Yangaa wallet. Withdraw them any time from the Wallet tab.
-        </p>
+        <h2 className="text-[16px] font-semibold">Wallet settlement</h2>
+        <p className="mt-2 text-[14px] text-[#667085]">Payouts settle to your Yangaa wallet after the hold period. Withdraw them from the Withdrawals tab.</p>
       </section>
       <section className="mt-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
-        <h2 className="text-[16px] font-semibold">Payout Accounts</h2>
-        <p className="mt-1 text-[14px] text-[#667085]">Where we will send you the money.</p>
-        <p className="mt-3 text-[15px] font-medium text-[#1d2433]">{approved ? bankLabel : "Not Configured! Choose your country to add a payout account."}</p>
+        <h2 className="text-[16px] font-semibold">Payout account</h2>
+        <p className="mt-1 text-[14px] text-[#667085]">The bank that receives withdrawals.</p>
+        <p className="mt-3 text-[15px] font-medium text-[#1d2433]">{approved ? bankLabel : "No payout account yet."}</p>
         <Link href="/dashboard/settings/payments" className="mt-4 inline-flex h-11 items-center rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white">
           {approved ? "Change payout account" : "Add payout account"}
         </Link>
