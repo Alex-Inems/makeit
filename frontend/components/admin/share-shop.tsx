@@ -11,11 +11,33 @@ const MORE = [
   { id: "email", label: "Email", href: (url: string, text: string) => `mailto:?subject=${encodeURIComponent(text)}&body=${encodeURIComponent(url)}` },
 ] as const;
 
-export function ShareShop({ url, name }: { url: string; name: string }) {
+function shopShareUrl(url: string) {
+  const value = url.trim();
+  if (!value) return "";
+  if (typeof window === "undefined") return value.replace(/\/$/, "");
+  try {
+    const parsed = new URL(value, window.location.href);
+    const host = parsed.hostname;
+    if (host === window.location.hostname || host === "localhost" || host === "127.0.0.1") return "";
+    return parsed.toString().replace(/\/$/, "");
+  } catch {
+    return "";
+  }
+}
+
+export function ShareShop({
+  url,
+  name,
+  title = "Share your shop",
+}: {
+  url: string;
+  name: string;
+  title?: string | null;
+}) {
   const [copied, setCopied] = useState("");
   const [more, setMore] = useState(false);
   const text = `Shop ${name}`;
-  const link = url || (typeof window !== "undefined" ? window.location.origin : "");
+  const link = shopShareUrl(url);
 
   async function copy() {
     try {
@@ -42,33 +64,39 @@ export function ShareShop({ url, name }: { url: string; name: string }) {
   if (!link) return null;
 
   return (
-    <div>
-      <p className="text-[16px] font-semibold md:text-[15px]">Share your shop</p>
-      <p className="mt-1 break-all text-[13px] text-muted">{link}</p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <button type="button" className="p-btn p-btn-primary col-span-2 w-full" onClick={() => void nativeShare()}>
-          Share
+    <div className="dash-share">
+      {title ? <p className="dash-share-title">{title}</p> : null}
+      <a className="dash-share-link" href={link} target="_blank" rel="noreferrer">
+        {link}
+      </a>
+      <div className="dash-share-grid">
+        <button type="button" className="dash-share-card" onClick={() => void nativeShare()}>
+          <img src="/dashboard/share-shop.jpg?v=1" alt="" className="dash-share-image" />
+          <span>Share</span>
         </button>
-        <button type="button" className="p-btn p-btn-secondary w-full" onClick={() => void copy()}>
-          Copy link
+        <button type="button" className="dash-share-card" onClick={() => void copy()}>
+          <img src="/dashboard/copy-link.jpg?v=1" alt="" className="dash-share-image" />
+          <span>Copy</span>
         </button>
-        <a className="p-btn p-btn-secondary w-full" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}`} target="_blank" rel="noreferrer">
-          WhatsApp
+        <a className="dash-share-card" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}`} target="_blank" rel="noreferrer">
+          <img src="/dashboard/share-whatsapp.jpg?v=1" alt="" className="dash-share-image" />
+          <span>WhatsApp</span>
         </a>
-        <button type="button" className="p-btn p-btn-secondary col-span-2 w-full" onClick={() => setMore((value) => !value)}>
-          {more ? "Less" : "More apps"}
+        <button type="button" className="dash-share-card" onClick={() => setMore((value) => !value)}>
+          <img src="/dashboard/more-apps.jpg?v=1" alt="" className="dash-share-image" />
+          <span>{more ? "Less" : "More"}</span>
         </button>
       </div>
       {more ? (
-        <div className="mt-2 grid grid-cols-2 gap-2">
+        <div className="dash-share-more">
           {MORE.map((network) => (
-            <a key={network.id} className="p-btn p-btn-secondary w-full" href={network.href(link, text)} target="_blank" rel="noreferrer">
+            <a key={network.id} className="dash-share-chip" href={network.href(link, text)} target="_blank" rel="noreferrer">
               {network.label}
             </a>
           ))}
         </div>
       ) : null}
-      {copied ? <p className="mt-2 text-[13px] text-accent">{copied}</p> : null}
+      {copied ? <p className="dash-share-copied">{copied}</p> : null}
     </div>
   );
 }

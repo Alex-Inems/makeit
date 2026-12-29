@@ -264,7 +264,7 @@ export default function AdminHome() {
         {data?.shop && websiteHref ? (
           <Card className="dash-panel p-4">
             <h2 className="mb-3 text-[15px] font-semibold">Share your shop</h2>
-            <ShareShop url={websiteHref} name={data.shop.name || "my shop"} />
+            <ShareShop url={websiteHref} name={data.shop.name || "my shop"} title={null} />
           </Card>
         ) : null}
       </div>
