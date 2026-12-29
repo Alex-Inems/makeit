@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { InstallDashboard } from "@/components/admin/pwa";
+import { RotateWords } from "@/components/admin/rotate-words";
 import { ShareShop } from "@/components/admin/share-shop";
 import { Button, Card } from "@/components/admin/ui";
 import { formatMoney } from "@/lib/shop/money";
@@ -39,6 +40,8 @@ type VisitStats = {
 
 type BalanceSnap = { pending: number; available: number; unavailable?: boolean };
 
+const ROTATE_WORDS = ["products", "orders", "visits"];
+
 export default function AdminHome() {
   const [data, setData] = useState<Bootstrap | null>(null);
   const [visits, setVisits] = useState<VisitStats | null>(null);
@@ -72,7 +75,6 @@ export default function AdminHome() {
   }, []);
 
   const stats = data?.stats;
-  const name = data?.account?.first_name || data?.shop?.name || "there";
   const websiteHref = data?.shop ? storefrontPath(data.shop) : "";
   const toPack = stats?.ordersToFulfill ?? 0;
   const products = stats?.productCount ?? 0;
@@ -84,8 +86,18 @@ export default function AdminHome() {
       <div className="dash-hero">
         <div className="min-w-0">
           <p className="dash-eyebrow">Dashboard</p>
-          <h1 className="dash-title">Welcome, {name}</h1>
-          <p className="dash-subtitle">{data && !products ? "What will you sell first?" : "Run your shop from here — products, orders, and visits."}</p>
+          <h1 className="dash-subtitle">
+            {data && !products ? (
+              "What will you sell first?"
+            ) : (
+              <>
+                <span className="sr-only">Run your shop from here — products, orders, and visits.</span>
+                <span aria-hidden="true">
+                  Run your shop from here — <RotateWords words={ROTATE_WORDS} />
+                </span>
+              </>
+            )}
+          </h1>
         </div>
       </div>
 
@@ -229,7 +241,7 @@ export default function AdminHome() {
             {(data?.recentOrders ?? []).length === 0 ? (
               <li className="px-4 pb-6 text-[13px] text-muted">No orders yet. Share your shop so people can buy.</li>
             ) : (
-              (data?.recentOrders ?? []).slice(0, 6).map((order) => (
+              (data?.recentOrders ?? []).slice(0, 5).map((order) => (
                 <li key={order.id} className="border-t border-line">
                   <div className="flex min-h-14 items-center justify-between gap-3 px-4 py-3">
                     <Link href={`/dashboard/orders/${order.id}`} className="min-w-0 flex-1">

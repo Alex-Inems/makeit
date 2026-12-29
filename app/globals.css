@@ -557,7 +557,43 @@ body:has(.admin-app) {
   max-width: 36rem;
   color: var(--muted);
   font-size: 14px;
+  font-weight: 500;
   line-height: 1.45;
+}
+
+.dash-rotate {
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 4.8em;
+  color: #1d2433;
+  font-weight: 650;
+}
+
+.dash-rotate-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 0.95em;
+  margin-left: 1px;
+  background: currentColor;
+  animation: dash-caret 0.9s steps(1) infinite;
+}
+
+@keyframes dash-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .dash-hero-actions {

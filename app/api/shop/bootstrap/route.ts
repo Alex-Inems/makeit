@@ -39,7 +39,7 @@ export async function GET() {
     }
     const db = supabaseAdmin();
     const [orders, products, customers, checkouts, paidSales, unfulfilled, settings, verification] = await Promise.all([
-      db.from("orders").select("id, name, email, total_price, financial_status, fulfillment_status, created_at").eq("shop_id", shop.id).order("created_at", { ascending: false }).limit(8),
+      db.from("orders").select("id, name, email, total_price, financial_status, fulfillment_status, created_at").eq("shop_id", shop.id).order("created_at", { ascending: false }).limit(5),
       db.from("products").select("id", { count: "exact", head: true }).eq("shop_id", shop.id),
       db.from("customers").select("id", { count: "exact", head: true }).eq("shop_id", shop.id),
       db.from("checkouts").select("id", { count: "exact", head: true }).eq("shop_id", shop.id).eq("status", "open"),
