@@ -31,20 +31,32 @@ describe("store URLs", () => {
     expect(canonicalPublicOrigin("http://localhost:3000")).toBe("http://localhost:3000");
   });
 
-  it("prefers a custom primary domain for share links", () => {
+  it("uses the platform store link even when a custom domain is set", () => {
     process.env.NEXT_PUBLIC_APP_DOMAIN = "yangaa.store";
     expect(
       storefrontPath({
         shop_domain: "lex.yangaa.store",
         primary_domain: "shop.brand.com",
       }),
-    ).toBe("https://shop.brand.com");
+    ).toContain("lex");
     expect(
       storefrontPath({
         shop_domain: "lex.yangaa.store",
-        primary_domain: "lex.yangaa.store",
+        primary_domain: "shop.brand.com",
       }),
-    ).toContain("lex");
+    ).not.toContain("shop.brand.com");
+    expect(
+      storefrontPath({
+        shop_domain: "sweers.yangaa.store",
+        primary_domain: "thecavallo.store",
+      }),
+    ).toContain("sweers");
+    expect(
+      storefrontPath({
+        shop_domain: "sweers.yangaa.store",
+        primary_domain: "thecavallo.store",
+      }),
+    ).not.toContain("thecavallo.store");
   });
 });
 
