@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { storefrontPath } from "@/lib/shop/url";
-import { Button, Card, EmptyState, PageHeader } from "@/components/admin/ui";
+import { MarketingHeader, MarketingStats } from "@/components/admin/marketing-ui";
 
 export default function Page() {
   const [link, setLink] = useState("");
@@ -19,27 +19,39 @@ export default function Page() {
   }, []);
 
   return (
-    <div>
-      <PageHeader title="Show Love" subtitle="Let people support your store. Tell us about yourself and set your thank you note." />
-      <Card>
-        {link ? (
-          <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-            <p className="min-w-0 flex-1 truncate text-[13px] text-ink">{link}</p>
-            <Button
-              onClick={() => {
-                void navigator.clipboard.writeText(link).then(() => {
-                  setCopied(true);
-                  window.setTimeout(() => setCopied(false), 1500);
-                });
-              }}
-            >
-              {copied ? "Copied" : "Copy shop link"}
-            </Button>
-          </div>
-        ) : (
-          <EmptyState title="No tips yet" description="Share your shop link so people can show love." />
-        )}
-      </Card>
+    <div className="mkt-page">
+      <MarketingHeader
+        eyebrow="Grow"
+        title="Show Love"
+        subtitle="Give fans an easy way to tip the shop. Share the store link anywhere you already talk to them."
+      />
+      <MarketingStats
+        items={[
+          { label: "Tips", value: "0" },
+          { label: "Supporters", value: "0" },
+          { label: "Link", value: link ? "Ready" : "—" },
+        ]}
+      />
+      <section className="mkt-card">
+        <h2 className="mkt-card-title">Your shop link</h2>
+        <p className="mkt-card-copy mt-2">This is the link people use to visit the store and show love.</p>
+        <div className="mkt-share">
+          <p className="min-w-0 flex-1 truncate text-[14px] text-[#1d2433]">{link || "Loading shop link…"}</p>
+          <button
+            type="button"
+            className="mkt-cta"
+            disabled={!link}
+            onClick={() => {
+              void navigator.clipboard.writeText(link).then(() => {
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 1500);
+              });
+            }}
+          >
+            {copied ? "Copied" : "Copy link"}
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

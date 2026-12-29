@@ -44,6 +44,39 @@ export async function listProductReviews(shopId: string, productId: string, limi
   return (data ?? []) as ReviewRow[];
 }
 
+export type ProductReviewRow = ReviewRow & {
+  product_id: string;
+  product_title: string | null;
+};
+
+export async function listAllProductReviews(shopId: string, limit = 40) {
+  const { data, error } = await supabaseAdmin()
+    .from("product_reviews")
+    .select("id, product_id, author_name, rating, title, body, created_at, products(title)")
+    .eq("shop_id", shopId)
+    .eq("status", "published")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) {
+    if (missingEngagement(error)) return [] as ProductReviewRow[];
+    throw error;
+  }
+  return (data ?? []).map((row) => {
+    const product = row.products as { title?: string } | { title?: string }[] | null;
+    const title = Array.isArray(product) ? product[0]?.title : product?.title;
+    return {
+      id: row.id,
+      product_id: row.product_id,
+      author_name: row.author_name,
+      rating: row.rating,
+      title: row.title,
+      body: row.body,
+      created_at: row.created_at,
+      product_title: title || null,
+    } satisfies ProductReviewRow;
+  });
+}
+
 export async function listShopReviews(shopId: string, limit = 40) {
   const { data, error } = await supabaseAdmin()
     .from("shop_reviews")

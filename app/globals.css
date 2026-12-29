@@ -2007,6 +2007,310 @@ a.onboard-back {
   background-size: 24px 24px;
 }
 
+.mkt-page {
+  max-width: 980px;
+}
+
+.mkt-head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.mkt-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ff751f;
+}
+
+.mkt-title {
+  margin-top: 4px;
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  color: #1d2433;
+}
+
+.mkt-sub {
+  margin-top: 6px;
+  max-width: 46rem;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #667085;
+}
+
+.mkt-head-action {
+  width: 100%;
+}
+
+.mkt-cta {
+  display: inline-flex;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #ff751f;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 650;
+  color: #fff;
+}
+
+.mkt-cta:disabled {
+  opacity: 0.55;
+}
+
+.mkt-back {
+  display: inline-flex;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ff751f;
+}
+
+.mkt-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.mkt-stat,
+.mkt-card,
+.mkt-empty,
+.mkt-form,
+.mkt-list,
+.mkt-row {
+  border: 1px solid #ece7f2;
+  background: #fff;
+}
+
+.mkt-stat {
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+
+.mkt-stat-label,
+.mkt-muted,
+.mkt-card-copy,
+.mkt-empty-copy {
+  font-size: 13px;
+  color: #667085;
+}
+
+.mkt-stat-value {
+  margin-top: 4px;
+  font-size: 22px;
+  font-weight: 650;
+  color: #1d2433;
+}
+
+.mkt-toolbar {
+  margin-bottom: 12px;
+}
+
+.mkt-search,
+.mkt-input {
+  height: 44px;
+  width: 100%;
+  border: 1px solid #ece7f2;
+  border-radius: 12px;
+  padding: 0 12px;
+  background: #fff;
+}
+
+.mkt-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.mkt-card,
+.mkt-empty,
+.mkt-form {
+  border-radius: 18px;
+  padding: 18px;
+}
+
+.mkt-card-top,
+.mkt-row,
+.mkt-share,
+.rpt-line,
+.rpt-review-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mkt-chip {
+  display: inline-flex;
+  border-radius: 999px;
+  background: #fff6f0;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #c2410c;
+}
+
+.mkt-chip.is-on {
+  background: #ecfdf3;
+  color: #027a48;
+}
+
+.mkt-code {
+  margin-top: 12px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #1d2433;
+}
+
+.mkt-card-title {
+  font-size: 16px;
+  font-weight: 650;
+  color: #1d2433;
+}
+
+.mkt-list {
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+.mkt-row {
+  padding: 14px 16px;
+  border-top: 1px solid #f2f4f7;
+}
+
+.mkt-row:first-child {
+  border-top: 0;
+}
+
+.mkt-empty {
+  text-align: center;
+}
+
+.mkt-empty-mark {
+  margin: 8px auto 10px;
+  display: grid;
+  height: 44px;
+  width: 44px;
+  place-items: center;
+  border-radius: 14px;
+  background: #fff6f0;
+  color: #ff751f;
+  font-size: 20px;
+}
+
+.mkt-empty-title {
+  font-size: 16px;
+  font-weight: 650;
+  color: #1d2433;
+}
+
+.mkt-empty-copy {
+  margin: 6px auto 0;
+  max-width: 34rem;
+}
+
+.mkt-form {
+  display: grid;
+  gap: 14px;
+}
+
+.mkt-field,
+.mkt-field-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+  color: #344054;
+}
+
+.mkt-input {
+  margin-top: 6px;
+  font-weight: 500;
+}
+
+.mkt-type-grid {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.mkt-type {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid #ece7f2;
+  border-radius: 16px;
+  background: #fff;
+  padding: 14px;
+  text-align: left;
+}
+
+.mkt-type.is-on {
+  border-color: #ff751f;
+  background: #fff6f0;
+}
+
+.mkt-share {
+  margin-top: 14px;
+  border-radius: 14px;
+  background: #faf8fb;
+  padding: 10px;
+}
+
+.rpt-split {
+  display: grid;
+  gap: 12px;
+}
+
+.rpt-list,
+.rpt-reviews {
+  margin-top: 12px;
+}
+
+.rpt-line,
+.rpt-review {
+  padding: 10px 0;
+  border-top: 1px solid #f2f4f7;
+}
+
+.rpt-stars {
+  color: #ff751f;
+  letter-spacing: 1px;
+}
+
+@media (min-width: 768px) {
+  .mkt-head {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .mkt-head-action,
+  .mkt-cta {
+    width: auto;
+  }
+
+  .mkt-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .mkt-grid,
+  .mkt-type-grid,
+  .rpt-split {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .rpt-split {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Marketing and reports layout for the merchant console. */
 /* iOS Safari zooms the page when a focused field is under 16px. */
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="file"]),
 textarea,

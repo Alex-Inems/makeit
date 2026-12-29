@@ -139,7 +139,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           className={`fixed top-[calc(5.25rem+env(safe-area-inset-top,0px))] bottom-0 left-0 z-50 w-[min(280px,86vw)] flex-col border-r border-[#ece7f2] bg-white md:top-[calc(5.5rem+env(safe-area-inset-top,0px))] md:w-[256px] ${navOpen ? "flex" : "hidden md:flex"}`}
         >
           <OwnerBlock name={shopName} storeHref={websiteHref} />
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3 pb-24 md:pb-3">
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-1.5 pb-24 md:pb-1.5">
             <SideMenu pathname={pathname} onPick={() => setNavOpen(false)} />
           </div>
           <WalletFoot
@@ -188,7 +188,7 @@ function isActive(pathname: string, href: string, exact = false) {
 function OwnerBlock({ name, storeHref }: { name: string; storeHref: string }) {
   return (
     <div>
-      <div className="flex w-full items-center gap-3 px-4 pt-4 pb-3">
+      <div className="flex w-full items-center gap-3 px-4 pt-2 pb-1">
         <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#fff1e8] text-[10px] font-medium text-[#ff751f]">
           {name.slice(0, 1).toUpperCase()}
         </span>
@@ -201,7 +201,7 @@ function OwnerBlock({ name, storeHref }: { name: string; storeHref: string }) {
         href={storeHref}
         target="_blank"
         rel="noreferrer"
-        className="-mt-1.5 mb-3 ml-12 inline-flex w-fit items-center gap-1 text-sm font-semibold text-[#ff751f] hover:underline"
+        className="mb-1.5 ml-12 inline-flex w-fit items-center gap-1 text-sm font-semibold text-[#ff751f] hover:underline"
       >
         Visit Store
         <svg viewBox="0 0 256 256" className="h-3.5 w-3.5 shrink-0 translate-y-px fill-current" aria-hidden>
@@ -215,21 +215,21 @@ function OwnerBlock({ name, storeHref }: { name: string; storeHref: string }) {
 
 function WalletFoot({ amount, hidden, onToggle }: { amount: string; hidden: boolean; onToggle: () => void }) {
   return (
-    <div className="px-4 pt-2">
-      <div className="mb-2 border-t border-dashed border-[#e4e0ea]" />
-      <div className="flex items-center justify-between gap-2 rounded-xl px-1 py-1">
-        <Link href="/dashboard/balance" className="min-w-0">
-          <span className="block text-[11px] font-medium text-[#98a2b3]">Wallet</span>
-          <span className="block truncate text-[15px] font-semibold text-[#1d2433]">{amount}</span>
+    <div className="px-3 pt-0.5">
+      <div className="mb-0.5 border-t border-dashed border-[#e4e0ea]" />
+      <div className="flex h-9 items-center justify-between gap-2 px-1">
+        <Link href="/dashboard/balance" className="flex min-w-0 items-baseline gap-2">
+          <span className="text-[12px] font-medium text-[#98a2b3]">Wallet</span>
+          <span className="truncate text-[13px] font-semibold text-[#1d2433]">{amount}</span>
         </Link>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center">
           <button
             type="button"
-            className="grid size-8 place-items-center rounded-lg text-[#667085] hover:bg-[#fff6f0]"
+            className="grid size-7 place-items-center rounded-md text-[#667085] hover:bg-[#fff6f0]"
             aria-label={hidden ? "Show wallet balance" : "Hide wallet balance"}
             onClick={onToggle}
           >
-            <svg viewBox="0 0 256 256" className="h-4 w-4 fill-current" aria-hidden>
+            <svg viewBox="0 0 256 256" className="h-3.5 w-3.5 fill-current" aria-hidden>
               {hidden ? (
                 <path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L61.32,66.55C25,88.84,9.38,123.2,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208a127.11,127.11,0,0,0,52.07-10.83l22,24.21a8,8,0,1,0,11.84-10.76Zm47.33,75.84,41.67,45.85a32,32,0,0,1-41.67-45.85ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.16,133.16,0,0,1,25,128a133.33,133.33,0,0,1,23.07-30.75A110.7,110.7,0,0,1,72.86,79.11l20,22A48,48,0,0,0,154.64,160l14.55,16A111.16,111.16,0,0,1,128,192Zm6-95.43a8,8,0,0,1,3-15.72,48.16,48.16,0,0,1,38.77,42.64,8,8,0,0,1-7.22,8.71,6.39,6.39,0,0,1-.75,0,8,8,0,0,1-8-7.26A32.09,32.09,0,0,0,134,96.57Zm113.28,34.69c-.42.94-10.55,23.37-33.36,43.8a8,8,0,1,1-10.67-11.92A132.77,132.77,0,0,0,231.05,128a133.15,133.15,0,0,0-23.07-30.77C185.67,75.19,158.78,64,128,64a118.37,118.37,0,0,0-19.36,1.57A8,8,0,1,1,106,49.79,134,134,0,0,1,128,48c34.88,0,66.57,13.26,91.66,38.35,18.83,18.83,27.3,37.62,27.65,38.41A8,8,0,0,1,247.31,131.26Z" />
               ) : (
@@ -237,8 +237,8 @@ function WalletFoot({ amount, hidden, onToggle }: { amount: string; hidden: bool
               )}
             </svg>
           </button>
-          <Link href="/dashboard/settings/payments" className="grid size-8 place-items-center rounded-lg text-[#667085] hover:bg-[#fff6f0]" aria-label="Payout settings">
-            <svg viewBox="0 0 256 256" className="h-4 w-4 fill-current" aria-hidden>
+          <Link href="/dashboard/settings/payments" className="grid size-7 place-items-center rounded-md text-[#667085] hover:bg-[#fff6f0]" aria-label="Payout settings">
+            <svg viewBox="0 0 256 256" className="h-3.5 w-3.5 fill-current" aria-hidden>
               <path d={gearPath} />
             </svg>
           </Link>
@@ -250,9 +250,9 @@ function WalletFoot({ amount, hidden, onToggle }: { amount: string; hidden: bool
 
 function UpgradeFoot() {
   return (
-    <div className="px-4 py-3">
-      <div className="mb-3 border-t border-dashed border-[#e4e0ea]" />
-      <Link href="/dashboard/settings/plan" className="flex items-center justify-between gap-2 rounded-xl bg-[#fff6f0] px-4 py-3 text-sm font-semibold text-[#1d2433] hover:bg-[#ece7f2]">
+    <div className="px-3 py-1.5">
+      <div className="mb-1.5 border-t border-dashed border-[#e4e0ea]" />
+      <Link href="/dashboard/settings/plan" className="flex h-9 items-center justify-between gap-2 rounded-lg bg-[#fff6f0] px-3 text-[13px] font-semibold text-[#1d2433] hover:bg-[#ece7f2]">
         <span className="flex items-center gap-1.5">
           Upgrade to
           <span className="inline-flex items-center rounded bg-gradient-to-r from-[#1A327D] to-[#ff751f] px-1.5 py-1 text-[11px] font-bold uppercase italic leading-none tracking-tight text-white">
@@ -272,7 +272,7 @@ function SideMenu({ pathname, onPick }: { pathname: string; onPick?: () => void 
     <nav>
       {sideGroups.map((group, index) => (
         <div key={group.label} className={index === 0 ? "px-2 py-1.5" : "mt-2 border-t border-dashed border-[#e4e0ea] px-2 pt-3"}>
-          <p className="flex h-8 items-center px-3 text-[11px] font-semibold tracking-wide text-[#98a2b3]">{group.label}</p>
+          <p className="flex h-6 items-center px-3 text-[11px] font-semibold tracking-wide text-[#98a2b3]">{group.label}</p>
           <div className="space-y-0.5">
             {group.items.map((item) => (
               <SideRow key={item.label} item={item} pathname={pathname} onPick={onPick} />
@@ -291,7 +291,7 @@ function SideRow({ item, pathname, onPick }: { item: (typeof sideGroups)[number]
     if (childOn) setOpen(true);
   }, [childOn]);
   const on = isActive(pathname, item.href, Boolean(item.exact)) || childOn;
-  const row = "flex h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-3 text-left text-[15px] font-medium";
+  const row = "flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-3 text-left text-[14px] font-medium";
   return (
     <div>
       {item.children ? (
@@ -323,7 +323,7 @@ function SideRow({ item, pathname, onPick }: { item: (typeof sideGroups)[number]
                 key={child.href + child.label}
                 href={child.href}
                 onClick={onPick}
-                className={`flex min-h-9 items-center rounded-lg px-2 py-1.5 text-[14px] ${active ? "bg-[#fff6f0] font-semibold text-[#1d2433]" : "text-[#475467] hover:bg-[#faf8fb]"}`}
+                className={`flex min-h-8 items-center rounded-lg px-2 py-1 text-[13px] ${active ? "bg-[#fff6f0] font-semibold text-[#1d2433]" : "text-[#475467] hover:bg-[#faf8fb]"}`}
               >
                 <span className="min-w-0 flex-1 truncate">{child.label}</span>
                 {child.badge ? <span className="rounded-full bg-[#fff1e8] px-1.5 py-0.5 text-[10px] font-semibold text-[#ff751f]">{child.badge}</span> : null}
@@ -338,10 +338,10 @@ function SideRow({ item, pathname, onPick }: { item: (typeof sideGroups)[number]
 
 function LogoutFoot() {
   return (
-    <div className="px-4 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-4">
+    <div className="px-3 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-2">
       <button
         type="button"
-        className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-[15px] font-medium text-[#344054] hover:bg-[#faf8fb]"
+        className="flex h-9 w-full items-center rounded-lg px-3 text-left text-[14px] font-medium text-[#344054] hover:bg-[#faf8fb]"
         onClick={() => {
           void fetch("/api/auth/logout", { method: "POST" }).then(() => window.location.assign("/dashboard/login"));
         }}
