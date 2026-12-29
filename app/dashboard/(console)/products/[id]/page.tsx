@@ -4,7 +4,8 @@ import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { MediaPicker, type ProductImage } from "@/components/admin/media-picker";
 import { Button, Card, Field, MobileSave, PageHeader, areaClass, inputClass } from "@/components/admin/ui";
-import { formatNairaInput, koboToNaira, parseNaira } from "@/lib/shop/money";
+import { formatMoney, formatNairaInput, koboToNaira, nairaToKobo, parseNaira } from "@/lib/shop/money";
+import { unitProfit } from "@/lib/shop/profit";
 
 type Product = {
   id: string;
@@ -25,6 +26,7 @@ type Product = {
   product_variants: Array<{
     id: string;
     price: number;
+    cost: number | null;
     compare_at_price: number | null;
     sku: string | null;
     inventory_items?: Array<{ inventory_levels?: Array<{ available: number | null }> }> | { inventory_levels?: Array<{ available: number | null }> };
@@ -59,11 +61,18 @@ function ProductEditor() {
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
   const [digitalBusy, setDigitalBusy] = useState(false);
+  const [supplierPrice, setSupplierPrice] = useState("");
+  const [sellingPrice, setSellingPrice] = useState("");
 
   useEffect(() => {
     void fetch(`/api/shop/products/${id}`)
       .then((res) => res.json())
-      .then((json) => setProduct(json.product));
+      .then((json) => {
+        setProduct(json.product);
+        const first = json.product?.product_variants?.[0];
+        setSellingPrice(formatNairaInput(first ? koboToNaira(first.price) : 0));
+        setSupplierPrice(formatNairaInput(first?.cost ? koboToNaira(first.cost) : 0));
+      });
   }, [id]);
 
   if (!product) return <p className="text-sm text-muted">Loading product…</p>;
@@ -83,6 +92,13 @@ function ProductEditor() {
       setError("Enter a price like 30,000");
       return;
     }
+    const physical = current.product_type === "Physical Product" || (!current.is_digital && !current.product_type);
+    const supplier = physical ? parseNaira(form.get("supplier_price")) : null;
+    if (physical && (!Number.isFinite(supplier) || (supplier ?? 0) < 0)) {
+      setSaving(false);
+      setError("Enter a supplier price like 18,000");
+      return;
+    }
     const nextStatus = String(form.get("status") || current.status);
     if (nextStatus === "active" && !(current.product_media ?? []).some((item) => item.src)) {
       setSaving(false);
@@ -92,7 +108,11 @@ function ProductEditor() {
     const res = await fetch(`/api/shop/products/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...Object.fromEntries(form.entries()), price }),
+      body: JSON.stringify({
+        ...Object.fromEntries(form.entries()),
+        price,
+        supplier_price: physical ? supplier : undefined,
+      }),
     });
     const json = await res.json();
     setSaving(false);
@@ -101,6 +121,9 @@ function ProductEditor() {
       return;
     }
     setProduct(json.product);
+    const first = json.product?.product_variants?.[0];
+    setSellingPrice(formatNairaInput(first ? koboToNaira(first.price) : 0));
+    setSupplierPrice(formatNairaInput(first?.cost ? koboToNaira(first.cost) : 0));
     setSaved("Saved");
     router.push("/dashboard");
   }
@@ -246,18 +269,54 @@ function ProductEditor() {
           </details>
         </Card>
         <Card className="grid gap-3 p-4 sm:grid-cols-2">
-          <Field label="Price (naira)">
+          {current.product_type === "Physical Product" || (!current.is_digital && !current.product_type) ? (
+            <Field label="Supplier price (naira)">
+              <input
+                name="supplier_price"
+                type="text"
+                inputMode="decimal"
+                value={supplierPrice}
+                onChange={(event) => setSupplierPrice(event.target.value)}
+                className={inputClass}
+                onBlur={(event) => {
+                  if (event.target.value.trim()) setSupplierPrice(formatNairaInput(event.target.value));
+                }}
+              />
+            </Field>
+          ) : null}
+          <Field label={current.product_type === "Physical Product" || (!current.is_digital && !current.product_type) ? "Selling price (naira)" : "Price (naira)"}>
             <input
               name="price"
               type="text"
               inputMode="decimal"
-              defaultValue={formatNairaInput(variant ? koboToNaira(variant.price) : 0)}
+              value={sellingPrice}
+              onChange={(event) => setSellingPrice(event.target.value)}
               className={inputClass}
               onBlur={(event) => {
-                if (event.target.value.trim()) event.target.value = formatNairaInput(event.target.value);
+                if (event.target.value.trim()) setSellingPrice(formatNairaInput(event.target.value));
               }}
             />
           </Field>
+          {current.product_type === "Physical Product" || (!current.is_digital && !current.product_type) ? (
+            <div className="sm:col-span-2 rounded-xl border border-line bg-[#f8fafc] px-3 py-3 text-[14px]">
+              <p className="font-medium">Earnings on one sale</p>
+              <p className="mt-1 text-[12px] text-muted">Yangaa fee is 4% of the selling price. Payment fee will be added later.</p>
+              {(() => {
+                const money = unitProfit(
+                  nairaToKobo(Number.isFinite(parseNaira(sellingPrice)) ? parseNaira(sellingPrice) : 0),
+                  nairaToKobo(Number.isFinite(parseNaira(supplierPrice)) ? parseNaira(supplierPrice) : 0),
+                );
+                return (
+                  <div className="mt-2 space-y-1">
+                    <p className="flex justify-between"><span className="text-muted">Selling price</span><span>{formatMoney(money.selling)}</span></p>
+                    <p className="flex justify-between"><span className="text-muted">Supplier cost</span><span>{formatMoney(money.cost)}</span></p>
+                    <p className="flex justify-between"><span className="text-muted">Yangaa fee (4%)</span><span>{formatMoney(money.fee)}</span></p>
+                    <p className="flex justify-between font-semibold"><span>Your profit</span><span>{formatMoney(money.profit)}</span></p>
+                  </div>
+                );
+              })()}
+            </div>
+          ) : null}
           {!current.is_digital ? (
             <Field label="How many in stock">
               <input name="inventory" type="number" inputMode="numeric" defaultValue={variantStock(product)} className={inputClass} />

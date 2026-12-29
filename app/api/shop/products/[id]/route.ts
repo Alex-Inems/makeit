@@ -39,7 +39,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }
     const { error } = await db.from("products").update(patch).eq("id", id);
     if (error) return shopError(error);
-    if (body.price !== undefined || body.sku !== undefined || body.compare_at_price !== undefined) {
+    if (body.price !== undefined || body.sku !== undefined || body.compare_at_price !== undefined || body.supplier_price !== undefined) {
       const variantPatch: Record<string, unknown> = {};
       if (body.price !== undefined) {
         const priceNaira = parseNaira(body.price);
@@ -52,8 +52,20 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         const compareNaira = body.compare_at_price ? parseNaira(body.compare_at_price) : 0;
         variantPatch.compare_at_price = compareNaira && Number.isFinite(compareNaira) ? nairaToKobo(compareNaira) : null;
       }
+      if (body.supplier_price !== undefined) {
+        const supplierNaira = body.supplier_price === "" ? 0 : parseNaira(body.supplier_price);
+        if (!Number.isFinite(supplierNaira) || supplierNaira < 0) {
+          return shopError({ message: "Enter a supplier price like 18,000" });
+        }
+        variantPatch.cost = nairaToKobo(supplierNaira);
+      }
       if (body.sku !== undefined) variantPatch.sku = body.sku;
       await db.from("product_variants").update(variantPatch).eq("product_id", id);
+      if (variantPatch.cost !== undefined) {
+        const { data: variants } = await db.from("product_variants").select("id").eq("product_id", id);
+        const ids = (variants ?? []).map((row) => row.id);
+        if (ids.length) await db.from("inventory_items").update({ cost: variantPatch.cost }).in("variant_id", ids);
+      }
     }
     if (body.inventory !== undefined) {
       const shop = await getShop();

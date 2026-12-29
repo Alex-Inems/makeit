@@ -5,6 +5,8 @@ import { requireAdmin, shopError } from "@/lib/shop/guard";
 import { defaultLocationId } from "@/lib/shop/catalog";
 import { canAccessStorefrontOrder } from "@/lib/shop/order-access";
 import { getShop, peekStorefrontShop } from "@/lib/shop/shop";
+import { orderProfit } from "@/lib/shop/profit";
+import { loadCostLookup } from "@/lib/shop/profit-lookup";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -25,6 +27,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     if (!data) return Response.json({ error: "Not found" }, { status: 404 });
     if (store && !(await canAccessStorefrontOrder(shop.id, data.email))) {
       return Response.json({ error: "Not found" }, { status: 404 });
+    }
+    if (!store) {
+      const lookup = await loadCostLookup(shop.id);
+      const lines = Array.isArray(data.order_line_items) ? data.order_line_items : [];
+      const money = orderProfit(Number(data.total_price || 0), lines, lookup);
+      return Response.json({
+        order: { ...data, profit: money.profit, yangaa_fee: money.fee, supplier_cost: money.cost, revenue: money.revenue },
+      });
     }
     return Response.json({ order: data });
   } catch (error) {

@@ -2,6 +2,8 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
 import { resourceMap, type ResourceKey } from "@/lib/shop/resources";
 import { getShop, isMissingRelation } from "@/lib/shop/shop";
+import { orderProfit } from "@/lib/shop/profit";
+import { loadCostLookup } from "@/lib/shop/profit-lookup";
 
 const WITH_CREATED = new Set([
   "products",
@@ -47,7 +49,19 @@ export async function GET(request: Request) {
       }
       return shopError(error);
     }
-    let rows = data ?? [];
+    let rows: unknown[] = data ?? [];
+    if (type === "orders") {
+      const lookup = await loadCostLookup(shop.id);
+      rows = rows.map((row) => {
+        const order = row as {
+          total_price?: number | null;
+          order_line_items?: Array<{ quantity?: number | null; price?: number | null; product_id?: string | null; variant_id?: string | null }>;
+        };
+        const lines = Array.isArray(order.order_line_items) ? order.order_line_items : [];
+        const money = orderProfit(Number(order.total_price || 0), lines, lookup);
+        return { ...(row as Record<string, unknown>), profit: money.profit, yangaa_fee: money.fee, supplier_cost: money.cost };
+      });
+    }
     if (q) {
       const needle = q.toLowerCase();
       rows = rows.filter((row) => JSON.stringify(row).toLowerCase().includes(needle));

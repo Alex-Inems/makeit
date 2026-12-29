@@ -4,7 +4,8 @@ import { Suspense, useEffect, useMemo, useRef, useState, useTransition } from "r
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { compactImageFile } from "@/lib/media/compact-image";
-import { formatNairaInput, parseNaira } from "@/lib/shop/money";
+import { formatMoney, formatNairaInput, nairaToKobo, parseNaira } from "@/lib/shop/money";
+import { unitProfit } from "@/lib/shop/profit";
 
 const TYPE_LABELS: Record<string, string> = {
   digital_product: "Digital Product",
@@ -245,6 +246,34 @@ export default function CreateProductPage() {
   );
 }
 
+function ProfitPreview({ supplier, selling }: { supplier: string; selling: string }) {
+  const sellingNaira = parseNaira(selling);
+  const supplierNaira = parseNaira(supplier);
+  const ready = Number.isFinite(sellingNaira) && sellingNaira >= 0 && Number.isFinite(supplierNaira) && supplierNaira >= 0 && (selling.trim() || supplier.trim());
+  const money = unitProfit(nairaToKobo(Number.isFinite(sellingNaira) ? sellingNaira : 0), nairaToKobo(Number.isFinite(supplierNaira) ? supplierNaira : 0));
+  return (
+    <div className="rounded-xl border border-[#ece7f2] bg-[#f8fafc] px-3 py-3 text-[14px]">
+      <p className="font-medium text-[#1d2433]">Earnings on one sale</p>
+      <p className="mt-1 text-[13px] text-[#667085]">Yangaa fee is 4% of the selling price. Payment fee will be added later.</p>
+      <div className="mt-3 space-y-1.5">
+        <PreviewRow label="Selling price" value={ready ? formatMoney(money.selling) : "—"} />
+        <PreviewRow label="Supplier cost" value={ready ? formatMoney(money.cost) : "—"} />
+        <PreviewRow label="Yangaa fee (4%)" value={ready ? formatMoney(money.fee) : "—"} />
+        <PreviewRow label="Your profit" value={ready ? formatMoney(money.profit) : "—"} strong />
+      </div>
+    </div>
+  );
+}
+
+function PreviewRow({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <span className="text-[#667085]">{label}</span>
+      <span className={strong ? "font-semibold text-[#1d2433]" : "text-[#1d2433]"}>{value}</span>
+    </div>
+  );
+}
+
 function CreateProductForm() {
   const router = useRouter();
   const pathname = usePathname();
@@ -273,6 +302,8 @@ function CreateProductForm() {
   const [colors, setColors] = useState<string[]>([]);
   const [sizeDraft, setSizeDraft] = useState("");
   const [colorDraft, setColorDraft] = useState("");
+  const [supplierPrice, setSupplierPrice] = useState("");
+  const [sellingPrice, setSellingPrice] = useState("");
   const [, startTransition] = useTransition();
   const typeLabel = TYPE_LABELS[type] || "Digital Product";
 
@@ -296,6 +327,8 @@ function CreateProductForm() {
     setColors([]);
     setSizeDraft("");
     setColorDraft("");
+    setSupplierPrice("");
+    setSellingPrice("");
     setError("");
     setSaving(false);
     setCategoryId("");
@@ -428,6 +461,11 @@ function CreateProductForm() {
       setError("Enter a price like 30,000");
       return;
     }
+    const supplier = physical ? parseNaira(data.get("supplier_price")) : null;
+    if (physical && (!Number.isFinite(supplier) || (supplier ?? 0) < 0)) {
+      setError("Enter a supplier price like 18,000");
+      return;
+    }
     const inventory = Number(data.get("inventory") || 0);
     const bodyHtml = String(data.get("body_html") || "");
     if (!title) {
@@ -474,6 +512,7 @@ function CreateProductForm() {
         body: JSON.stringify({
           title,
           price,
+          supplier_price: physical ? supplier : undefined,
           inventory: tracksQty ? inventory : 0,
           body_html: `${bodyHtml}${detailHtml}` || undefined,
           status: "draft",
@@ -611,9 +650,38 @@ function CreateProductForm() {
 
       <section className="mb-4 space-y-3 rounded-2xl border border-[#ece7f2] bg-white p-5">
         <h2 className="text-[18px] font-semibold">Pricing Setup</h2>
-        <p className="text-[15px] text-[#344054] sm:text-[13px] sm:text-[#667085]">Set what buyers will pay for this product, in each currency your store sells in.</p>
+        <p className="text-[15px] text-[#344054] sm:text-[13px] sm:text-[#667085]">
+          {physical
+            ? "Enter what you pay the supplier, then what buyers pay. Yangaa takes 4% of the selling price."
+            : "Set what buyers will pay for this product, in each currency your store sells in."}
+        </p>
+        {physical ? (
+          <label className="block text-[14px] font-medium">
+            Supplier Price*
+            <span className="mt-1.5 flex h-11 overflow-hidden rounded-xl border border-[#ece7f2]">
+              <span className="grid w-16 place-items-center bg-[#f8fafc] text-[13px]">NGN</span>
+              <input
+                name="supplier_price"
+                type="text"
+                inputMode="decimal"
+                required
+                placeholder="18,000"
+                value={supplierPrice}
+                onChange={(event) => setSupplierPrice(event.target.value)}
+                className="min-w-0 flex-1 px-3 outline-none"
+                onBlur={(event) => {
+                  if (event.target.value.trim()) {
+                    const formatted = formatNairaInput(event.target.value);
+                    event.target.value = formatted;
+                    setSupplierPrice(formatted);
+                  }
+                }}
+              />
+            </span>
+          </label>
+        ) : null}
         <label className="block text-[14px] font-medium">
-          Sales Prices*
+          {physical ? "Selling Price*" : "Sales Prices*"}
           <span className="mt-1.5 flex h-11 overflow-hidden rounded-xl border border-[#ece7f2]">
             <span className="grid w-16 place-items-center bg-[#f8fafc] text-[13px]">NGN</span>
             <input
@@ -622,14 +690,24 @@ function CreateProductForm() {
               inputMode="decimal"
               required
               placeholder="30,000"
+              value={physical ? sellingPrice : undefined}
+              onChange={physical ? (event) => setSellingPrice(event.target.value) : undefined}
               className="min-w-0 flex-1 px-3 outline-none"
               onBlur={(event) => {
-                if (event.target.value.trim()) event.target.value = formatNairaInput(event.target.value);
+                if (event.target.value.trim()) {
+                  const formatted = formatNairaInput(event.target.value);
+                  event.target.value = formatted;
+                  if (physical) setSellingPrice(formatted);
+                }
               }}
             />
           </span>
         </label>
-        <p className="text-[15px] text-[#344054] sm:text-[13px] sm:text-[#667085]">Enter 0 in NGN to make this product free.</p>
+        {physical ? (
+          <ProfitPreview supplier={supplierPrice} selling={sellingPrice} />
+        ) : (
+          <p className="text-[15px] text-[#344054] sm:text-[13px] sm:text-[#667085]">Enter 0 in NGN to make this product free.</p>
+        )}
         {type === "flexible_subscription" ? (
           <>
             <label className="block text-[14px] font-medium">

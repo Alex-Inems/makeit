@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { formatMoney } from "@/lib/shop/money";
+import { unitProfit } from "@/lib/shop/profit";
 
 type ProductRow = {
   id: string;
@@ -10,7 +11,7 @@ type ProductRow = {
   status?: string;
   product_type?: string;
   product_media?: Array<{ src?: string; position?: number }>;
-  product_variants?: Array<{ price?: number }>;
+  product_variants?: Array<{ price?: number; cost?: number | null }>;
 };
 
 const TYPE_LOOK: Record<string, { bg: string; fg: string; mark: string }> = {
@@ -111,6 +112,10 @@ export default function ProductsPage() {
             const tone = look(row.product_type);
             const photo = [...(row.product_media || [])].sort((a, b) => (a.position ?? 0) - (b.position ?? 0))[0]?.src;
             const price = row.product_variants?.[0]?.price;
+            const cost = row.product_variants?.[0]?.cost;
+            const physical = row.product_type === "Physical Product";
+            const profit =
+              physical && typeof price === "number" && typeof cost === "number" ? unitProfit(price, cost).profit : null;
             const liveRow = row.status === "active";
             return (
               <li key={row.id}>
@@ -133,7 +138,10 @@ export default function ProductsPage() {
                       </span>
                     </span>
                   </span>
-                  <span className="shrink-0 text-[15px] font-semibold text-[#1d2433]">{typeof price === "number" ? formatMoney(price) : ""}</span>
+                  <span className="shrink-0 text-right">
+                    <span className="block text-[15px] font-semibold text-[#1d2433]">{typeof price === "number" ? formatMoney(price) : ""}</span>
+                    {profit !== null ? <span className="mt-0.5 block text-[12px] text-[#667085]">Profit {formatMoney(profit)}</span> : null}
+                  </span>
                 </Link>
               </li>
             );

@@ -66,8 +66,10 @@ export default function OrdersPage() {
           { key: "email", label: "Customer" },
           { key: "name", label: "Reference" },
           { key: "created_at", label: "Transaction Date", type: "date" },
-          { key: "total_price", label: "Total", type: "money" },
-          { key: "financial_status", label: "Your Profit", type: "badge" },
+          { key: "total_price", label: "Revenue", type: "money" },
+          { key: "yangaa_fee", label: "Yangaa fee", type: "money" },
+          { key: "profit", label: "Your Profit", type: "money" },
+          { key: "financial_status", label: "Status", type: "badge" },
         ]}
         rowHref={(row) => `/dashboard/orders/${row.id}`}
       />

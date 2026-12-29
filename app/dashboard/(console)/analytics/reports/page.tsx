@@ -7,6 +7,9 @@ type Report = {
   stats?: {
     salesLabel: string;
     weekSalesLabel: string;
+    costLabel?: string;
+    feeLabel?: string;
+    profitLabel?: string;
     orders: number;
     weekOrders: number;
     customers: number;
@@ -17,8 +20,8 @@ type Report = {
     reviewCount: number;
     reviewAverage: number;
   };
-  topProducts?: Array<{ title: string; quantity: number; salesLabel: string }>;
-  recentOrders?: Array<{ id: string; name: string | null; email: string | null; totalLabel: string; created_at: string }>;
+  topProducts?: Array<{ title: string; quantity: number; salesLabel: string; profitLabel?: string }>;
+  recentOrders?: Array<{ id: string; name: string | null; email: string | null; totalLabel: string; profitLabel?: string; created_at: string }>;
   reviews?: Array<{
     id: string;
     kind: "shop" | "product";
@@ -86,7 +89,7 @@ export default function Page() {
       <MarketingHeader
         eyebrow="Analytics"
         title="Reports"
-        subtitle="Sales, coupons, and what buyers are saying about the shop."
+        subtitle="Revenue, Yangaa’s 4% fee, supplier cost, profit, and what buyers are saying."
         action={
           <button type="button" className="mkt-cta" onClick={() => exportCsv(data || {})}>
             Export CSV
@@ -96,7 +99,10 @@ export default function Page() {
       {error ? <p className="mb-3 text-[14px] text-danger">{error}</p> : null}
       <MarketingStats
         items={[
-          { label: "Sales", value: stats?.salesLabel ?? "—" },
+          { label: "Revenue", value: stats?.salesLabel ?? "—" },
+          { label: "Supplier cost", value: stats?.costLabel ?? "—" },
+          { label: "Yangaa fee (4%)", value: stats?.feeLabel ?? "—" },
+          { label: "Profit", value: stats?.profitLabel ?? "—" },
           { label: "This week", value: stats?.weekSalesLabel ?? "—" },
           { label: "Orders", value: stats ? String(stats.orders) : "—" },
           { label: "Customers", value: stats ? String(stats.customers) : "—" },
@@ -116,7 +122,10 @@ export default function Page() {
                 <li key={row.title} className="rpt-line">
                   <span className="min-w-0 truncate">{row.title}</span>
                   <span className="mkt-muted">{row.quantity} sold</span>
-                  <span className="font-semibold">{row.salesLabel}</span>
+                  <span className="text-right">
+                    <span className="block font-semibold">{row.salesLabel}</span>
+                    {row.profitLabel ? <span className="mkt-muted">Profit {row.profitLabel}</span> : null}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -132,7 +141,10 @@ export default function Page() {
                 <li key={row.id} className="rpt-line">
                   <span className="min-w-0 truncate">{row.name || row.email || "Order"}</span>
                   <span className="mkt-muted">{when(row.created_at)}</span>
-                  <span className="font-semibold">{row.totalLabel}</span>
+                  <span className="text-right">
+                    <span className="block font-semibold">{row.totalLabel}</span>
+                    {row.profitLabel ? <span className="mkt-muted">Profit {row.profitLabel}</span> : null}
+                  </span>
                 </li>
               ))}
             </ul>

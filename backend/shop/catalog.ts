@@ -98,11 +98,12 @@ export async function finishProductBootstrap(
   input: {
     price?: number;
     compare_at_price?: number | null;
+    cost?: number | null;
     sku?: string;
     inventory?: number;
     vendor?: string;
     collection_id?: string;
-    variants?: Array<{ title: string; price: number; inventory?: number }>;
+    variants?: Array<{ title: string; price: number; inventory?: number; cost?: number | null }>;
   },
 ) {
   const db = supabaseAdmin();
@@ -118,6 +119,7 @@ export async function finishProductBootstrap(
         sku: `${handle.replace(/-/g, "").toUpperCase().slice(0, 24)}${index + 1}`,
         price: item.price,
         compare_at_price: input.compare_at_price ?? null,
+        cost: item.cost ?? input.cost ?? null,
         position: index + 1,
       }))
     : [
@@ -128,6 +130,7 @@ export async function finishProductBootstrap(
           sku: input.sku || handle.replace(/-/g, "").toUpperCase().slice(0, 32),
           price: input.price ?? 0,
           compare_at_price: input.compare_at_price ?? null,
+          cost: input.cost ?? null,
         },
       ];
   const [, variantResult] = await Promise.all([
@@ -146,7 +149,7 @@ export async function finishProductBootstrap(
         variant_id: variant.id,
         sku: variant.sku,
         tracked: true,
-        cost: Math.round((input.price ?? 0) * 0.45),
+        cost: input.cost ?? null,
       })
       .select("*")
       .single(),
@@ -189,7 +192,7 @@ export async function finishProductBootstrap(
             variant_id: extra.id,
             sku: extra.sku,
             tracked: true,
-            cost: Math.round((extra.price ?? 0) * 0.45),
+            cost: extra.cost ?? input.cost ?? null,
           })
           .select("id")
           .single();

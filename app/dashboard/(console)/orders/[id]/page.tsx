@@ -24,6 +24,10 @@ type Order = {
   bachs_charge_id?: string | null;
   fulfillments: Array<{ id: string; tracking_number: string | null; status: string }>;
   customers: { first_name: string | null; last_name: string | null } | null;
+  profit?: number;
+  yangaa_fee?: number;
+  supplier_cost?: number;
+  revenue?: number;
 };
 
 export default function OrderDetailPage() {
@@ -166,6 +170,15 @@ function OrderDetail() {
             <Row label="Delivery" value={formatMoney(order.total_shipping)} />
             <Row label="Tax" value={formatMoney(order.total_tax)} />
             <Row label="Total" value={formatMoney(order.total_price)} />
+          </div>
+        </Card>
+        <Card>
+          <h2 className="border-b border-line px-3 py-2.5 text-[14px] font-semibold md:px-4 md:py-3 md:text-[15px]">Earnings</h2>
+          <div className="space-y-2 px-3 py-2.5 text-[14px] md:px-4 md:py-3 md:text-[15px]">
+            <Row label="Revenue" value={formatMoney(order.revenue ?? order.total_price)} />
+            <Row label="Supplier cost" value={formatMoney(order.supplier_cost ?? 0)} />
+            <Row label="Yangaa fee (4%)" value={formatMoney(order.yangaa_fee ?? 0)} />
+            <Row label="Your profit" value={formatMoney(order.profit ?? 0)} />
           </div>
         </Card>
         <Card className="p-3 text-[14px] md:p-4 md:text-[15px]">

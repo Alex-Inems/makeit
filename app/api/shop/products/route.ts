@@ -21,7 +21,7 @@ export async function GET(request: Request) {
     const db = supabaseAdmin();
     let query = db
       .from("products")
-      .select("id, title, handle, status, vendor, product_type, tags, updated_at, product_variants(id, price, sku), product_media(src, alt, position)")
+      .select("id, title, handle, status, vendor, product_type, tags, updated_at, product_variants(id, price, cost, sku), product_media(src, alt, position)")
       .eq("shop_id", shop.id)
       .order("updated_at", { ascending: false });
     if (q) query = query.or(`title.ilike.%${q}%,handle.ilike.%${q}%,vendor.ilike.%${q}%`);
@@ -84,6 +84,16 @@ export async function POST(request: Request) {
     const price = nairaToKobo(priceNaira);
     const compareNaira = fields.compare_at_price ? parseNaira(fields.compare_at_price) : null;
     const compareAt = compareNaira && Number.isFinite(compareNaira) ? nairaToKobo(compareNaira) : null;
+    const physical = String(fields.product_type || "") === "Physical Product";
+    const supplierNaira =
+      fields.supplier_price !== undefined && fields.supplier_price !== "" ? parseNaira(fields.supplier_price) : physical ? 0 : null;
+    if (physical && (supplierNaira === null || !Number.isFinite(supplierNaira) || supplierNaira < 0)) {
+      return Response.json({ error: "Enter a supplier price like 18,000" }, { status: 400 });
+    }
+    if (supplierNaira !== null && (!Number.isFinite(supplierNaira) || supplierNaira < 0)) {
+      return Response.json({ error: "Enter a supplier price like 18,000" }, { status: 400 });
+    }
+    const cost = supplierNaira !== null ? nairaToKobo(supplierNaira) : null;
     const inventory = isDigital ? 0 : Number(fields.inventory || 0);
     const sku = fields.sku ? String(fields.sku) : undefined;
     const title = String(fields.title || "").trim() || "Untitled product";
@@ -137,6 +147,7 @@ export async function POST(request: Request) {
               title: String(variant.title || "").trim(),
               price: nairaToKobo(parseNaira(variant.price) || 0),
               inventory: Number(variant.inventory || 0),
+              cost,
             };
           })
           .filter((item) => item.title)
@@ -156,6 +167,7 @@ export async function POST(request: Request) {
       {
         price,
         compare_at_price: compareAt,
+        cost,
         sku,
         inventory,
         vendor: String(row.vendor),
