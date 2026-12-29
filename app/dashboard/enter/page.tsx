@@ -9,6 +9,7 @@ export default function AuthEnterPage() {
   const [next, setNext] = useState("/dashboard");
   const [played, setPlayed] = useState(false);
   const [ready, setReady] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
 
   const finishStory = useCallback(() => setPlayed(true), []);
 
@@ -19,9 +20,18 @@ export default function AuthEnterPage() {
   useEffect(() => {
     let cancelled = false;
     const dest = safeEnterNext(new URLSearchParams(window.location.search).get("next"));
-    void preloadDashboard(dest)
+    void fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" })
+      .then((res) => {
+        if (cancelled) return null;
+        if (!res.ok) {
+          window.location.replace("/dashboard/login");
+          return null;
+        }
+        setSignedIn(true);
+        return preloadDashboard(dest);
+      })
       .then((result) => {
-        if (cancelled) return;
+        if (cancelled || !result) return;
         if (!result.signedIn) {
           window.location.replace("/dashboard/login");
           return;
@@ -41,6 +51,8 @@ export default function AuthEnterPage() {
     markEnterReady();
     window.location.replace(next);
   }, [next, played, ready]);
+
+  if (!signedIn) return <main className="auth-enter" aria-hidden="true" />;
 
   return <AuthEnterScreen onComplete={finishStory} />;
 }

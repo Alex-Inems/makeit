@@ -2,7 +2,7 @@
   "name": "Yangaa Dashboard",
   "short_name": "Yangaa",
   "description": "Run your shop from your phone.",
-  "start_url": "/dashboard/enter?next=/dashboard",
+  "start_url": "/dashboard",
   "scope": "/dashboard/",
   "display": "standalone",
   "background_color": "#f5f6f8",

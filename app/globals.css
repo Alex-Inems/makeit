@@ -2344,16 +2344,16 @@ body:has(.auth-enter) {
   margin: 0;
   color: #fff;
   font-family: var(--font-manrope), Manrope, sans-serif;
-  font-size: clamp(40px, 12vw, 72px);
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 0.95;
+  font-size: clamp(26px, 7.4vw, 42px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1;
 }
 
 .auth-enter-caret {
   display: inline-block;
-  width: 3px;
-  height: 0.74em;
+  width: 2px;
+  height: 0.78em;
   margin-left: 5px;
   border-radius: 2px;
   background: #fff;
@@ -2379,7 +2379,7 @@ body:has(.auth-enter) {
   }
 
   .auth-enter-word {
-    font-size: clamp(36px, 13vw, 52px);
+    font-size: clamp(24px, 8vw, 34px);
   }
 
   .auth-enter-logo img {
@@ -2396,7 +2396,7 @@ body:has(.auth-enter) {
   }
 
   .auth-enter-word {
-    font-size: clamp(32px, 8vh, 52px);
+    font-size: clamp(22px, 6.4vh, 34px);
   }
 }
 
