@@ -84,7 +84,7 @@ export const bottomNav: SideLink[] = [
   { href: "/dashboard/orders", label: "Sales", exact: true },
   { href: "/dashboard/products", label: "Products", exact: true },
   { href: "/dashboard/balance", label: "Wallet" },
-  { href: "/dashboard/settings", label: "Settings", exact: true },
+  { href: "/dashboard/profile", label: "Profile" },
 ];
 
 export const settingsNav: Array<{ href: string; label: string; hint?: string }> = [

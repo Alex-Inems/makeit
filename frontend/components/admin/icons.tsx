@@ -47,6 +47,9 @@ export const icons: Record<string, ReactNode> = {
   Settings: wrap(
     <path d="M10 7.2A2.8 2.8 0 1 0 10 12.8 2.8 2.8 0 0 0 10 7.2ZM8.2 2h3.6l.5 2.2 2-.9 1.8 1.8-.9 2 2.2.5v3.6l-2.2.5.9 2-1.8 1.8-2-.9-.5 2.2H8.2l-.5-2.2-2 .9-1.8-1.8.9-2L2.6 11.8V8.2l2.2-.5-.9-2L5.7 3.9l2 .9L8.2 2Z" />,
   ),
+  Profile: wrap(
+    <path d="M10 9a3 3 0 1 0-.001-6.001A3 3 0 0 0 10 9Zm-7 8c0-3.3 3.1-5 7-5s7 1.7 7 5v1H3v-1Z" />,
+  ),
 };
 
 export function MakeitMark({ fill: _fill = "#1E40AF" }: { fill?: string }) {

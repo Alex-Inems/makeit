@@ -72,9 +72,7 @@ export async function ensureGoogleAuthUser(input: {
 }
 
 export async function confirmMerchantAccountSaved(accountId: string, email: string) {
-  const byId = await findAccountById(accountId);
-  const byEmail = email ? await findAccountByEmail(email) : null;
-  const saved = byId || byEmail;
+  const saved = (await findAccountById(accountId)) || (email ? await findAccountByEmail(email) : null);
   if (!saved) throw new Error("Could not save this account. Try again.");
   return saved;
 }

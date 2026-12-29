@@ -25,11 +25,13 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const saved = await confirmMerchantAccountSaved(ticket.accountId, ticket.email);
     const host = incomingHost(request.headers);
     const response = googleBounceResponse(ticket.dest);
     const supabase = createRouteSupabase(request, response);
-    const verified = await supabase.auth.verifyOtp({ type: "magiclink", token_hash: ticket.hashedToken });
+    const [saved, verified] = await Promise.all([
+      confirmMerchantAccountSaved(ticket.accountId, ticket.email),
+      supabase.auth.verifyOtp({ type: "magiclink", token_hash: ticket.hashedToken }),
+    ]);
     if (verified.error || !verified.data.user) {
       return fail(request, verified.error?.message || "Could not finish Google sign-in.");
     }

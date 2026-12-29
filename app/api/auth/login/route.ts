@@ -29,7 +29,7 @@ async function finishLogin(
     account: { id: account.id, email: account.email, first_name: account.first_name },
   });
   copyResponseCookies(jar, response);
-  const saved = (await findAccountById(account.id)) || (account.email ? await findAccountByEmail(account.email) : null);
+  const saved = await findAccountById(account.id);
   if (!saved) {
     return NextResponse.json({ error: "Could not save this account. Try again." }, { status: 500 });
   }

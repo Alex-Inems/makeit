@@ -157,7 +157,10 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         aria-label="Primary"
       >
         {bottomNav.map((item) => {
-          const active = isActive(pathname, item.href, Boolean(item.exact));
+          const active =
+            item.label === "Profile"
+              ? pathname === "/dashboard/profile" || pathname.startsWith("/dashboard/settings")
+              : isActive(pathname, item.href, Boolean(item.exact));
           return (
             <Link
               key={item.href}

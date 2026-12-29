@@ -87,16 +87,24 @@ export default function AdminHome() {
           <h1 className="dash-title">Welcome, {name}</h1>
           <p className="dash-subtitle">{data && !products ? "What will you sell first?" : "Run your shop from here — products, orders, and visits."}</p>
         </div>
-        <div className="dash-hero-actions">
-          {websiteHref ? (
-            <Button href={websiteHref} variant="secondary">
-              See shop
-            </Button>
-          ) : null}
-          <Button href={needsStore ? "/stores/new" : "/dashboard/products/new"}>{needsStore ? "Create store" : "Add product"}</Button>
-        </div>
-        <InstallDashboard />
       </div>
+
+      <section className="dash-need" aria-label="What do you need?">
+        <h2 className="dash-need-title">What do you need?</h2>
+        <div className="dash-need-grid">
+          {websiteHref ? (
+            <a href={websiteHref} className="dash-need-card">
+              <img src="/dashboard/see-shop.jpg?v=2" alt="" className="dash-need-image" />
+              <span>See shop</span>
+            </a>
+          ) : null}
+          <Link href={needsStore ? "/stores/new" : "/dashboard/products/new"} className="dash-need-card">
+            <img src="/dashboard/add-product.jpg?v=2" alt="" className="dash-need-image" />
+            <span>{needsStore ? "Create store" : "Add product"}</span>
+          </Link>
+          <InstallDashboard variant="card" />
+        </div>
+      </section>
 
       {needsStore ? (
         <Card className="mb-4 p-4">

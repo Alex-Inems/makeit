@@ -12,7 +12,7 @@ import {
   signGoogleFinishTicket,
 } from "@/lib/auth/google";
 import { destinationAfterLogin } from "@/lib/auth/after-login";
-import { confirmMerchantAccountSaved, createGoogleAuthSession, ensureGoogleAuthUser } from "@/lib/auth/google-account";
+import { createGoogleAuthSession, ensureGoogleAuthUser } from "@/lib/auth/google-account";
 import { supabaseAuthConfigured } from "@/lib/env";
 
 function fail(request: NextRequest, message: string) {
@@ -63,9 +63,11 @@ export async function GET(request: NextRequest) {
       lastName: profile.lastName,
       intent,
     });
-    const saved = await confirmMerchantAccountSaved(account.id, profile.email);
-    const hashedToken = await createGoogleAuthSession(profile.email);
-    const dest = await destinationAfterLogin(saved.id, nextCookie);
+    const [hashedToken, dest] = await Promise.all([
+      createGoogleAuthSession(profile.email),
+      destinationAfterLogin(account.id, nextCookie),
+    ]);
+    const saved = account;
     const ticket = signGoogleFinishTicket({
       hashedToken,
       dest,

@@ -566,6 +566,92 @@ body:has(.admin-app) {
   gap: 8px;
 }
 
+.dash-need {
+  margin: 0 0 16px;
+}
+
+.dash-need-title {
+  margin: 0 0 12px;
+  color: #1d2433;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.dash-need-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dash-need-card {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 0;
+  padding: 8px 4px 8px;
+  border: 1px solid #ece7f2;
+  border-radius: 16px;
+  background: #fff;
+  color: #1d2433;
+  text-align: center;
+  text-decoration: none;
+}
+
+.dash-need-image {
+  display: block;
+  width: min(100%, 56px);
+  height: 56px;
+  object-fit: contain;
+  background: #fff;
+}
+
+.dash-need-card span {
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.15;
+}
+
+.dash-need-install {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dash-need-install .dash-install-help {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 768px) {
+  .dash-need-title {
+    font-size: 26px;
+  }
+
+  .dash-need-grid {
+    gap: 12px;
+    max-width: 36rem;
+  }
+
+  .dash-need-card {
+    min-height: 0;
+    padding: 12px 8px 12px;
+    border-radius: 20px;
+  }
+
+  .dash-need-image {
+    width: min(100%, 80px);
+    height: 80px;
+  }
+
+  .dash-need-card span {
+    font-size: 13px;
+  }
+}
+
 .dash-hero-actions .p-btn {
   flex: 1 1 auto;
   min-width: min(100%, 140px);
