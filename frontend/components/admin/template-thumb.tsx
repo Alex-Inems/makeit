@@ -185,6 +185,59 @@ export function TemplateThumb({ id, name }: { id: string; name: string }) {
     );
   }
 
+  if (id === "folio") {
+    return (
+      <div className="flex h-full flex-col bg-[#0e1116] text-[#f4efe4]">
+        <div className="flex items-center justify-between px-3 py-2">
+          <span className="text-[12px] font-semibold">Folio</span>
+          <span className="rounded-full bg-[#d6ff4b] px-2 py-0.5 text-[8px] font-semibold text-[#0e1116]">Library</span>
+        </div>
+        <div className="mx-3 grid flex-1 grid-cols-[1.2fr_0.8fr] gap-1.5 pb-2">
+          <img src={PHOTOS.shop} alt="" className="h-full min-h-20 rounded-xl object-cover" />
+          <div className="rounded-xl bg-[#171b22] p-2">
+            <p className="text-[8px] text-[#d6ff4b]">Overview</p>
+            <p className="mt-1 text-[10px] font-semibold">Starter kit</p>
+            <p className="text-[8px] text-[#9a9386]">PDF · instant</p>
+            <p className="mt-2 text-[8px]">★★★★★</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (id === "akoko") {
+    return (
+      <div className="flex h-full flex-col bg-[#f6efe6] text-[#2a2118]">
+        <div className="px-3 py-2 text-[12px] font-semibold">Akoko</div>
+        <div className="mx-3 flex gap-1 text-[8px]">
+          {["Mon", "Tue", "Wed", "Thu"].map((day, index) => (
+            <span key={day} className={`rounded-full px-2 py-1 ${index === 2 ? "bg-[#c45c26] text-white" : "bg-white"}`}>
+              {day}
+            </span>
+          ))}
+        </div>
+        <div className="mt-2 grid flex-1 grid-cols-2 gap-1.5 px-3 pb-2">
+          <Product src={PHOTOS.portrait} title="Consult" price="Book" />
+          <Product src={PHOTOS.boutique} title="Session" price="₦8,000" />
+        </div>
+      </div>
+    );
+  }
+
+  if (id === "campus") {
+    return (
+      <div className="flex h-full flex-col bg-[#f7f3ea] text-[#1b2a4a]">
+        <div className="px-3 py-2 text-[12px] font-semibold">Campus</div>
+        <img src={PHOTOS.shop} alt="" className="mx-3 h-12 rounded-lg object-cover" />
+        <div className="mt-2 space-y-1 px-3 text-[9px]">
+          <p>01 · Welcome</p>
+          <p>02 · The core lesson</p>
+          <p>03 · Practice</p>
+        </div>
+      </div>
+    );
+  }
+
   if (id === "asiko") {
     return (
       <div className="flex h-full flex-col bg-[#111111] text-white">

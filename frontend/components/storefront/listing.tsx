@@ -14,6 +14,9 @@ import { ProductCard, ProductCardSkeleton } from "./product-card";
 import { ShopReviews } from "./reviews";
 import { Template2Listing } from "./template2/listing";
 import { FormrestCatalog, FormrestHome } from "./formrest/home";
+import { FolioCatalog, FolioHome } from "./looks/folio";
+import { AkokoCatalog, AkokoHome } from "./looks/akoko";
+import { CampusCatalog, CampusHome } from "./looks/campus";
 import { useStoreTemplate } from "@/lib/storefront/use-store-template";
 import { parseStoreLook } from "@/lib/storefront/templates";
 
@@ -31,6 +34,9 @@ export function ProductListing(props: Parameters<typeof ClassicProductListing>[0
   const preview = useSearchParams().get("preview_template");
   const look = parseStoreLook(preview) || parseStoreLook(props.brand.store_look);
   if (look === "formrest") return props.hero ? <FormrestHome {...props} /> : <FormrestCatalog {...props} />;
+  if (look === "folio") return props.hero ? <FolioHome {...props} /> : <FolioCatalog {...props} />;
+  if (look === "akoko") return props.hero ? <AkokoHome {...props} /> : <AkokoCatalog {...props} />;
+  if (look === "campus") return props.hero ? <CampusHome {...props} /> : <CampusCatalog {...props} />;
   if (template === "2") return <Template2Listing {...props} />;
   return <ClassicProductListing {...props} />;
 }

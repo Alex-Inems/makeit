@@ -11,7 +11,7 @@ import { storeFetch, storeHref, currentStoreSlug } from "@/lib/storefront/client
 import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
 import { isStoreTabActive, storeLook } from "@/lib/storefront/nav";
 import { parseStoreTemplate, type StoreTemplateId } from "@/lib/storefront/template";
-import { applyPreviewLook, layoutForLook, lookName, lookThemeVars, parseStoreLook } from "@/lib/storefront/templates";
+import { applyPreviewLook, isEditorialLook, layoutForLook, lookName, lookThemeVars, parseStoreLook } from "@/lib/storefront/templates";
 import { StoreGlyph } from "./icons";
 import { storeInitial, themeVars } from "@/lib/storefront/theme";
 import { AnnouncementBar } from "./announcement-bar";
@@ -71,7 +71,9 @@ function StoreChromeInner({
   const shop = applyPreviewLook(live ?? brand ?? emptyStoreBrand, preview);
   const template = parseStoreTemplate(shop.store_template || initialTemplate);
   const template2 = template === "2";
-  const formrest = shop.store_look === "formrest";
+  const editorial = isEditorialLook(shop.store_look);
+  const catalogLabel =
+    shop.store_look === "folio" ? "Library" : shop.store_look === "akoko" ? "Sessions" : shop.store_look === "campus" ? "Courses" : "Catalog";
   const [menuOpen, setMenuOpen] = useState(false);
 
   const storeHandle = shop.handle || null;
@@ -272,9 +274,9 @@ function StoreChromeInner({
         </p>
       ) : null}
       <div ref={topRef} className="sf-topbar">
-      {formrest ? null : <AnnouncementBar brand={shop} />}
+      {editorial ? null : <AnnouncementBar brand={shop} />}
       <header className="sf-header">
-        {formrest ? (
+        {editorial ? (
           <>
             <div className="fr-header-inner">
               <button type="button" className="fr-menu-btn" aria-label="Site navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
@@ -285,7 +287,7 @@ function StoreChromeInner({
               </Link>
               <nav className="fr-nav" aria-label="Primary">
                 <Link href={href("/")}>Home</Link>
-                <Link href={href("/collections/all")}>Catalog</Link>
+                <Link href={href("/collections/all")}>{catalogLabel}</Link>
                 <Link href={href("/policies/contact-information")}>Contact</Link>
               </nav>
               <div className="fr-header-actions">
@@ -312,7 +314,7 @@ function StoreChromeInner({
                   Home
                 </Link>
                 <Link href={href("/collections/all")} onClick={() => setMenuOpen(false)}>
-                  Catalog
+                  {catalogLabel}
                 </Link>
                 <Link href={href("/search")} onClick={() => setMenuOpen(false)}>
                   Search
@@ -366,7 +368,7 @@ function StoreChromeInner({
         </p>
       ) : null}
       <div className="sf-main">{children}</div>
-      {formrest ? (
+      {editorial ? (
         <footer className="sf-footer">
           <div className="fr-footer-panel">
             {shop.banner_url ? <img src={shop.banner_url} alt="" className="fr-footer-media" /> : null}
@@ -381,7 +383,7 @@ function StoreChromeInner({
                 <div className="fr-footer-menus">
                   <nav aria-label="Shop">
                     <strong>Shop</strong>
-                    <Link href={href("/collections/all")}>Catalog</Link>
+                    <Link href={href("/collections/all")}>{catalogLabel}</Link>
                     <Link href={href("/search")}>Search</Link>
                     <Link href={href("/cart")}>Cart</Link>
                   </nav>

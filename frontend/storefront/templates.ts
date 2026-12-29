@@ -10,7 +10,16 @@ export const STORE_LOOKS = [
   { id: "eki", name: "Eki", physical: true, layout: "1" as const },
   { id: "asiko", name: "Asiko", physical: false, layout: "2" as const },
   { id: "formrest", name: "Formrest", physical: true, layout: "1" as const },
+  { id: "folio", name: "Folio", physical: false, layout: "1" as const },
+  { id: "akoko", name: "Akoko", physical: false, layout: "1" as const },
+  { id: "campus", name: "Campus", physical: false, layout: "1" as const },
 ];
+
+export const EDITORIAL_LOOKS = new Set(["formrest", "folio", "akoko", "campus"]);
+
+export function isEditorialLook(look?: string | null) {
+  return Boolean(look && EDITORIAL_LOOKS.has(look));
+}
 
 export function parseStoreLook(value?: string | null) {
   if (!value) return null;
@@ -112,6 +121,42 @@ const LOOK_VARS: Record<string, Record<string, string>> = {
     "--link": "#243e32",
     "--cta-bg": "#243e32",
     "--cta-fg": "#ffffff",
+  },
+  folio: {
+    "--bg": "#0e1116",
+    "--surface": "#171b22",
+    "--border": "#2a3140",
+    "--text": "#f4efe4",
+    "--text-secondary": "#c9c2b4",
+    "--text-muted": "#9a9386",
+    "--primary": "#d6ff4b",
+    "--link": "#d6ff4b",
+    "--cta-bg": "#d6ff4b",
+    "--cta-fg": "#0e1116",
+  },
+  akoko: {
+    "--bg": "#f6efe6",
+    "--surface": "#fffaf4",
+    "--border": "#e6d8c8",
+    "--text": "#2a2118",
+    "--text-secondary": "#5c4e40",
+    "--text-muted": "#8a7766",
+    "--primary": "#c45c26",
+    "--link": "#c45c26",
+    "--cta-bg": "#c45c26",
+    "--cta-fg": "#fffaf4",
+  },
+  campus: {
+    "--bg": "#f7f3ea",
+    "--surface": "#fffdf8",
+    "--border": "#e4dccb",
+    "--text": "#1b2a4a",
+    "--text-secondary": "#3d4d6b",
+    "--text-muted": "#6d7a90",
+    "--primary": "#1b2a4a",
+    "--link": "#1b2a4a",
+    "--cta-bg": "#1b2a4a",
+    "--cta-fg": "#f7f3ea",
   },
 };
 

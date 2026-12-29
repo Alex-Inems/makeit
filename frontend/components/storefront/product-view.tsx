@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { discountPercent, formatMoney } from "@/lib/shop/money";
 import {
   primaryVariant,
@@ -23,6 +23,8 @@ import { ProductReviews } from "./reviews";
 import { QuantityStepper } from "./quantity-stepper";
 import { Template2ProductView } from "./template2/product-view";
 import { useStoreTemplate } from "@/lib/storefront/use-store-template";
+import { parseStoreLook } from "@/lib/storefront/templates";
+import { LookProductView } from "./looks/product";
 
 function meaningfulVariants(product: StoreProduct) {
   return (product.product_variants ?? []).filter((variant) => variant.title && variant.title !== "Default Title");
@@ -30,6 +32,11 @@ function meaningfulVariants(product: StoreProduct) {
 
 export function ProductView(props: Parameters<typeof ClassicProductView>[0]) {
   const template = useStoreTemplate();
+  const preview = useSearchParams().get("preview_template");
+  const look = parseStoreLook(preview) || parseStoreLook(props.brand.store_look);
+  if (look === "folio" || look === "akoko" || look === "campus") {
+    return <LookProductView look={look} product={props.product} related={props.related} brand={props.brand} />;
+  }
   if (template === "2") return <Template2ProductView {...props} />;
   return <ClassicProductView {...props} />;
 }

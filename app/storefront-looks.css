@@ -1,0 +1,564 @@
+html:has(.store-app.is-store-folio),
+body:has(.store-app.is-store-folio) {
+  background: #0e1116;
+}
+
+html:has(.store-app.is-store-akoko),
+body:has(.store-app.is-store-akoko) {
+  background: #f6efe6;
+}
+
+html:has(.store-app.is-store-campus),
+body:has(.store-app.is-store-campus) {
+  background: #f7f3ea;
+}
+
+.store-app.is-store-folio,
+.store-app.is-store-akoko,
+.store-app.is-store-campus {
+  font-family: var(--font-dm), "DM Sans", sans-serif;
+}
+
+.store-app.is-store-folio .sf-main,
+.store-app.is-store-akoko .sf-main,
+.store-app.is-store-campus .sf-main {
+  padding: 0;
+}
+
+.store-app.is-store-folio .sf-tabbar,
+.store-app.is-store-folio .sf-float-nav,
+.store-app.is-store-akoko .sf-tabbar,
+.store-app.is-store-akoko .sf-float-nav,
+.store-app.is-store-campus .sf-tabbar,
+.store-app.is-store-campus .sf-float-nav {
+  display: none;
+}
+
+.store-app.is-store-folio .sf-header,
+.store-app.is-store-folio .sf-topbar {
+  background: #0e1116;
+  color: #f4efe4;
+}
+
+.store-app.is-store-akoko .sf-header,
+.store-app.is-store-akoko .sf-topbar {
+  background: #f6efe6;
+  color: #2a2118;
+}
+
+.store-app.is-store-campus .sf-header,
+.store-app.is-store-campus .sf-topbar {
+  background: #f7f3ea;
+  color: #1b2a4a;
+}
+
+.store-app.is-store-folio .fr-store-name,
+.store-app.is-store-folio .fr-nav a,
+.store-app.is-store-folio .fr-menu-btn,
+.store-app.is-store-folio .fr-icon-btn,
+.store-app.is-store-folio .fr-drawer a {
+  color: #f4efe4;
+}
+
+.store-app.is-store-akoko .fr-store-name,
+.store-app.is-store-akoko .fr-nav a,
+.store-app.is-store-akoko .fr-menu-btn,
+.store-app.is-store-akoko .fr-icon-btn,
+.store-app.is-store-akoko .fr-drawer a {
+  color: #2a2118;
+}
+
+.store-app.is-store-campus .fr-store-name,
+.store-app.is-store-campus .fr-nav a,
+.store-app.is-store-campus .fr-menu-btn,
+.store-app.is-store-campus .fr-icon-btn,
+.store-app.is-store-campus .fr-drawer a {
+  color: #1b2a4a;
+}
+
+.store-app.is-store-folio .sf-footer,
+.store-app.is-store-akoko .sf-footer,
+.store-app.is-store-campus .sf-footer {
+  width: min(1120px, calc(100% - 32px));
+  margin: 32px auto 24px;
+  padding: 0;
+  background: transparent;
+}
+
+.store-app.is-store-folio .fr-footer-panel {
+  background: #171b22;
+  color: #f4efe4;
+}
+
+.store-app.is-store-akoko .fr-footer-panel {
+  background: #fffaf4;
+  color: #2a2118;
+}
+
+.store-app.is-store-campus .fr-footer-panel {
+  background: #fffdf8;
+  color: #1b2a4a;
+}
+
+.store-app.is-store-folio .fr-footer-menus a,
+.store-app.is-store-folio .fr-footer-bottom,
+.store-app.is-store-folio .fr-footer-brand p,
+.store-app.is-store-folio .sf-footer-yangaa {
+  color: #c9c2b4;
+}
+
+.fo-home,
+.ak-home,
+.cp-home {
+  width: min(1120px, calc(100% - 32px));
+  margin: 0 auto 48px;
+}
+
+.fo-home h1,
+.fo-home h2,
+.ak-home h1,
+.ak-home h2,
+.cp-home h1,
+.cp-home h2 {
+  margin: 0;
+  font-family: var(--font-display), "Cormorant Garamond", serif;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+}
+
+.fo-home h1,
+.ak-home h1,
+.cp-home h1 {
+  font-size: clamp(42px, 8vw, 84px);
+}
+
+.fo-home h1 span,
+.ak-home h1 span,
+.cp-home h1 span {
+  display: block;
+}
+
+.fo-kicker,
+.ak-kicker,
+.cp-kicker {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.fo-section,
+.ak-section,
+.cp-section,
+.fo-faq,
+.ak-faq,
+.cp-faq,
+.cp-tutor {
+  margin-top: 56px;
+}
+
+.fo-section-head,
+.ak-section-head,
+.cp-section-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.fo-grid,
+.ak-grid,
+.cp-grid,
+.fo-review-grid,
+.ak-review-grid,
+.cp-review-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.fo-card-media,
+.ak-card-media,
+.cp-card-media,
+.fo-desk,
+.ak-hero-card,
+.cp-board,
+.fo-product-media,
+.ak-product-media,
+.cp-product-media {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+}
+
+.fo-card-media img,
+.ak-card-media img,
+.cp-card-media img,
+.fo-desk img,
+.ak-hero-card img,
+.cp-board img,
+.fo-product-media img,
+.ak-product-media img,
+.cp-product-media img {
+  display: block;
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+}
+
+.fo-chip,
+.ak-chip,
+.cp-chip {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.fo-chip.is-inline,
+.ak-chip.is-inline,
+.cp-chip.is-inline {
+  position: static;
+  display: inline-flex;
+  margin-bottom: 8px;
+}
+
+.fo-card-meta,
+.ak-card-meta,
+.cp-card-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.fo-card-meta h3,
+.ak-card-meta h3,
+.cp-card-meta h3,
+.fo-card-meta p,
+.ak-card-meta p,
+.cp-card-meta p {
+  margin: 0;
+}
+
+.fo-card-add,
+.ak-card-add,
+.cp-card-add,
+.fo-cta,
+.ak-cta,
+.cp-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fo-card-add,
+.ak-card-add,
+.cp-card-add {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+}
+
+.fo-hero,
+.ak-hero,
+.cp-hero,
+.fo-product-hero,
+.ak-product-hero,
+.cp-product-hero {
+  display: grid;
+  gap: 24px;
+  padding-top: 24px;
+}
+
+.fo-price,
+.ak-price,
+.cp-price {
+  margin: 8px 0 12px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.fo-spec,
+.ak-hero-card > div,
+.cp-board > div,
+.fo-review,
+.ak-review,
+.cp-review {
+  border-radius: 20px;
+  padding: 18px;
+}
+
+.fo-spec ul,
+.ak-hero-card ul,
+.fo-facts,
+.ak-facts,
+.cp-facts {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fo-spec li,
+.ak-hero-card li,
+.fo-facts li,
+.ak-facts li,
+.cp-facts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fo-overview,
+.ak-steps,
+.cp-syllabus,
+.fo-list,
+.ak-list,
+.cp-list {
+  display: grid;
+  gap: 10px;
+}
+
+.fo-overview button,
+.fo-faq-item button,
+.ak-faq-item button,
+.cp-faq-item button {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ak-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0;
+}
+
+.ak-days span,
+.ak-steps li,
+.cp-syllabus li,
+.fo-list li,
+.ak-list li,
+.cp-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 16px;
+  padding: 12px 14px;
+}
+
+.fo-search input,
+.ak-search input,
+.cp-search input {
+  width: 100%;
+  height: 48px;
+  margin: 16px 0;
+  border-radius: 14px;
+  padding: 0 14px;
+}
+
+.fo-chips,
+.ak-chips,
+.cp-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin-bottom: 18px;
+}
+
+.fo-chips a,
+.ak-chips a,
+.cp-chips a {
+  border-radius: 999px;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+
+.fo-empty,
+.ak-empty,
+.cp-empty,
+.fo-note,
+.ak-note,
+.cp-note,
+.cp-tutor p {
+  margin-top: 12px;
+}
+
+.store-app.is-store-folio {
+  background: #0e1116;
+  color: #f4efe4;
+}
+
+.store-app.is-store-folio .fo-kicker,
+.store-app.is-store-folio .fo-cta,
+.store-app.is-store-folio .fo-chip,
+.store-app.is-store-folio .fo-card-add {
+  background: #d6ff4b;
+  color: #0e1116;
+}
+
+.store-app.is-store-folio .fo-kicker {
+  display: inline-flex;
+  border-radius: 999px;
+  padding: 4px 8px;
+}
+
+.store-app.is-store-folio .fo-spec,
+.store-app.is-store-folio .fo-review,
+.store-app.is-store-folio .fo-overview button,
+.store-app.is-store-folio .fo-faq-item,
+.store-app.is-store-folio .ak-days span,
+.store-app.is-store-folio .fo-list li {
+  background: #171b22;
+}
+
+.store-app.is-store-folio .fo-search input {
+  border: 1px solid #2a3140;
+  background: #171b22;
+  color: #f4efe4;
+}
+
+.store-app.is-store-folio .fo-chips a,
+.store-app.is-store-folio .fo-section-head a {
+  color: #d6ff4b;
+}
+
+.store-app.is-store-folio .fo-chips a.is-on {
+  background: #d6ff4b;
+  color: #0e1116;
+}
+
+.store-app.is-store-folio .sf-reviews {
+  color: #f4efe4;
+}
+
+.store-app.is-store-akoko {
+  background: #f6efe6;
+  color: #2a2118;
+}
+
+.store-app.is-store-akoko .ak-cta,
+.store-app.is-store-akoko .ak-card-add,
+.store-app.is-store-akoko .ak-chip,
+.store-app.is-store-akoko .ak-days span.is-on {
+  background: #c45c26;
+  color: #fffaf4;
+}
+
+.store-app.is-store-akoko .ak-hero-card,
+.store-app.is-store-akoko .ak-review,
+.store-app.is-store-akoko .ak-steps li,
+.store-app.is-store-akoko .ak-days span,
+.store-app.is-store-akoko .ak-faq-item,
+.store-app.is-store-akoko .ak-list li {
+  background: #fffaf4;
+}
+
+.store-app.is-store-akoko .ak-search input {
+  border: 1px solid #e6d8c8;
+  background: #fffaf4;
+}
+
+.store-app.is-store-akoko .ak-chips a.is-on {
+  background: #2a2118;
+  color: #fffaf4;
+}
+
+.store-app.is-store-campus {
+  background: #f7f3ea;
+  color: #1b2a4a;
+}
+
+.store-app.is-store-campus .cp-cta,
+.store-app.is-store-campus .cp-card-add,
+.store-app.is-store-campus .cp-chip {
+  background: #1b2a4a;
+  color: #f7f3ea;
+}
+
+.store-app.is-store-campus .cp-board,
+.store-app.is-store-campus .cp-review,
+.store-app.is-store-campus .cp-syllabus li,
+.store-app.is-store-campus .cp-tutor,
+.store-app.is-store-campus .cp-faq-item,
+.store-app.is-store-campus .cp-list li {
+  background: #fffdf8;
+}
+
+.store-app.is-store-campus .cp-syllabus span,
+.store-app.is-store-campus .cp-kicker {
+  color: #c9a227;
+}
+
+.store-app.is-store-campus .cp-search input {
+  border: 1px solid #e4dccb;
+  background: #fffdf8;
+}
+
+.store-app.is-store-campus .cp-chips a.is-on {
+  background: #1b2a4a;
+  color: #f7f3ea;
+}
+
+.store-app.is-store-folio .sf-reviews h2,
+.store-app.is-store-akoko .sf-reviews h2,
+.store-app.is-store-campus .sf-reviews h2 {
+  font-family: var(--font-display), "Cormorant Garamond", serif;
+}
+
+@media (min-width: 900px) {
+  .fo-hero,
+  .ak-hero,
+  .cp-hero,
+  .fo-product-hero,
+  .ak-product-hero,
+  .cp-product-hero {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+
+  .fo-grid,
+  .ak-grid,
+  .cp-grid,
+  .fo-review-grid,
+  .ak-review-grid,
+  .cp-review-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .fo-desk img,
+  .ak-hero-card img,
+  .cp-board img,
+  .fo-product-media img,
+  .ak-product-media img,
+  .cp-product-media img {
+    height: 460px;
+  }
+
+  .ak-steps,
+  .cp-syllabus {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .cp-syllabus {
+    grid-template-columns: 1fr;
+  }
+}

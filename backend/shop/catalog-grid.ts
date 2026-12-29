@@ -7,7 +7,7 @@ import { GRID_PAGE, catalogPageRange, catalogSearch, pageFromRows, type GridSort
 type ShopDb = ReturnType<typeof supabaseAdmin>;
 
 const GRID_COLUMNS =
-  "id, handle, title, created_at, product_variants(id, price, compare_at_price, position), product_media!inner(id, src, alt, position)";
+  "id, handle, title, body_html, product_type, tags, is_digital, created_at, product_variants(id, price, compare_at_price, position), product_media!inner(id, src, alt, position)";
 
 export async function listStoreProducts(
   db: ShopDb,

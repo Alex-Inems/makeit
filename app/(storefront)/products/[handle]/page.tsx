@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { ProductView } from "@/components/storefront/product-view";
+import { headers } from "next/headers";
 import { getStorefrontBrand } from "@/lib/storefront/brand";
+import { applyPreviewLook } from "@/lib/storefront/templates";
 import { emptyStoreBrand } from "@/lib/storefront/defaults";
 import type { StoreProduct } from "@/lib/storefront/model";
 import { getPublishedProduct, getRelatedProducts, storefrontReady } from "@/lib/shop/storefront";
@@ -34,7 +36,8 @@ async function Body({ params }: { params: Promise<{ handle: string }> }) {
     );
   }
   const shop = await storefrontReady();
-  const brand = shop ? await getStorefrontBrand(shop) : emptyStoreBrand;
+  const loaded = shop ? await getStorefrontBrand(shop) : emptyStoreBrand;
+  const brand = applyPreviewLook(loaded, (await headers()).get("x-makeit-preview-template"));
   const related = shop ? ((await getRelatedProducts(shop.id, handle)) as StoreProduct[]) : [];
   return <ProductView product={product} related={related} brand={brand} />;
 }

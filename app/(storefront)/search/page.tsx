@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { ProductListing } from "@/components/storefront/listing";
+import { headers } from "next/headers";
 import { getStorefrontBrand } from "@/lib/storefront/brand";
+import { applyPreviewLook } from "@/lib/storefront/templates";
 import type { StoreCollection, StoreProduct } from "@/lib/storefront/model";
 import { getHomeCatalog, storefrontReady } from "@/lib/shop/storefront";
 
@@ -28,7 +30,7 @@ async function Body({ searchParams }: { searchParams: Promise<{ q?: string }> })
       </main>
     );
   }
-  const brand = await getStorefrontBrand(shop);
+  const brand = applyPreviewLook(await getStorefrontBrand(shop), (await headers()).get("x-makeit-preview-template"));
   const catalog = await getHomeCatalog(shop.id, { q });
   return (
     <ProductListing
