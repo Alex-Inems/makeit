@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { MakeitMark } from "@/components/admin/icons";
 import { ShareShop } from "@/components/admin/share-shop";
+import { authEnterPath } from "@/lib/auth/enter";
 import { readJson } from "@/lib/http/json";
 
 export function DoneStep({ storeName, website }: { storeName: string; website: string }) {
@@ -36,7 +37,7 @@ export function DoneStep({ storeName, website }: { storeName: string; website: s
             <a className="onboard-next" href="/dashboard/verify-email?from=/dashboard">
               Verify email
             </a>
-            <a className="onboard-back" href="/dashboard">
+            <a className="onboard-back" href={authEnterPath("/dashboard")}>
               Go to Home
             </a>
           </div>
@@ -62,7 +63,7 @@ export function DoneStep({ storeName, website }: { storeName: string; website: s
           <a className="onboard-next" href={website}>
             See shop
           </a>
-          <a className="onboard-back" href="/dashboard">
+          <a className="onboard-back" href={authEnterPath("/dashboard")}>
             Go to Home
           </a>
         </div>

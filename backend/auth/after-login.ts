@@ -1,5 +1,6 @@
 import "server-only";
 
+import { authEnterPath } from "@/lib/auth/enter";
 import { shopIdsForAccount } from "@/lib/auth/store";
 import { needsOnboarding } from "@/lib/shop/onboarding";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -27,7 +28,7 @@ export async function destinationAfterLogin(_accountId: string, next?: string | 
     safeNext !== "/dashboard/setup" &&
     safeNext !== "/stores/new"
   ) {
-    return safeNext;
+    return authEnterPath(safeNext);
   }
-  return "/dashboard";
+  return authEnterPath("/dashboard");
 }

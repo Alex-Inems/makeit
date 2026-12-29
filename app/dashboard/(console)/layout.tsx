@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { AdminAuthGate } from "@/components/admin/auth-gate";
 import { AdminShell } from "@/components/admin/shell";
+import { AuthEnterScreen } from "@/components/admin/auth-enter";
 import { requireMerchantPage } from "@/lib/auth/require-merchant-page";
 
 export const metadata: Metadata = {
@@ -34,7 +35,7 @@ export const viewport: Viewport = {
 export default function ConsoleLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="admin-app">
-      <Suspense fallback={<div className="min-h-svh bg-background" />}>
+      <Suspense fallback={<AuthEnterScreen mode="hold" />}>
         <MerchantConsole>{children}</MerchantConsole>
       </Suspense>
     </div>

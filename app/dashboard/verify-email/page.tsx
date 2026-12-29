@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { MakeitMark } from "@/components/admin/icons";
+import { authEnterPath } from "@/lib/auth/enter";
 import { readJson } from "@/lib/http/json";
 
 export default function VerifyEmailPage() {
@@ -30,7 +31,7 @@ function VerifyForm() {
         setEmail(json.email || "");
         if (json.verified) {
           setVerified(true);
-          router.replace(params.get("from") || "/dashboard");
+          router.replace(authEnterPath(params.get("from")));
         }
       })
       .catch(() => undefined);
@@ -52,7 +53,7 @@ function VerifyForm() {
     }
     if (json.verified) {
       setVerified(true);
-      router.replace(params.get("from") || "/dashboard");
+      router.replace(authEnterPath(params.get("from")));
       return;
     }
     setSent(true);
@@ -74,7 +75,7 @@ function VerifyForm() {
       return;
     }
     setVerified(true);
-    router.replace(params.get("from") || "/dashboard");
+    router.replace(authEnterPath(params.get("from")));
     router.refresh();
   }
 

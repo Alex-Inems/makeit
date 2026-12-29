@@ -162,7 +162,8 @@ export async function proxy(request: NextRequest) {
   if (
     pathname.startsWith("/dashboard/login") ||
     pathname.startsWith("/dashboard/signup") ||
-    pathname.startsWith("/dashboard/verify-email")
+    pathname.startsWith("/dashboard/verify-email") ||
+    pathname.startsWith("/dashboard/enter")
   ) {
     return nextWithPreview(request);
   }

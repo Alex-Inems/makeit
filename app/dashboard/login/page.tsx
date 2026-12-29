@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { GoogleSignInButton } from "@/components/admin/google-sign-in";
 import { MakeitMark } from "@/components/admin/icons";
+import { authEnterPath } from "@/lib/auth/enter";
 import { readJson } from "@/lib/http/json";
 
 type Mode = "password" | "email_otp" | "phone_otp";
@@ -31,7 +32,7 @@ function LoginForm() {
   useEffect(() => {
     void fetch("/api/auth/me")
       .then((res) => {
-        if (res.ok) window.location.replace(params.get("from") || "/dashboard");
+        if (res.ok) window.location.replace(authEnterPath(params.get("from")));
       })
       .catch(() => undefined);
   }, [params]);
@@ -66,7 +67,7 @@ function LoginForm() {
         setSent(true);
         return;
       }
-      window.location.assign(params.get("from") || "/dashboard");
+      window.location.assign(authEnterPath(params.get("from")));
     } finally {
       setBusy(false);
     }

@@ -173,7 +173,7 @@ export function readGoogleFinishTicket(token: string | null | undefined) {
 export function googleBounceResponse(target: string) {
   const dest = String(target || "/dashboard");
   const href = dest.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${href}"><title>Yangaa</title><style>html,body{margin:0;min-height:100%;background:#f7f7f5}</style></head><body><script>setTimeout(function(){location.replace(${JSON.stringify(dest)})},60)</script><noscript><p><a href="${href}">Continue</a></p></noscript></body></html>`;
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${href}"><title>Yangaa</title><style>html,body{margin:0;min-height:100%;background:#f6f4ef;color:#1d2433;font-family:Inter,system-ui,sans-serif}main{min-height:100svh;display:grid;place-items:center;text-align:center}img{width:72px;height:72px}p{margin:12px 0 0;font-size:22px;font-weight:700;letter-spacing:-0.03em}</style></head><body><main><div><img src="/yangaa-logo.png" alt=""><p>Yangaa</p></div></main><script>setTimeout(function(){location.replace(${JSON.stringify(dest)})},60)</script><noscript><p><a href="${href}">Continue</a></p></noscript></body></html>`;
   return new NextResponse(html, {
     status: 200,
     headers: {
