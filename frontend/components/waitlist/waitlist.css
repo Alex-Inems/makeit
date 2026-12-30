@@ -24,7 +24,7 @@ body:has(.wl) {
 .wl-nav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 16px;
   padding: 18px 20px 8px;
 }
@@ -42,23 +42,6 @@ body:has(.wl) {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-}
-
-.wl-aff {
-  display: inline-flex;
-  align-items: center;
-  height: 38px;
-  padding: 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  color: #f3f4f6;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.wl-aff-desktop {
-  display: none;
 }
 
 .wl-hero {
@@ -84,6 +67,40 @@ body:has(.wl) {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
+}
+
+.wl-score {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto 16px;
+  color: #d7dbe3;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.wl-score strong {
+  display: inline-grid;
+  place-items: center;
+  min-width: 42px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #ff751f;
+  color: #fff;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wl-score.is-up strong {
+  animation: wl-score-pop 0.35s ease;
+}
+
+@keyframes wl-score-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.12); }
+  100% { transform: scale(1); }
 }
 
 .wl h1 {
@@ -290,6 +307,11 @@ body:has(.wl) {
   line-height: 1.45;
 }
 
+.wl-features {
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+}
+
 .wl-foot {
   margin: 22px 0 0;
   padding: 0 16px 22px;
@@ -370,8 +392,19 @@ body:has(.wl) {
 }
 
 .wl-dash-top {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   font-size: 13px;
+}
+
+.wl-dash-url {
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 117, 31, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 117, 31, 0.1);
+  color: #ffb27a;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .wl-dash-top-actions {
@@ -520,11 +553,6 @@ body:has(.wl) {
     padding: 22px 36px 6px;
   }
 
-  .wl-aff-desktop {
-    display: inline;
-  }
-
-  .wl-aff-mobile,
   .wl-lead-mobile,
   .wl-note-mobile,
   .wl-feature-mobile,
@@ -547,6 +575,10 @@ body:has(.wl) {
 
   .wl-copy {
     text-align: left;
+  }
+
+  .wl-score {
+    margin-left: 0;
   }
 
   .wl-lead {

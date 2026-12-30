@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { isValidEmail, normalizeEmail } from "@/lib/auth/email";
+import { WAITLIST_COUNT_BASE } from "@/lib/platform/waitlist-launch";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export type WaitlistLead = {
@@ -188,6 +189,11 @@ export async function saveWaitlistLead(input: WaitlistInput): Promise<WaitlistLe
   }
 
   return saveFallbackLead(input);
+}
+
+export async function waitlistPublicCount() {
+  const leads = await listWaitlistLeads();
+  return WAITLIST_COUNT_BASE + leads.length;
 }
 
 export async function listWaitlistLeads(): Promise<WaitlistLead[]> {
