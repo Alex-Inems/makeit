@@ -12,15 +12,28 @@ export type Account = {
   last_name: string | null;
 };
 
-/** Merchant identity from Supabase email session only. */
-export const getAccount = cache(async (): Promise<Account | null> => {
+/** Signed-in Supabase user, even when no merchant accounts row exists yet. */
+export const getAuthUser = cache(async () => {
   if (!supabaseAuthConfigured()) return null;
   try {
     const { createServerSupabase } = await import("@/lib/supabase/server");
     const supabase = await createServerSupabase();
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) return null;
-    return resolveMerchantFromSupabaseUser(data.user);
+    return data.user;
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("[auth] getAuthUser", error);
+    return null;
+  }
+});
+
+/** Merchant identity from Supabase email session only. */
+export const getAccount = cache(async (): Promise<Account | null> => {
+  const user = await getAuthUser();
+  if (!user) return null;
+  try {
+    return await resolveMerchantFromSupabaseUser(user);
   } catch (error) {
     unstable_rethrow(error);
     console.error("[auth] getAccount", error);

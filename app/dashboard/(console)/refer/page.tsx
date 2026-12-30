@@ -8,7 +8,7 @@ export default function Page() {
   const [link, setLink] = useState("");
 
   useEffect(() => {
-    setLink(`${window.location.origin}/dashboard/signup`);
+    setLink(`${window.location.origin}/waitlist`);
   }, []);
 
   return (
@@ -34,7 +34,7 @@ export default function Page() {
             type="button"
             className="mkt-cta"
             onClick={() => {
-              const href = link || `${window.location.origin}/dashboard/signup`;
+              const href = link || `${window.location.origin}/waitlist`;
               void navigator.clipboard.writeText(href).then(() => {
                 setCopied(true);
                 window.setTimeout(() => setCopied(false), 1500);

@@ -17,6 +17,10 @@ export async function ensureGoogleAuthUser(input: {
   const email = normalizeEmail(input.email);
   const intent = input.intent === "signup" ? "signup" : "login";
   const existing = await findAccountByEmail(email);
+  const { WAITLIST_LAUNCH } = await import("@/lib/platform/waitlist-launch");
+  if (WAITLIST_LAUNCH && !existing) {
+    throw new Error("Yangaa is in waitlist. Join at /waitlist.");
+  }
   const authUser = existing ? null : await findAuthUserByEmail(email);
   if (intent === "login" && !existing && !authUser) {
     throw new Error("No account found. Register instead.");

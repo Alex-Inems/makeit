@@ -23,6 +23,10 @@ void import("@/lib/supabase/rest").then((m) => m.warmRest());
 
 export async function POST(request: NextRequest) {
   const started = Date.now();
+  const { WAITLIST_LAUNCH } = await import("@/lib/platform/waitlist-launch");
+  if (WAITLIST_LAUNCH) {
+    return NextResponse.json({ error: "Yangaa is in waitlist. Join at /waitlist." }, { status: 403 });
+  }
   if (!supabaseAuthConfigured()) {
     return NextResponse.json(
       { error: "Supabase Auth is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY." },

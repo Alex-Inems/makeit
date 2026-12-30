@@ -31,8 +31,13 @@ function LoginForm() {
 
   useEffect(() => {
     void fetch("/api/auth/me")
-      .then((res) => {
-        if (res.ok) window.location.replace(postAuthPath(params.get("from"), isMobileEnterClient()));
+      .then(async (res) => {
+        if (res.ok) {
+          window.location.replace(postAuthPath(params.get("from"), isMobileEnterClient()));
+          return;
+        }
+        const json = (await res.json().catch(() => ({}))) as { waitlist?: boolean };
+        if (json.waitlist) window.location.replace("/waitlist");
       })
       .catch(() => undefined);
   }, [params]);
@@ -163,9 +168,9 @@ function LoginForm() {
         {error ? (
           <p className="mt-2 text-[13px] text-danger">
             {error}{" "}
-            {/register instead/i.test(error) ? (
-              <Link href="/dashboard/signup" className="font-medium text-ink">
-                Register
+            {/register instead|waitlist/i.test(error) ? (
+              <Link href="/waitlist" className="font-medium text-ink">
+                Join waitlist
               </Link>
             ) : null}
           </p>
@@ -175,8 +180,8 @@ function LoginForm() {
         </button>
         <p className="mt-4 text-center text-[13px] text-muted">
           New to Yangaa?{" "}
-          <Link href="/dashboard/signup" className="font-medium text-ink">
-            Create account
+          <Link href="/waitlist" className="font-medium text-ink">
+            Join waitlist
           </Link>
         </p>
       </form>

@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation";
-import { getAccount } from "@/lib/auth/account";
+import { getAccount, getAuthUser } from "@/lib/auth/account";
+import { WAITLIST_PATH } from "@/lib/platform/waitlist-launch";
 
-/** Dashboard pages: unsigned visitors go to login so a saved session can return here. */
+/** Dashboard pages: unsigned visitors go to login; signed-in users without a merchant row go to waitlist. */
 export async function requireMerchantPage() {
   const account = await getAccount();
-  if (!account) redirect("/dashboard/login");
-  return account;
+  if (account) return account;
+  if (await getAuthUser()) redirect(WAITLIST_PATH);
+  redirect("/dashboard/login");
 }

@@ -14,7 +14,12 @@ import {
 import { supabaseAuthConfigured } from "@/lib/env";
 
 export async function GET(request: NextRequest) {
-  const from = request.nextUrl.searchParams.get("from") === "signup" ? "/dashboard/signup" : "/dashboard/login";
+  const signup = request.nextUrl.searchParams.get("from") === "signup";
+  const { WAITLIST_LAUNCH, WAITLIST_PATH } = await import("@/lib/platform/waitlist-launch");
+  if (WAITLIST_LAUNCH && signup) {
+    return NextResponse.redirect(new URL(WAITLIST_PATH, request.url));
+  }
+  const from = signup ? "/dashboard/signup" : "/dashboard/login";
   if (!supabaseAuthConfigured() || !googleAuthConfigured()) {
     const url = new URL(from, request.url);
     url.searchParams.set("error", "Google sign-in is not configured.");

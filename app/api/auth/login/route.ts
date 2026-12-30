@@ -61,6 +61,10 @@ export async function POST(request: NextRequest) {
   try {
     if (mode === "email_otp") {
       if (!email) return NextResponse.json({ error: "Email is required" }, { status: 400 });
+      const { WAITLIST_LAUNCH } = await import("@/lib/platform/waitlist-launch");
+      if (WAITLIST_LAUNCH && !(await findAccountByEmail(email))) {
+        return NextResponse.json({ error: "Yangaa is in waitlist. Join at /waitlist.", waitlist: true }, { status: 403 });
+      }
       if (!(await findAccountByEmail(email)) && !(await findAuthUserByEmail(email))) {
         return NextResponse.json({ error: "No account found. Register instead." }, { status: 404 });
       }
@@ -98,6 +102,10 @@ export async function POST(request: NextRequest) {
       }
       const user = verified.data.user;
       const loginEmail = normalizeEmail(user.email || email || "");
+      const { WAITLIST_LAUNCH } = await import("@/lib/platform/waitlist-launch");
+      if (WAITLIST_LAUNCH && loginEmail && !(await findAccountByEmail(loginEmail))) {
+        return NextResponse.json({ error: "Yangaa is in waitlist. Join at /waitlist.", waitlist: true }, { status: 403 });
+      }
       if (loginEmail && !(await findAccountByEmail(loginEmail)) && !(await findAuthUserByEmail(loginEmail))) {
         return NextResponse.json({ error: "No account found. Register instead." }, { status: 404 });
       }
@@ -115,6 +123,10 @@ export async function POST(request: NextRequest) {
     }
 
     const existing = await findAccountByEmail(email);
+    const { WAITLIST_LAUNCH } = await import("@/lib/platform/waitlist-launch");
+    if (WAITLIST_LAUNCH && !existing) {
+      return NextResponse.json({ error: "Yangaa is in waitlist. Join at /waitlist.", waitlist: true }, { status: 403 });
+    }
     if (!existing && !(await findAuthUserByEmail(email))) {
       return NextResponse.json({ error: "No account found. Register instead." }, { status: 404 });
     }

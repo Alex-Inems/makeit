@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { hasSupabaseAuthRequest } from "@/lib/auth/supabase-session";
 import { authEnterPath, isMobileUserAgent } from "@/lib/auth/enter";
+import { WAITLIST_LAUNCH, WAITLIST_PATH } from "@/lib/platform/waitlist-launch";
 import { findShopByHost } from "@/lib/shop/shop";
 import {
   configuredAppDomain,
@@ -105,7 +106,9 @@ export async function proxy(request: NextRequest) {
     pathname === "/admin/stores" ||
     pathname.startsWith("/admin/stores/") ||
     pathname === "/admin/orders" ||
-    pathname === "/admin/merchants"
+    pathname === "/admin/merchants" ||
+    pathname === "/admin/waitlist" ||
+    pathname.startsWith("/admin/waitlist/")
   ) {
     if (hostSlug || (hostname && !isPlatformApex(hostname))) {
       return redirectToHost(request, platformHost(request), pathname);
@@ -156,6 +159,13 @@ export async function proxy(request: NextRequest) {
     }
     const dest = pathname === "/" ? "/store" : pathname;
     return rewriteToStore(request, hostSlug, dest);
+  }
+
+  if (WAITLIST_LAUNCH && pathname === "/") {
+    return NextResponse.redirect(new URL(WAITLIST_PATH, request.url));
+  }
+  if (WAITLIST_LAUNCH && pathname.startsWith("/dashboard/signup")) {
+    return NextResponse.redirect(new URL(WAITLIST_PATH, request.url));
   }
 
   const gated = pathname.startsWith("/dashboard") || pathname.startsWith("/stores");

@@ -28,7 +28,12 @@ export default function AuthEnterPage() {
       .then((res) => {
         if (cancelled) return null;
         if (!res.ok) {
-          window.location.replace("/dashboard/login");
+          void res
+            .json()
+            .then((json: { waitlist?: boolean }) => {
+              window.location.replace(json.waitlist ? "/waitlist" : "/dashboard/login");
+            })
+            .catch(() => window.location.replace("/dashboard/login"));
           return null;
         }
         setSignedIn(true);
