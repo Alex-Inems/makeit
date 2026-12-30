@@ -14,11 +14,14 @@ export type WaitlistLead = {
   email: string;
   phone: string;
   sells_already: boolean;
+  message_sent: boolean;
+  message_sent_at: string | null;
   created_at: string;
 };
 
 const filePath = path.join(process.cwd(), ".data", "waitlist.json");
 const STORAGE_BUCKET = "waitlist-leads";
+const STATUS_PATH = "flags.json";
 let postgres: boolean | null = null;
 
 function allowFileFallback() {
@@ -29,6 +32,14 @@ function missingRelation(error: { message?: string } | null) {
   const message = error?.message?.toLowerCase() ?? "";
   return message.includes("does not exist") || message.includes("schema cache");
 }
+
+function missingMessageColumn(error: { message?: string } | null) {
+  const message = error?.message?.toLowerCase() ?? "";
+  return message.includes("message_sent") && missingRelation(error);
+}
+
+const LEAD_COLUMNS = "id, full_name, email, phone, sells_already, message_sent, message_sent_at, created_at";
+const LEGACY_LEAD_COLUMNS = "id, full_name, email, phone, sells_already, created_at";
 
 export class WaitlistTakenError extends Error {
   errors: WaitlistFieldErrors;
@@ -61,6 +72,8 @@ function asLead(row: Record<string, unknown>): WaitlistLead {
     email: String(row.email || ""),
     phone: String(row.phone || ""),
     sells_already: Boolean(row.sells_already),
+    message_sent: Boolean(row.message_sent),
+    message_sent_at: row.message_sent_at ? String(row.message_sent_at) : null,
     created_at: String(row.created_at || new Date().toISOString()),
   };
 }
@@ -72,6 +85,8 @@ function leadFromInput(input: WaitlistInput, existing?: WaitlistLead | null): Wa
     email: input.email,
     phone: input.phone,
     sells_already: input.sellsAlready,
+    message_sent: existing?.message_sent ?? false,
+    message_sent_at: existing?.message_sent_at ?? null,
     created_at: existing?.created_at || new Date().toISOString(),
   };
 }
@@ -184,13 +199,34 @@ export async function saveWaitlistLead(input: WaitlistInput): Promise<WaitlistLe
           phone: input.phone,
           sells_already: input.sellsAlready,
         })
-        .select("id, full_name, email, phone, sells_already, created_at")
+        .select(LEAD_COLUMNS)
         .single();
       if (!error && data) {
         postgres = true;
         return asLead(data as Record<string, unknown>);
       }
-      if (error && missingRelation(error)) postgres = false;
+      if (error && missingMessageColumn(error)) {
+        const legacy = await supabaseAdmin()
+          .from("waitlist")
+          .insert({
+            full_name: input.fullName,
+            email: input.email,
+            phone: input.phone,
+            sells_already: input.sellsAlready,
+          })
+          .select(LEGACY_LEAD_COLUMNS)
+          .single();
+        if (!legacy.error && legacy.data) {
+          postgres = true;
+          return asLead(legacy.data as Record<string, unknown>);
+        }
+        if (legacy.error?.code === "23505") {
+          const again = await takenInDatabase(input);
+          throw new WaitlistTakenError(again && Object.keys(again).length ? again : { email: "This email is already on the waitlist." });
+        }
+        if (legacy.error) throw new Error(legacy.error.message);
+      }
+      if (error && missingRelation(error) && !missingMessageColumn(error)) postgres = false;
       else if (error?.code === "23505") {
         const again = await takenInDatabase(input);
         throw new WaitlistTakenError(again && Object.keys(again).length ? again : { email: "This email is already on the waitlist." });
@@ -209,18 +245,140 @@ export async function waitlistPublicCount() {
   return WAITLIST_COUNT_BASE + leads.length;
 }
 
+async function selectLeads() {
+  const db = supabaseAdmin();
+  const full = await db.from("waitlist").select(LEAD_COLUMNS).order("created_at", { ascending: false });
+  if (!full.error) return full;
+  if (missingMessageColumn(full.error)) {
+    return db.from("waitlist").select(LEGACY_LEAD_COLUMNS).order("created_at", { ascending: false });
+  }
+  return full;
+}
+
+function cleanIds(ids: string[]) {
+  return [...new Set(ids.map((id) => String(id || "").trim()).filter(Boolean))];
+}
+
+async function deleteStorageLead(email: string) {
+  const { error } = await supabaseAdmin().storage.from(STORAGE_BUCKET).remove([storagePath(email)]);
+  if (error) throw new Error(error.message);
+}
+
+type MessageFlag = { message_sent: boolean; message_sent_at: string | null };
+
+async function readFlags(): Promise<Record<string, MessageFlag>> {
+  await ensureStorageBucket();
+  const { data, error } = await supabaseAdmin().storage.from(STORAGE_BUCKET).download(STATUS_PATH);
+  if (error || !data) return {};
+  try {
+    const parsed = JSON.parse(await data.text()) as Record<string, MessageFlag>;
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+async function writeFlags(flags: Record<string, MessageFlag>) {
+  await ensureStorageBucket();
+  const { error } = await supabaseAdmin()
+    .storage.from(STORAGE_BUCKET)
+    .upload(STATUS_PATH, JSON.stringify(flags), { upsert: true, contentType: "application/json" });
+  if (error) throw new Error(error.message);
+}
+
+function withFlags(leads: WaitlistLead[], flags: Record<string, MessageFlag>) {
+  return leads.map((lead) => {
+    const flag = flags[lead.id];
+    if (!flag) return lead;
+    return {
+      ...lead,
+      message_sent: lead.message_sent || Boolean(flag.message_sent),
+      message_sent_at: lead.message_sent_at || flag.message_sent_at || null,
+    };
+  });
+}
+
+export async function deleteWaitlistLeads(ids: string[]) {
+  const unique = cleanIds(ids);
+  if (!unique.length) return;
+  const flags = await readFlags();
+  let changed = false;
+  for (const id of unique) {
+    if (!flags[id]) continue;
+    delete flags[id];
+    changed = true;
+  }
+  if (changed) await writeFlags(flags);
+  try {
+    if (postgres !== false) {
+      const { error } = await supabaseAdmin().from("waitlist").delete().in("id", unique);
+      if (!error) {
+        postgres = true;
+        return;
+      }
+      if (missingRelation(error)) postgres = false;
+      else throw new Error(error.message);
+    }
+  } catch (error) {
+    if (postgres !== false) throw error instanceof Error ? error : new Error("Could not delete waitlist signup");
+  }
+
+  const leads = await listFallbackLeads();
+  const removed = leads.filter((lead) => unique.includes(lead.id));
+  if (allowFileFallback()) {
+    await writeFileLeads(leads.filter((lead) => !unique.includes(lead.id)));
+    return;
+  }
+  await Promise.all(removed.map((lead) => deleteStorageLead(lead.email)));
+}
+
+export async function markWaitlistMessageSent(ids: string[], sent: boolean) {
+  const unique = cleanIds(ids);
+  if (!unique.length) return;
+  const messageSentAt = sent ? new Date().toISOString() : null;
+  const flags = await readFlags();
+  for (const id of unique) {
+    if (sent) flags[id] = { message_sent: true, message_sent_at: messageSentAt };
+    else delete flags[id];
+  }
+  await writeFlags(flags);
+
+  if (postgres === false) {
+    const leads = await listFallbackLeads();
+    const next = leads.map((lead) =>
+      unique.includes(lead.id) ? { ...lead, message_sent: sent, message_sent_at: messageSentAt } : lead,
+    );
+    if (allowFileFallback()) await writeFileLeads(next);
+    else await Promise.all(next.filter((lead) => unique.includes(lead.id)).map((lead) => saveStorageLead(lead)));
+    return;
+  }
+
+  const { error } = await supabaseAdmin()
+    .from("waitlist")
+    .update({ message_sent: sent, message_sent_at: messageSentAt })
+    .in("id", unique);
+  if (!error) {
+    postgres = true;
+    return;
+  }
+  if (missingMessageColumn(error) || missingRelation(error)) return;
+  throw new Error(error.message);
+}
+
+export async function listWaitlistAdminLeads() {
+  const [leads, flags] = await Promise.all([listWaitlistLeads(), readFlags()]);
+  return withFlags(leads, flags);
+}
+
 export async function listWaitlistLeads(): Promise<WaitlistLead[]> {
   try {
     if (postgres !== false) {
-      const { data, error } = await supabaseAdmin()
-        .from("waitlist")
-        .select("id, full_name, email, phone, sells_already, created_at")
-        .order("created_at", { ascending: false });
+      const { data, error } = await selectLeads();
       if (!error) {
         postgres = true;
         return (data ?? []).map((row) => asLead(row as Record<string, unknown>));
       }
-      if (error && missingRelation(error)) postgres = false;
+      if (error && missingRelation(error) && !missingMessageColumn(error)) postgres = false;
       else if (error) throw new Error(error.message);
     }
   } catch (error) {

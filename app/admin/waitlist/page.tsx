@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { AdminLogin } from "@/components/platform/admin-login";
 import { AdminWaitlist } from "@/components/platform/admin-waitlist";
 import { isPlatformAdmin } from "@/lib/platform/session";
-import { listWaitlistLeads } from "@/lib/platform/waitlist";
+import { listWaitlistAdminLeads } from "@/lib/platform/waitlist";
 
 export const metadata: Metadata = {
   title: "Yangaa waitlist",
@@ -20,6 +20,6 @@ export default function Page() {
 
 async function WaitlistGate() {
   if (!(await isPlatformAdmin())) return <AdminLogin />;
-  const leads = await listWaitlistLeads();
+  const leads = await listWaitlistAdminLeads();
   return <AdminWaitlist leads={leads} />;
 }
