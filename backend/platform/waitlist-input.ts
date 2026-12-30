@@ -12,13 +12,10 @@ export type WaitlistInput = {
 export type WaitlistFieldErrors = Partial<Record<WaitlistField, string>>;
 
 const EMAIL_MESSAGE = "Enter a real email, like you@business.com.";
-const PHONE_MESSAGE = "Enter a valid WhatsApp number with country code, like +234...";
+const PHONE_MESSAGE = "Enter a valid WhatsApp number, like 080... or +234...";
 
 export function normalizeWaitlistPhone(value: string) {
-  let digits = value.replace(/\D+/g, "");
-  if (digits.startsWith("0") && digits.length === 11) digits = `234${digits.slice(1)}`;
-  if (digits.length === 10) digits = `234${digits}`;
-  return digits;
+  return value.replace(/\D+/g, "");
 }
 
 function emailLooksReal(email: string) {
@@ -36,7 +33,8 @@ function emailLooksReal(email: string) {
 function phoneLooksReal(phone: string) {
   if (phone.length < 10 || phone.length > 15) return false;
   if (/^(\d)\1+$/.test(phone)) return false;
-  if (phone.startsWith("234") && phone.length !== 13) return false;
+  if (phone.startsWith("0")) return phone.length === 11;
+  if (phone.startsWith("234")) return phone.length === 13;
   return true;
 }
 

@@ -54,7 +54,7 @@ export function AdminWaitlist({ leads }: { leads: WaitlistLead[] }) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium text-[#171c27]">{lead.full_name}</p>
                     <p className="break-all text-[12px] text-[#667085]">{lead.email}</p>
-                    <p className="mt-1 text-[12px] text-[#667085]">+{lead.phone}</p>
+                    <p className="mt-1 text-[12px] text-[#667085]">{lead.phone.startsWith("0") ? lead.phone : `+${lead.phone}`}</p>
                     <p className="mt-1 text-[12px] text-[#667085]">
                       {lead.sells_already ? "Already sells" : "Launching soon"} · {formatWhen(lead.created_at)}
                     </p>
@@ -83,7 +83,7 @@ export function AdminWaitlist({ leads }: { leads: WaitlistLead[] }) {
                         </div>
                       </td>
                       <td className="px-5 py-3 text-[#667085]">{lead.email}</td>
-                      <td className="px-5 py-3 text-[#667085]">+{lead.phone}</td>
+                      <td className="px-5 py-3 text-[#667085]">{lead.phone.startsWith("0") ? lead.phone : `+${lead.phone}`}</td>
                       <td className="px-5 py-3">{lead.sells_already ? "Already sells" : "Launching soon"}</td>
                       <td className="px-5 py-3 text-[#667085]">{formatWhen(lead.created_at)}</td>
                     </tr>
