@@ -3,13 +3,14 @@
 import { FormEvent, useEffect, useState } from "react";
 import { MakeitMark } from "@/components/admin/icons";
 import { readJson } from "@/lib/http/json";
+import { parseWaitlistInput, type WaitlistField, type WaitlistFieldErrors } from "@/lib/platform/waitlist-input";
 import "./waitlist.css";
 
 const FEATURES = [
   {
     title: "Free website",
-    desktop: "Launch a branded website for digital and physical products. No code needed.",
-    mobile: "A branded website for digital and physical products.",
+    desktop: "One website for digital products, physical products, and bookings. No code needed.",
+    mobile: "For digital products, physical products, and bookings.",
     icon: "website",
   },
   {
@@ -17,18 +18,6 @@ const FEATURES = [
     desktop: "Get a link like yourbrand.yangaa.store, ready to share anywhere.",
     mobile: "Example: yourbrand.yangaa.store",
     icon: "domain",
-  },
-  {
-    title: "Digital products",
-    desktop: "Sell downloads, courses, and files with instant delivery after payment.",
-    mobile: "Sell downloads, courses, and files instantly.",
-    icon: "digital",
-  },
-  {
-    title: "Physical products",
-    desktop: "Show your catalogue, track stock, and fulfil orders from one dashboard.",
-    mobile: "Catalogue, stock, and fulfilment in one place.",
-    icon: "physical",
   },
   {
     title: "Orders & inventory",
@@ -55,46 +44,10 @@ const FEATURES = [
     icon: "email",
   },
   {
-    title: "Coupons & discounts",
-    desktop: "Create offers that bring customers back and lift sales.",
-    mobile: "Run offers that bring customers back.",
-    icon: "coupon",
-  },
-  {
     title: "Analytics & reports",
     desktop: "See visits, sales, reviews, and which products are moving.",
     mobile: "See visits, sales, reviews, and top products.",
     icon: "analytics",
-  },
-  {
-    title: "Bookings",
-    desktop: "Take appointments and bookings from the same website.",
-    mobile: "Take appointments and bookings online.",
-    icon: "bookings",
-  },
-  {
-    title: "Website templates",
-    desktop: "Pick a look, edit pages, and publish a website that matches your brand.",
-    mobile: "Pick a look and publish pages that match your brand.",
-    icon: "templates",
-  },
-  {
-    title: "Custom domain",
-    desktop: "Connect your own web address when you are ready, such as shop.yourbrand.com.",
-    mobile: "Connect your own address, like shop.yourbrand.com.",
-    icon: "custom",
-  },
-  {
-    title: "WhatsApp selling",
-    desktop: "Keep chat one tap away while customers browse and order.",
-    mobile: "Keep WhatsApp one tap away while customers order.",
-    icon: "chat",
-  },
-  {
-    title: "Subscribers",
-    desktop: "Collect emails from people who want updates, then market to them later.",
-    mobile: "Collect emails and stay in touch with buyers.",
-    icon: "subscribers",
   },
 ] as const;
 
@@ -107,27 +60,11 @@ function FeatureIcon({ name }: { name: (typeof FEATURES)[number]["icon"] }) {
       </svg>
     );
   }
-  if (name === "domain" || name === "custom") {
+  if (name === "domain") {
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="12" r="8.5" />
         <path d="M3.5 12h17M12 3.5c2.4 2.6 3.6 5.4 3.6 8.5S14.4 17.9 12 20.5C9.6 17.9 8.4 15.1 8.4 12S9.6 6.1 12 3.5Z" />
-      </svg>
-    );
-  }
-  if (name === "digital") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M7 4.5h7.5L19 9v10.5H7V4.5Z" />
-        <path d="M14.5 4.5V9H19M9.5 13h5M9.5 16.5h3.5" />
-      </svg>
-    );
-  }
-  if (name === "physical") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7Z" />
-        <path d="M12 12v8M4 8.5 12 12l8-3.5" />
       </svg>
     );
   }
@@ -156,51 +93,9 @@ function FeatureIcon({ name }: { name: (typeof FEATURES)[number]["icon"] }) {
       </svg>
     );
   }
-  if (name === "coupon") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 9.5A2.5 2.5 0 0 0 6.5 12 2.5 2.5 0 0 0 4 14.5V18h16v-3.5A2.5 2.5 0 0 0 17.5 12 2.5 2.5 0 0 0 20 9.5V6H4v3.5Z" />
-        <path d="M12 8.5v7" />
-      </svg>
-    );
-  }
-  if (name === "analytics" || name === "crm") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 19V9M10 19V5M16 19v-7M22 19H2" />
-      </svg>
-    );
-  }
-  if (name === "bookings") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="4" y="5.5" width="16" height="14" rx="2" />
-        <path d="M8 3.5v4M16 3.5v4M4 10h16" />
-      </svg>
-    );
-  }
-  if (name === "templates") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="4" y="4" width="7" height="7" rx="1.4" />
-        <rect x="13" y="4" width="7" height="7" rx="1.4" />
-        <rect x="4" y="13" width="7" height="7" rx="1.4" />
-        <rect x="13" y="13" width="7" height="7" rx="1.4" />
-      </svg>
-    );
-  }
-  if (name === "chat") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M5 18.5 6.2 15A7.5 7.5 0 1 1 9 19.2L5 18.5Z" />
-      </svg>
-    );
-  }
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M16 19v-1.2A3.8 3.8 0 0 0 12.2 14H7.8A3.8 3.8 0 0 0 4 17.8V19" />
-      <circle cx="10" cy="8.5" r="3" />
-      <path d="M19 19v-1a3 3 0 0 0-2.2-2.9M16.2 5.6a3 3 0 0 1 0 5.8" />
+      <path d="M4 19V9M10 19V5M16 19v-7M22 19H2" />
     </svg>
   );
 }
@@ -316,7 +211,8 @@ export function WaitlistPage() {
   const [phone, setPhone] = useState("");
   const [sellsAlready, setSellsAlready] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<WaitlistFieldErrors>({});
+  const [formError, setFormError] = useState("");
   const [done, setDone] = useState(false);
   const [count, setCount] = useState(30);
   const [bumped, setBumped] = useState(false);
@@ -341,19 +237,35 @@ export function WaitlistPage() {
     };
   }, []);
 
+  function clearField(field: WaitlistField) {
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  }
+
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    setError("");
+    setFormError("");
+    const parsed = parseWaitlistInput({ fullName, email, phone, sellsAlready });
+    if (!parsed.ok) {
+      setFieldErrors(parsed.errors);
+      return;
+    }
+    setFieldErrors({});
     setBusy(true);
     try {
       const res = await fetch("/api/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName, email, phone, sellsAlready }),
+        body: JSON.stringify(parsed.value),
       });
-      const json = await readJson<{ error?: string; count?: number }>(res, {});
+      const json = await readJson<{ error?: string; errors?: WaitlistFieldErrors; count?: number }>(res, {});
       if (!res.ok) {
-        setError(json.error || "Could not join the waitlist. Try again.");
+        if (json.errors && Object.keys(json.errors).length) setFieldErrors(json.errors);
+        else setFormError(json.error || "Could not join the waitlist. Try again.");
         return;
       }
       if (typeof json.count === "number") {
@@ -364,7 +276,7 @@ export function WaitlistPage() {
       }
       setDone(true);
     } catch {
-      setError("Could not join the waitlist. Try again.");
+      setFormError("Could not join the waitlist. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -402,38 +314,53 @@ export function WaitlistPage() {
               <p>We&apos;ll reach out on WhatsApp and email when Yangaa launches.</p>
             </div>
           ) : (
-            <form className="wl-card" id="join" onSubmit={(event) => void onSubmit(event)}>
-              <label>
+            <form className="wl-card" id="join" noValidate onSubmit={(event) => void onSubmit(event)}>
+              <label className={fieldErrors.fullName ? "is-bad" : ""}>
                 Full Name
                 <input
                   value={fullName}
-                  onChange={(event) => setFullName(event.target.value)}
+                  onChange={(event) => {
+                    setFullName(event.target.value);
+                    clearField("fullName");
+                  }}
                   placeholder="e.g. Chinedu Okafor"
                   autoComplete="name"
-                  required
+                  aria-invalid={Boolean(fieldErrors.fullName)}
+                  className={fieldErrors.fullName ? "is-bad" : ""}
                 />
+                {fieldErrors.fullName ? <span className="wl-field-error">{fieldErrors.fullName}</span> : null}
               </label>
-              <label>
+              <label className={fieldErrors.email ? "is-bad" : ""}>
                 Email Address
                 <input
                   type="email"
                   value={email}
-                  onChange={(event) => setEmail(event.target.value)}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    clearField("email");
+                  }}
                   placeholder="you@business.com"
                   autoComplete="email"
-                  required
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  className={fieldErrors.email ? "is-bad" : ""}
                 />
+                {fieldErrors.email ? <span className="wl-field-error">{fieldErrors.email}</span> : null}
               </label>
-              <label>
+              <label className={fieldErrors.phone ? "is-bad" : ""}>
                 WhatsApp / Phone Number
                 <input
                   type="tel"
                   value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
+                  onChange={(event) => {
+                    setPhone(event.target.value);
+                    clearField("phone");
+                  }}
                   placeholder="+234..."
                   autoComplete="tel"
-                  required
+                  aria-invalid={Boolean(fieldErrors.phone)}
+                  className={fieldErrors.phone ? "is-bad" : ""}
                 />
+                {fieldErrors.phone ? <span className="wl-field-error">{fieldErrors.phone}</span> : null}
               </label>
               <fieldset>
                 <legend>Do you currently run a business?</legend>
@@ -446,7 +373,11 @@ export function WaitlistPage() {
                   </button>
                 </div>
               </fieldset>
-              {error ? <p className="wl-error">{error}</p> : null}
+              {formError ? (
+                <p className="wl-form-error" role="alert">
+                  {formError}
+                </p>
+              ) : null}
               <button className="wl-cta" type="submit" disabled={busy}>
                 {busy ? "Saving…" : "Claim Premium Access →"}
               </button>

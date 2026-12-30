@@ -81,16 +81,10 @@ body:has(.wl) {
 }
 
 .wl-score strong {
-  display: inline-grid;
-  place-items: center;
-  min-width: 42px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: #ff751f;
-  color: #fff;
-  font-size: 16px;
+  color: #ff751f;
+  font-size: 18px;
   font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
 .wl-score.is-up strong {
@@ -218,19 +212,42 @@ body:has(.wl) {
   opacity: 0.7;
 }
 
-.wl-note,
-.wl-error {
+.wl-note {
   margin: 12px 0 0;
   text-align: center;
   font-size: 12px;
-}
-
-.wl-note {
   color: #8b93a7;
 }
 
-.wl-error {
+.wl-field-error,
+.wl-form-error {
   color: #fda4a4;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.wl-field-error {
+  display: block;
+  margin-top: 6px;
+}
+
+.wl-form-error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  border-radius: 12px;
+  background: rgba(127, 29, 29, 0.35);
+  text-align: center;
+}
+
+.wl-card label.is-bad {
+  color: #fecaca;
+}
+
+.wl-card input.is-bad {
+  border-color: #f87171;
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.16);
 }
 
 .wl-success {

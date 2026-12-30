@@ -1,9 +1,12 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { isValidEmail, normalizeEmail } from "@/lib/auth/email";
 import { WAITLIST_COUNT_BASE } from "@/lib/platform/waitlist-launch";
+import { parseWaitlistInput, type WaitlistFieldErrors, type WaitlistInput } from "@/lib/platform/waitlist-input";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+
+export { parseWaitlistInput };
+export type { WaitlistFieldErrors, WaitlistInput };
 
 export type WaitlistLead = {
   id: string;
@@ -12,13 +15,6 @@ export type WaitlistLead = {
   phone: string;
   sells_already: boolean;
   created_at: string;
-};
-
-export type WaitlistInput = {
-  fullName: string;
-  email: string;
-  phone: string;
-  sellsAlready: boolean;
 };
 
 const filePath = path.join(process.cwd(), ".data", "waitlist.json");
@@ -34,25 +30,14 @@ function missingRelation(error: { message?: string } | null) {
   return message.includes("does not exist") || message.includes("schema cache");
 }
 
-function digitsOnly(value: string) {
-  return value.replace(/\D+/g, "");
-}
+export class WaitlistTakenError extends Error {
+  errors: WaitlistFieldErrors;
 
-export function parseWaitlistInput(body: {
-  fullName?: string;
-  email?: string;
-  phone?: string;
-  sellsAlready?: boolean | string;
-}): { ok: true; value: WaitlistInput } | { ok: false; error: string } {
-  const fullName = String(body.fullName || "").trim().replace(/\s+/g, " ");
-  const email = normalizeEmail(String(body.email || ""));
-  const phone = digitsOnly(String(body.phone || ""));
-  const sellsAlready = body.sellsAlready === true || body.sellsAlready === "true" || body.sellsAlready === "yes";
-
-  if (fullName.length < 2 || fullName.length > 80) return { ok: false, error: "Enter your full name." };
-  if (!isValidEmail(email)) return { ok: false, error: "Enter a full email, like you@business.com." };
-  if (phone.length < 10 || phone.length > 15) return { ok: false, error: "Enter a valid WhatsApp or phone number." };
-  return { ok: true, value: { fullName, email, phone, sellsAlready } };
+  constructor(errors: WaitlistFieldErrors) {
+    super(Object.values(errors)[0] || "Already on the waitlist");
+    this.name = "WaitlistTakenError";
+    this.errors = errors;
+  }
 }
 
 async function readFileLeads(): Promise<WaitlistLead[]> {
@@ -138,17 +123,22 @@ async function listStorageLeads(): Promise<WaitlistLead[]> {
   return leads.filter((lead): lead is WaitlistLead => Boolean(lead)).sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
+function takenErrors(leads: WaitlistLead[], input: WaitlistInput): WaitlistFieldErrors {
+  const errors: WaitlistFieldErrors = {};
+  if (leads.some((lead) => lead.email === input.email)) errors.email = "This email is already on the waitlist.";
+  if (leads.some((lead) => lead.phone === input.phone)) errors.phone = "This phone number is already on the waitlist.";
+  return errors;
+}
+
 async function saveFallbackLead(input: WaitlistInput) {
+  const leads = await listFallbackLeads();
+  const taken = takenErrors(leads, input);
+  if (Object.keys(taken).length) throw new WaitlistTakenError(taken);
+  const saved = leadFromInput(input);
   if (allowFileFallback()) {
-    const leads = await readFileLeads();
-    const existing = leads.find((lead) => lead.email === input.email);
-    const saved = leadFromInput(input, existing);
-    const next = existing ? leads.map((lead) => (lead.email === input.email ? saved : lead)) : [saved, ...leads];
-    await writeFileLeads(next);
+    await writeFileLeads([saved, ...leads]);
     return saved;
   }
-  const existing = await readStorageLead(input.email);
-  const saved = leadFromInput(input, existing);
   await saveStorageLead(saved);
   return saved;
 }
@@ -161,20 +151,39 @@ async function listFallbackLeads() {
   return listStorageLeads();
 }
 
+async function takenInDatabase(input: WaitlistInput) {
+  const db = supabaseAdmin();
+  const [emailRes, phoneRes] = await Promise.all([
+    db.from("waitlist").select("id").eq("email", input.email).maybeSingle(),
+    db.from("waitlist").select("id").eq("phone", input.phone).maybeSingle(),
+  ]);
+  const missing = [emailRes.error, phoneRes.error].find((error) => error && missingRelation(error));
+  if (missing) {
+    postgres = false;
+    return null;
+  }
+  if (emailRes.error) throw new Error(emailRes.error.message);
+  if (phoneRes.error) throw new Error(phoneRes.error.message);
+  const errors: WaitlistFieldErrors = {};
+  if (emailRes.data) errors.email = "This email is already on the waitlist.";
+  if (phoneRes.data) errors.phone = "This phone number is already on the waitlist.";
+  return errors;
+}
+
 export async function saveWaitlistLead(input: WaitlistInput): Promise<WaitlistLead> {
   try {
     if (postgres !== false) {
+      const taken = await takenInDatabase(input);
+      if (taken === null) return saveFallbackLead(input);
+      if (Object.keys(taken).length) throw new WaitlistTakenError(taken);
       const { data, error } = await supabaseAdmin()
         .from("waitlist")
-        .upsert(
-          {
-            full_name: input.fullName,
-            email: input.email,
-            phone: input.phone,
-            sells_already: input.sellsAlready,
-          },
-          { onConflict: "email" },
-        )
+        .insert({
+          full_name: input.fullName,
+          email: input.email,
+          phone: input.phone,
+          sells_already: input.sellsAlready,
+        })
         .select("id, full_name, email, phone, sells_already, created_at")
         .single();
       if (!error && data) {
@@ -182,9 +191,13 @@ export async function saveWaitlistLead(input: WaitlistInput): Promise<WaitlistLe
         return asLead(data as Record<string, unknown>);
       }
       if (error && missingRelation(error)) postgres = false;
-      else if (error) throw new Error(error.message);
+      else if (error?.code === "23505") {
+        const again = await takenInDatabase(input);
+        throw new WaitlistTakenError(again && Object.keys(again).length ? again : { email: "This email is already on the waitlist." });
+      } else if (error) throw new Error(error.message);
     }
   } catch (error) {
+    if (error instanceof WaitlistTakenError) throw error;
     if (postgres !== false) throw error instanceof Error ? error : new Error("Could not save waitlist details");
   }
 
