@@ -2,7 +2,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
 import { parsePayments, redactPaymentsForClient } from "@/lib/shop/payments";
 import { bachsDashboardUrls, bachsWebhookSecrets, marketplaceBachsReady } from "@/lib/shop/bachs";
-import { connectReady, ensureInstantPayoutSchedule, ensureShopConnectedAccount, loadShopConnect } from "@/lib/shop/bachs-accounts";
+import { connectReady, ensureInstantPayoutSchedule, ensureShopConnectedAccount, isMerchantEmail, loadShopConnect } from "@/lib/shop/bachs-accounts";
 import { platformFeePercent } from "@/lib/shop/platform-fee";
 import { getShop } from "@/lib/shop/shop";
 import { getAccount } from "@/lib/auth/account";
@@ -73,6 +73,17 @@ export async function PATCH(request: Request) {
     const body = await request.json();
     const db = supabaseAdmin();
     if (body.shop) {
+      if ("email" in body.shop) {
+        const email = String(body.shop.email || "").trim().toLowerCase();
+        if (!isMerchantEmail(email)) {
+          return Response.json(
+            { error: "Use the store owner's own email. Test addresses and Yangaa addresses cannot take payouts." },
+            { status: 400 },
+          );
+        }
+        body.shop.email = email;
+        body.shop.customer_email = email;
+      }
       const { error } = await db.from("shops").update({ ...body.shop, updated_at: new Date().toISOString() }).eq("id", shop.id);
       if (error) return shopError(error);
     }
@@ -110,11 +121,11 @@ export async function PATCH(request: Request) {
       if (error) return shopError(error);
     }
 
+    const fresh = await getShop();
     if (marketplaceBachsReady()) {
-      await ensureShopConnectedAccount(shop);
+      await ensureShopConnectedAccount(fresh);
     }
 
-    const fresh = await getShop();
     const { data: settings } = await db.from("shop_settings").select("*").eq("shop_id", shop.id).maybeSingle();
     let connect = await loadShopConnect(shop.id);
     if (connect.accountId && connect.destinationStatus === "approved") {

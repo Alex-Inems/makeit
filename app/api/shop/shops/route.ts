@@ -11,6 +11,7 @@ import { clearShopCookie, shopCookie } from "@/lib/auth/session";
 import { consented } from "@/lib/shop/policies";
 import { incomingHost } from "@/lib/shop/url";
 import { digitsOnly } from "@/lib/storefront/model";
+import { isMerchantEmail } from "@/lib/shop/bachs-accounts";
 
 export const maxDuration = 180;
 
@@ -80,9 +81,16 @@ export async function POST(request: Request) {
     }
     await assertCanCreateSellMode(account.id, requested);
 
+    const typedEmail = String(body.email || "").trim().toLowerCase();
+    if (typedEmail && !isMerchantEmail(typedEmail)) {
+      return Response.json(
+        { error: "Use the store owner's own email. Test addresses and Yangaa addresses cannot take payouts." },
+        { status: 400 },
+      );
+    }
     const shop = await provisionShop({
       name,
-      email: String(body.email || "").trim() || account.email,
+      email: typedEmail || account.email,
       city: body.city,
       currency: body.currency,
       country_code: body.country_code,

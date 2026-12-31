@@ -9,6 +9,7 @@ import {
 } from "@/lib/shop/bachs";
 import { parsePayments } from "@/lib/shop/payments";
 import { isMissingRelation, type Shop } from "@/lib/shop/shop";
+import { configuredAppDomain } from "@/lib/shop/url";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export type ShopConnect = {
@@ -75,19 +76,39 @@ export function connectReady(connect: ShopConnect) {
 
 const RESERVED_EMAIL_HOSTS = new Set(["test", "example", "invalid", "localhost", "local", "onion", "arpa"]);
 
-function bachsAcceptsEmail(value: string) {
+export function isMerchantEmail(value: string) {
   const email = value.trim().toLowerCase();
   if (!isValidEmail(email)) return false;
   const host = email.split("@")[1] || "";
   const tld = host.split(".").pop() || "";
   if (RESERVED_EMAIL_HOSTS.has(host) || RESERVED_EMAIL_HOSTS.has(tld)) return false;
   if (host === "example.com" || host === "example.net" || host === "example.org" || host.endsWith(".example.com")) return false;
+  const domain = configuredAppDomain() || "yangaa.store";
+  if (host === domain || host.endsWith(`.${domain}`)) return false;
   return true;
 }
 
-export function payoutContactEmail(shop: Pick<Shop, "email" | "customer_email">, accountEmail?: string | null) {
-  const candidates = [accountEmail, shop.customer_email, shop.email];
-  return candidates.map((value) => String(value || "").trim()).find((value) => bachsAcceptsEmail(value)) || "";
+export function payoutContactEmail(
+  shop: Pick<Shop, "email" | "customer_email">,
+  accountEmail?: string | null,
+  blocked: string[] = [],
+) {
+  const skip = new Set(blocked.map((value) => value.trim().toLowerCase()).filter(Boolean));
+  const candidates = [shop.customer_email, shop.email, accountEmail];
+  return (
+    candidates
+      .map((value) => String(value || "").trim())
+      .find((value) => isMerchantEmail(value) && !skip.has(value.toLowerCase())) || ""
+  );
+}
+
+async function platformOwnedEmails() {
+  try {
+    const me = await bachsRequest<{ email?: string; contact_email?: string }>({ method: "GET", path: "/v1/accounts/me" });
+    return [me.email, me.contact_email].map((value) => String(value || "").trim()).filter(Boolean);
+  } catch {
+    return [];
+  }
 }
 
 export async function ensureShopConnectedAccount(shop: Shop) {
@@ -100,8 +121,10 @@ export async function ensureShopConnectedAccount(shop: Shop) {
 
   const account = await getAccount();
   const names = splitPersonName(account?.first_name, account?.last_name, shop.name);
-  const email = payoutContactEmail(shop, account?.email);
-  if (!email) return { connect: existing, error: "Add a real email on your account before connecting payouts." };
+  const email = payoutContactEmail(shop, account?.email, await platformOwnedEmails());
+  if (!email) {
+    return { connect: existing, error: "Add the store owner's own email in Store settings. Payouts cannot use a test address or the Yangaa login." };
+  }
 
   const idempotencyKey = await persistIdempotencyKey("account", `${shop.id}:${email}`, `seller-account-${shop.id}:${email}`);
   try {
@@ -138,8 +161,8 @@ export async function ensureShopConnectedAccount(shop: Shop) {
     return { connect, error: "" };
   } catch (error) {
     const raw = error instanceof BachsApiError ? error.message : "Could not open a payout account.";
-    const message = /not a valid email address|special-use or reserved/i.test(raw)
-      ? "That email cannot open a payout account. Use the email on your Yangaa login and try again."
+    const message = /not a valid email address|special-use or reserved|own email|company.?s domain/i.test(raw)
+      ? "Add the store owner's own email in Store settings. Payouts cannot use a test address or the Yangaa login."
       : raw;
     return { connect: existing, error: message };
   }
