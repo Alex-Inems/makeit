@@ -30,22 +30,14 @@ export default function AuthEnterPage() {
         if (!res.ok) {
           void res
             .json()
-            .then((json: { waitlist?: boolean }) => {
-              window.location.replace("/waitlist");
-            })
+            .then(() => window.location.replace("/waitlist"))
             .catch(() => window.location.replace("/waitlist"));
           return null;
         }
         setSignedIn(true);
-        return preloadDashboard(dest);
-      })
-      .then((result) => {
-        if (cancelled || !result) return;
-        if (!result.signedIn) {
-          window.location.replace("/waitlist");
-          return;
-        }
         setReady(true);
+        void preloadDashboard(dest);
+        return null;
       })
       .catch(() => {
         if (!cancelled) window.location.replace("/waitlist");

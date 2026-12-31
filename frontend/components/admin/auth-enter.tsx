@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 const BEATS = ["CREATE", "MANAGE", "GROW"];
+const STORY_MS = 2200;
 
 export function AuthEnterScreen({
   mode = "story",
@@ -11,15 +12,9 @@ export function AuthEnterScreen({
   mode?: "story" | "hold";
   onComplete?: () => void;
 }) {
-  const [index, setIndex] = useState(0);
-  const [text, setText] = useState("");
-  const [deleting, setDeleting] = useState(false);
-  const [logo, setLogo] = useState(mode === "hold");
   const [reduceMotion, setReduceMotion] = useState(false);
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => setReduceMotion(media.matches);
     sync();
@@ -28,71 +23,34 @@ export function AuthEnterScreen({
   }, []);
 
   useEffect(() => {
-    if (!mounted) return;
-    if (mode === "hold") {
-      const done = window.setTimeout(() => onComplete?.(), 400);
-      return () => window.clearTimeout(done);
-    }
-    if (reduceMotion) {
-      setText(BEATS[index] || "");
-      if (logo) {
-        const done = window.setTimeout(() => onComplete?.(), 450);
-        return () => window.clearTimeout(done);
-      }
-      const pause = window.setTimeout(() => {
-        if (index >= BEATS.length - 1) {
-          setLogo(true);
-          return;
-        }
-        setIndex((current) => current + 1);
-      }, 350);
-      return () => window.clearTimeout(pause);
-    }
-    if (logo) {
-      const done = window.setTimeout(() => onComplete?.(), 450);
-      return () => window.clearTimeout(done);
-    }
+    const wait = mode === "hold" ? 400 : reduceMotion ? 900 : STORY_MS;
+    const done = window.setTimeout(() => onComplete?.(), wait);
+    return () => window.clearTimeout(done);
+  }, [mode, onComplete, reduceMotion]);
 
-    const word = BEATS[index];
-    if (!word) {
-      setLogo(true);
-      return;
-    }
-
-    if (!deleting && text === word) {
-      const pause = window.setTimeout(() => setDeleting(true), 220);
-      return () => window.clearTimeout(pause);
-    }
-
-    if (deleting && text === "") {
-      setDeleting(false);
-      if (index >= BEATS.length - 1) {
-        setLogo(true);
-        return;
-      }
-      setIndex((current) => current + 1);
-      return;
-    }
-
-    const tick = window.setTimeout(() => {
-      setText(deleting ? word.slice(0, Math.max(0, text.length - 1)) : word.slice(0, text.length + 1));
-    }, deleting ? 18 : 36);
-    return () => window.clearTimeout(tick);
-  }, [deleting, index, logo, mode, mounted, onComplete, reduceMotion, text]);
+  if (mode === "hold") {
+    return (
+      <main className="auth-enter" aria-hidden="true">
+        <div className="auth-enter-stage">
+          <div className="auth-enter-logo">
+            <img src="/yangaa-logo.png" alt="" />
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="auth-enter" aria-live="polite">
       <div className="auth-enter-stage">
-        {logo || (mounted && mode === "hold") ? (
-          <div className="auth-enter-logo">
-            <img src="/yangaa-logo.png" alt="Yangaa" />
-          </div>
-        ) : (
-          <h1 className="auth-enter-word">
-            <span>{text || "\u00a0"}</span>
-            <span className="auth-enter-caret" aria-hidden="true" />
-          </h1>
-        )}
+        <div className="auth-enter-logo">
+          <img src="/yangaa-logo.png" alt="Yangaa" />
+        </div>
+        <h1 className="auth-enter-words">
+          {BEATS.map((word) => (
+            <span key={word}>{word}</span>
+          ))}
+        </h1>
       </div>
     </main>
   );
