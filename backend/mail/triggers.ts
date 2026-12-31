@@ -3,6 +3,7 @@ import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { isMissingRelation } from "@/lib/shop/shop";
 import { enqueueShopEmail, processEmailQueue } from "@/backend/mail/queue";
+import { fillMail, renderPlatformMail } from "@/backend/mail/templates";
 
 const DEFAULTS: Record<string, { subject: string; paragraphs: (shop: string) => string[] }> = {
   subscriber_joined: {
@@ -41,11 +42,14 @@ export async function runShopAutomations(input: { shopId: string; trigger: strin
     rows.length || input.trigger === "abandoned_checkout" || !fallback
       ? rows
       : [{ id: "default", trigger: input.trigger, definition: null } as AutomationRow];
+  const platform = fallback ? await renderPlatformMail(input.trigger, { shop: shopName }) : null;
   for (const row of jobs) {
     const customSubject = String(row.definition?.subject || "").trim();
     const customBody = String(row.definition?.body || "").trim();
-    const subject = customSubject || fallback?.subject || "A note from the shop";
-    const paragraphs = customBody ? customBody.split(/\n+/).filter(Boolean) : fallback?.paragraphs(shopName) || [shopName];
+    const subject = fillMail(customSubject || platform?.subject || fallback?.subject || "A note from the shop", { shop: shopName });
+    const paragraphs = customBody
+      ? fillMail(customBody, { shop: shopName }).split(/\n+/).filter(Boolean)
+      : platform?.paragraphs || fallback?.paragraphs(shopName) || [shopName];
     await enqueueShopEmail({
       shopId: input.shopId,
       kind: `automation:${input.trigger}`,
@@ -57,8 +61,9 @@ export async function runShopAutomations(input: { shopId: string; trigger: strin
   }
 }
 
-export async function queueCampaign(shopId: string, input: { name: string; subject: string; body: string }) {
+export async function queueCampaign(shopId: string, input: { name: string; subject: string; body: string; to?: string }) {
   const db = supabaseAdmin();
+  const one = input.to?.trim().toLowerCase() || "";
   const { data: campaign, error } = await db
     .from("marketing_campaigns")
     .insert({
@@ -70,13 +75,13 @@ export async function queueCampaign(shopId: string, input: { name: string; subje
     .select("id")
     .single();
   if (error || !campaign) throw new Error(error?.message || "Could not save the campaign");
-  const { data: people, error: peopleError } = await db
-    .from("customers")
-    .select("email")
-    .eq("shop_id", shopId)
-    .eq("accepts_marketing", true)
-    .limit(1000);
+  let query = db.from("customers").select("email").eq("shop_id", shopId).eq("accepts_marketing", true);
+  if (one) query = query.ilike("email", one);
+  const { data: people, error: peopleError } = await query.limit(one ? 1 : 1000);
   if (peopleError) throw new Error(peopleError.message);
+  if (one && !(people ?? []).some((person) => String(person.email || "").trim().toLowerCase() === one)) {
+    throw new Error("That person is not on this shop's subscriber list.");
+  }
   const paragraphs = input.body.split(/\n+/).filter(Boolean);
   let queued = 0;
   for (const person of people ?? []) {

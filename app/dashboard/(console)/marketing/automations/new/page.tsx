@@ -21,20 +21,14 @@ export default function Page() {
     setSaving(true);
     setError("");
     const form = new FormData(event.currentTarget);
-    const res = await fetch("/api/shop/resources", {
+    const res = await fetch("/api/shop/mail/automations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        type: "automations",
-        row: {
-          name: form.get("name"),
-          trigger,
-          enabled: true,
-          definition: {
-            subject: form.get("subject"),
-            body: form.get("body"),
-          },
-        },
+        name: form.get("name"),
+        trigger,
+        subject: form.get("subject"),
+        body: form.get("body"),
       }),
     });
     const json = await res.json().catch(() => ({}));
@@ -49,7 +43,7 @@ export default function Page() {
   return (
     <div className="mkt-page">
       <MarketingBack href="/dashboard/marketing/automations">Back to automations</MarketingBack>
-      <MarketingHeader title="Create automation" subtitle="Choose when this follow-up should run." />
+      <MarketingHeader title="Add an automatic email" subtitle="Use {{shop}} for the shop name. A second email on the same moment sends as well." />
       <form onSubmit={onSubmit} className="mkt-form">
         <label className="mkt-field">
           Automation name
@@ -57,11 +51,11 @@ export default function Page() {
         </label>
         <label className="mkt-field">
           Subject
-          <input name="subject" placeholder="You left something in the cart" className="mkt-input" />
+          <input name="subject" required placeholder="You left something in the cart" className="mkt-input" />
         </label>
         <label className="mkt-field">
           Message
-          <textarea name="body" placeholder="Leave blank to use the standard note for this trigger." className="mkt-input" rows={4} />
+          <textarea name="body" required placeholder={"Thanks for joining {{shop}}.\n\nNew drops and notes will come to this inbox."} className="mkt-input" rows={6} />
         </label>
         <div>
           <p className="mkt-field-label">Trigger</p>

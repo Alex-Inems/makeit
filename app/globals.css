@@ -2048,6 +2048,8 @@ a.onboard-back {
 
 .mkt-cta {
   display: inline-flex;
+  border: 0;
+  cursor: pointer;
   height: 44px;
   align-items: center;
   justify-content: center;

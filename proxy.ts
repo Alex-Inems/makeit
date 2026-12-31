@@ -108,7 +108,9 @@ export async function proxy(request: NextRequest) {
     pathname === "/admin/orders" ||
     pathname === "/admin/merchants" ||
     pathname === "/admin/waitlist" ||
-    pathname.startsWith("/admin/waitlist/")
+    pathname.startsWith("/admin/waitlist/") ||
+    pathname === "/admin/mail" ||
+    pathname.startsWith("/admin/mail/")
   ) {
     if (hostSlug || (hostname && !isPlatformApex(hostname))) {
       return redirectToHost(request, platformHost(request), pathname);

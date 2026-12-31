@@ -48,7 +48,7 @@ export const resourceMap = {
     table: "marketing_campaigns",
     select: "id, name, status, channel, budget, starts_at, ends_at",
   },
-  automations: { table: "automations", select: "id, name, trigger, enabled, created_at" },
+  automations: { table: "automations", select: "id, name, trigger, enabled, definition, created_at" },
   reports: { table: "reports", select: "id, name, category" },
   domains: { table: "domains", select: "id, host, ssl_enabled, kind" },
   webhooks: { table: "webhooks", select: "id, address, topic, format, created_at" },

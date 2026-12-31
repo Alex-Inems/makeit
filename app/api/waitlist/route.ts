@@ -24,16 +24,14 @@ export async function POST(request: Request) {
     await saveWaitlistLead(parsed.value);
     try {
       const { enqueuePlatformEmail, processEmailQueue } = await import("@/backend/mail/queue");
+      const { renderPlatformMail } = await import("@/backend/mail/templates");
+      const mail = await renderPlatformMail("waitlist", { name: parsed.value.fullName });
       await enqueuePlatformEmail({
         kind: "waitlist",
         dedupeKey: `waitlist:${parsed.value.email}`,
         to: parsed.value.email,
-        subject: "You are on the Yangaa waitlist",
-        paragraphs: [
-          `Thanks ${parsed.value.fullName}. You are on the list.`,
-          "Yangaa is a website for digital products, physical products, and bookings, with a free subdomain.",
-          "We will email you when premium access opens.",
-        ],
+        subject: mail.subject,
+        paragraphs: mail.paragraphs,
       });
       await processEmailQueue(5);
     } catch {

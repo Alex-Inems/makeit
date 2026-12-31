@@ -20,13 +20,10 @@ export type MailDraft = {
 
 export { mailDocument } from "@/backend/mail/document";
 
-const TEST_RECIPIENT = "inema9886@gmail.com";
-
 export function mailRecipientAllowed(to: string) {
   const raw = process.env.MAIL_ONLY_TO?.trim().toLowerCase();
-  if (raw === "*" || raw === "all") return true;
-  const only = raw || TEST_RECIPIENT;
-  return to.trim().toLowerCase() === only;
+  if (!raw || raw === "*" || raw === "all") return true;
+  return to.trim().toLowerCase() === raw;
 }
 
 export async function enqueueEmail(draft: MailDraft) {
@@ -90,10 +87,11 @@ export async function enqueueShopEmail(input: {
 }) {
   const shop = await loadShop(input.shopId);
   if (!shop) return { queued: false as const };
-  const doc = mailDocument(input.subject, [
-    ...input.paragraphs,
-    `This note is from ${shop.name}. Reply to this email if you want them to stop.`,
-  ]);
+  const doc = mailDocument(
+    input.subject,
+    [...input.paragraphs, `This note is from ${shop.name}. Reply to this email if you want them to stop.`],
+    { kind: "letter", letter: shop.name.trim().charAt(0) || "S" },
+  );
   return enqueueEmail({
     shopId: shop.id,
     kind: input.kind,

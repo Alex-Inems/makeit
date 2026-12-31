@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MarketingBack, MarketingHeader } from "@/components/admin/marketing-ui";
 
 const CHANNELS = ["Email", "WhatsApp", "SMS"] as const;
@@ -11,6 +11,18 @@ export default function Page() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [channel, setChannel] = useState<(typeof CHANNELS)[number]>("Email");
+  const [audience, setAudience] = useState<"all" | "one">("all");
+  const [subscribers, setSubscribers] = useState<Array<{ id: string; email: string }>>([]);
+
+  useEffect(() => {
+    void fetch("/api/shop/resources?type=customers")
+      .then(async (res) => {
+        const json = await res.json();
+        const rows = (json.rows ?? []) as Array<{ id: string; email?: string; accepts_marketing?: boolean }>;
+        setSubscribers(rows.filter((row) => row.accepts_marketing && row.email).map((row) => ({ id: row.id, email: String(row.email) })));
+      })
+      .catch(() => undefined);
+  }, []);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -29,6 +41,7 @@ export default function Page() {
         name: form.get("name"),
         subject: form.get("subject"),
         body: form.get("body"),
+        to: audience === "one" ? form.get("subscriber") : "",
       }),
     });
     const json = await res.json().catch(() => ({}));
@@ -58,6 +71,34 @@ export default function Page() {
           <textarea name="body" required placeholder="Write the note your subscribers will read." className="mkt-input" rows={5} />
         </label>
         <div>
+          <p className="mkt-field-label">Who receives it</p>
+          <div className="mkt-type-grid">
+            <button type="button" onClick={() => setAudience("all")} className={`mkt-type ${audience === "all" ? "is-on" : ""}`}>
+              <span className="mkt-card-title">All subscribers</span>
+              <span className="mkt-card-copy">Everyone who agreed to hear from the shop.</span>
+            </button>
+            <button type="button" onClick={() => setAudience("one")} className={`mkt-type ${audience === "one" ? "is-on" : ""}`}>
+              <span className="mkt-card-title">One subscriber</span>
+              <span className="mkt-card-copy">Send this note to a single person on the list.</span>
+            </button>
+          </div>
+        </div>
+        {audience === "one" ? (
+          <label className="mkt-field">
+            Subscriber
+            <select name="subscriber" required className="mkt-input" defaultValue="">
+              <option value="" disabled>
+                {subscribers.length ? "Choose a subscriber" : "No subscribers yet"}
+              </option>
+              {subscribers.map((person) => (
+                <option key={person.id} value={person.email}>
+                  {person.email}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        <div>
           <p className="mkt-field-label">Channel</p>
           <div className="mkt-type-grid">
             {CHANNELS.map((item) => (
@@ -70,7 +111,7 @@ export default function Page() {
         </div>
         {error ? <p className="text-[14px] text-danger">{error}</p> : null}
         <button type="submit" disabled={saving} className="mkt-cta">
-          {saving ? "Sending…" : "Send to subscribers"}
+          {saving ? "Sending…" : audience === "one" ? "Send to this subscriber" : "Send to subscribers"}
         </button>
       </form>
     </div>
