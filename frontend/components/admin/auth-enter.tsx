@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 
-const BEATS = ["CREATE", "MANAGE", "GROW"];
-const STORY_MS = 2200;
+const LINE = "Create. Manage. Grow.";
+const TYPE_MS = 72;
+const READ_MS = 700;
 
 export function AuthEnterScreen({
   mode = "story",
@@ -12,6 +13,7 @@ export function AuthEnterScreen({
   mode?: "story" | "hold";
   onComplete?: () => void;
 }) {
+  const [text, setText] = useState("");
   const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
@@ -23,33 +25,34 @@ export function AuthEnterScreen({
   }, []);
 
   useEffect(() => {
-    const wait = mode === "hold" ? 400 : reduceMotion ? 900 : STORY_MS;
-    const done = window.setTimeout(() => onComplete?.(), wait);
+    if (mode === "hold") {
+      const done = window.setTimeout(() => onComplete?.(), 400);
+      return () => window.clearTimeout(done);
+    }
+    if (reduceMotion) {
+      const done = window.setTimeout(() => onComplete?.(), 900);
+      return () => window.clearTimeout(done);
+    }
+    if (text.length < LINE.length) {
+      const tick = window.setTimeout(() => setText(LINE.slice(0, text.length + 1)), TYPE_MS);
+      return () => window.clearTimeout(tick);
+    }
+    const done = window.setTimeout(() => onComplete?.(), READ_MS);
     return () => window.clearTimeout(done);
-  }, [mode, onComplete, reduceMotion]);
+  }, [mode, onComplete, reduceMotion, text]);
 
   if (mode === "hold") {
-    return (
-      <main className="auth-enter" aria-hidden="true">
-        <div className="auth-enter-stage">
-          <div className="auth-enter-logo">
-            <img src="/yangaa-logo.png" alt="" />
-          </div>
-        </div>
-      </main>
-    );
+    return <main className="auth-enter" aria-hidden="true" />;
   }
+
+  const shown = reduceMotion ? LINE : text;
 
   return (
     <main className="auth-enter" aria-live="polite">
       <div className="auth-enter-stage">
-        <div className="auth-enter-logo">
-          <img src="/yangaa-logo.png" alt="Yangaa" />
-        </div>
         <h1 className="auth-enter-words">
-          {BEATS.map((word) => (
-            <span key={word}>{word}</span>
-          ))}
+          <span>{shown || "\u00a0"}</span>
+          <span className="auth-enter-caret" aria-hidden="true" />
         </h1>
       </div>
     </main>

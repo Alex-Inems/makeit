@@ -2333,23 +2333,21 @@ body:has(.auth-enter) {
 }
 
 .auth-enter-stage {
-  width: min(440px, 100%);
+  width: min(560px, 100%);
 }
 
 .auth-enter-words {
-  display: grid;
-  gap: 10px;
-  margin: 22px 0 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  margin: 0;
   color: #fff;
   font-family: var(--font-manrope), Manrope, sans-serif;
-  font-size: clamp(26px, 7.4vw, 42px);
+  font-size: clamp(18px, 5.6vw, 36px);
   font-weight: 500;
   letter-spacing: -0.03em;
   line-height: 1;
-}
-
-.auth-enter-words span {
-  display: block;
+  white-space: nowrap;
 }
 
 .auth-enter-caret {
@@ -2381,7 +2379,7 @@ body:has(.auth-enter) {
   }
 
   .auth-enter-words {
-    font-size: clamp(24px, 8vw, 34px);
+    font-size: clamp(16px, 4.6vw, 28px);
   }
 
   .auth-enter-logo img {
@@ -2398,7 +2396,7 @@ body:has(.auth-enter) {
   }
 
   .auth-enter-words {
-    font-size: clamp(22px, 6.4vh, 34px);
+    font-size: clamp(16px, 4.8vh, 30px);
   }
 }
 
