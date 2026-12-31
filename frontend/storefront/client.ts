@@ -14,8 +14,11 @@ export function storeHref(href: string, _pathname?: string, preview?: string | n
   if (nested) return nested[1] || "/";
   const path = href === "/" ? "/" : href.startsWith("/") ? href : `/${href}`;
   const look =
-    preview ||
-    (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("preview_template") : null);
+    arguments.length >= 3
+      ? preview
+      : typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("preview_template")
+        : null;
   if (!look) return path;
   const url = new URL(path, "http://makeit.local");
   url.searchParams.set("preview_template", look);

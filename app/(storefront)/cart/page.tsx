@@ -11,6 +11,7 @@ import { emptyCart } from "@/lib/storefront/empty";
 import { ProductImage } from "@/components/storefront/placeholder";
 import { QuantityStepper } from "@/components/storefront/quantity-stepper";
 import Template2CartPage from "@/components/storefront/template2/cart-page";
+import { offerKind, offerNote } from "@/lib/storefront/product-type";
 import { useStoreTemplate } from "@/lib/storefront/use-store-template";
 
 type Cart = {
@@ -40,6 +41,7 @@ function CartBody() {
   const [signedIn, setSignedIn] = useState(false);
   const [error, setError] = useState("");
   const currency = "NGN";
+  const [orisis, setOrisis] = useState(false);
 
   async function load() {
     try {
@@ -53,6 +55,7 @@ function CartBody() {
   }
 
   useEffect(() => {
+    setOrisis(document.querySelector(".store-app")?.classList.contains("is-store-orisis") ?? false);
     void load();
     void storeFetch("/api/shop/account", undefined, pathname)
       .then((res) => res.json())
@@ -91,7 +94,7 @@ function CartBody() {
 
   return (
     <main className="sf-page">
-      <h1 className="sf-title">Cart</h1>
+      <h1 className="sf-title">{orisis ? "Pay" : "Cart"}</h1>
       {(cart.lines ?? []).length === 0 ? (
         <div className="sf-empty sf-empty-art">
           <img src={emptyCart.image} alt="" width="640" height="640" />
@@ -113,12 +116,15 @@ function CartBody() {
                   <p className="sf-price" style={{ margin: 0 }}>
                     {formatMoney(line.price, currency)}
                   </p>
+                  {orisis ? <p className="or-access-note">{offerNote(line)}</p> : null}
                   <div className="sf-line-row">
-                    <QuantityStepper
-                      value={line.quantity}
-                      max={line.stock}
-                      onChange={(next) => void update(line, next)}
-                    />
+                    {orisis ? null : (
+                      <QuantityStepper
+                        value={line.quantity}
+                        max={line.stock}
+                        onChange={(next) => void update(line, next)}
+                      />
+                    )}
                     <button type="button" className="sf-icon-btn" aria-label={`Remove ${line.title}`} onClick={() => void update(line, 0)}>
                       <RemoveIcon />
                     </button>
@@ -136,7 +142,7 @@ function CartBody() {
             className="sf-cta"
             style={{ marginTop: 16 }}
           >
-            {signedIn ? "Pay now" : "Sign in to pay"}
+            {signedIn ? (orisis && cart.lines.every((line) => offerKind(line) === "book") ? "Pay to book" : "Pay") : "Sign in to pay"}
           </Link>
         </>
       )}

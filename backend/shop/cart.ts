@@ -88,7 +88,14 @@ export async function customerLinePrices<T extends { price: number; variant_id?:
   });
 }
 
-export async function addToCart(variantId: string, quantity: number, shop?: Shop) {
+export async function accessOnlyCart(shopId: string, preview?: string | null) {
+  if (preview === "orisis") return true;
+  const { data } = await supabaseAdmin().from("shop_settings").select("brand").eq("shop_id", shopId).maybeSingle();
+  const look = (data?.brand as { store_look?: string } | null)?.store_look;
+  return look === "orisis";
+}
+
+export async function addToCart(variantId: string, quantity: number, shop?: Shop, single = false) {
   const db = supabaseAdmin();
   const current = shop ?? (await getStorefrontShop());
   const checkout = await getOrCreateCheckout(current);
@@ -108,22 +115,23 @@ export async function addToCart(variantId: string, quantity: number, shop?: Shop
   const existing = (checkout.checkout_line_items as Array<{ id: string; variant_id: string; quantity: number }>).find(
     (line) => line.variant_id === variantId,
   );
+  const nextQuantity = single ? 1 : existing ? existing.quantity + quantity : quantity;
   if (existing) {
     await db
       .from("checkout_line_items")
-      .update({ quantity: existing.quantity + quantity })
+      .update({ quantity: nextQuantity })
       .eq("id", existing.id);
   } else {
     await db.from("checkout_line_items").insert({
       checkout_id: checkout.id,
       variant_id: variantId,
       title,
-      quantity,
+      quantity: single ? 1 : quantity,
       price: pricedForCustomer(Number(variant.price) || 0).customer,
     });
   }
   const { data: lines } = await db.from("checkout_line_items").select("*").eq("checkout_id", checkout.id);
-  const totals = await totalsForLines(lines ?? [], current);
+  const totals = await totalsForLines(lines ?? [], current, single ? { digitalOnly: true } : undefined);
   await db
     .from("checkouts")
     .update({
@@ -153,7 +161,7 @@ export async function enrichCartLines(
   const db = supabaseAdmin();
   const { data } = await db
     .from("product_variants")
-    .select("id, title, option1, option2, option3, compare_at_price, image_id, inventory_items(inventory_levels(available)), products(title, product_media(id, src, alt, position))")
+    .select("id, title, option1, option2, option3, compare_at_price, image_id, inventory_items(inventory_levels(available)), products(title, product_type, is_digital, product_media(id, src, alt, position))")
     .in("id", ids);
   const byId = new Map((data ?? []).map((row) => [row.id, row]));
   return lines.map((line) => {
@@ -170,7 +178,7 @@ export async function enrichCartLines(
         }
       | null
       | undefined;
-    const product = variant?.products as { title?: string; product_media?: Array<{ id?: string; src?: string | null; alt?: string | null; position?: number }> } | Array<{ title?: string; product_media?: Array<{ id?: string; src?: string | null; alt?: string | null; position?: number }> }> | null;
+    const product = variant?.products as { title?: string; product_type?: string | null; is_digital?: boolean | null; product_media?: Array<{ id?: string; src?: string | null; alt?: string | null; position?: number }> } | Array<{ title?: string; product_type?: string | null; is_digital?: boolean | null; product_media?: Array<{ id?: string; src?: string | null; alt?: string | null; position?: number }> }> | null;
     const prod = Array.isArray(product) ? product[0] : product;
     const media = (prod?.product_media ?? []).slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
     const match = variant?.image_id ? media.find((item) => item.id === variant.image_id) : media[0];
@@ -190,6 +198,8 @@ export async function enrichCartLines(
       stock,
       variant_title: variantTitle,
       compare_at_price: variant?.compare_at_price ?? null,
+      product_type: prod?.product_type ?? null,
+      is_digital: Boolean(prod?.is_digital),
     };
   });
 }

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { shopError } from "@/lib/shop/guard";
-import { addToCart, cartCookieName, CART_COOKIE, customerLinePrices, enrichCartLines, getCartToken, getOrCreateCheckout, totalsForLines } from "@/lib/shop/cart";
+import { accessOnlyCart, addToCart, cartCookieName, CART_COOKIE, customerLinePrices, enrichCartLines, getCartToken, getOrCreateCheckout, totalsForLines } from "@/lib/shop/cart";
 import { peekStorefrontShop } from "@/lib/shop/shop";
 
 const empty = { token: null, lines: [], subtotal: 0, shipping: 0, tax: 0, total: 0 };
@@ -38,7 +38,8 @@ export async function GET(request: Request) {
     const stored = cartLines(data.checkout_line_items);
     const priced = await customerLinePrices(stored);
     const lines = await enrichCartLines(priced);
-    const totals = await totalsForLines(priced, shop);
+    const single = await accessOnlyCart(shop.id, new URL(request.url).searchParams.get("preview_template"));
+    const totals = await totalsForLines(priced, shop, single ? { digitalOnly: true } : undefined);
     return Response.json({ token: data.token, checkout_id: data.id, lines, ...totals });
   } catch (error) {
     return shopError(error as { message?: string });
@@ -50,7 +51,8 @@ export async function POST(request: Request) {
     const shop = await peekStorefrontShop(request);
     if (!shop) return Response.json({ error: "Store not found" }, { status: 404 });
     const body = await request.json();
-    const result = await addToCart(String(body.variant_id), Number(body.quantity || 1), shop);
+    const single = await accessOnlyCart(shop.id, new URL(request.url).searchParams.get("preview_template"));
+    const result = await addToCart(String(body.variant_id), Number(body.quantity || 1), shop, single);
     const res = NextResponse.json(result);
     res.cookies.set(cartCookieName(shop.id), result.token, { path: "/", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 14 });
     return res;
@@ -73,7 +75,8 @@ export async function PATCH(request: Request) {
     const checkout = await getOrCreateCheckout(shop);
     const { data: lines } = await db.from("checkout_line_items").select("*").eq("checkout_id", checkout.id);
     const priced = await customerLinePrices(cartLines(lines));
-    const totals = await totalsForLines(priced, shop);
+    const single = await accessOnlyCart(shop.id, new URL(request.url).searchParams.get("preview_template"));
+    const totals = await totalsForLines(priced, shop, single ? { digitalOnly: true } : undefined);
     await db
       .from("checkouts")
       .update({ subtotal_price: totals.subtotal, total_tax: totals.tax, total_price: totals.total })

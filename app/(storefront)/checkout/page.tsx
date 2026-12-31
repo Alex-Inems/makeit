@@ -12,6 +12,7 @@ import {
   type PublicPay,
   normalizeMethod,
 } from "@/lib/shop/payments";
+import { offerNote } from "@/lib/storefront/product-type";
 import { storeFetch } from "@/lib/storefront/client";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
 
@@ -26,11 +27,13 @@ function CheckoutBody() {
   const hrefRef = useRef(storeHref);
   hrefRef.current = storeHref;
   const [total, setTotal] = useState<number | null>(null);
-  const [lines, setLines] = useState<Array<{ id?: string; title?: string; quantity?: number; price?: number }>>([]);
+  const [lines, setLines] = useState<Array<{ id?: string; title?: string; quantity?: number; price?: number; product_type?: string | null; is_digital?: boolean | null }>>([]);
+  const [orisis, setOrisis] = useState(false);
   const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
+    setOrisis(document.querySelector(".store-app")?.classList.contains("is-store-orisis") ?? false);
 
     async function start() {
       const accountRes = await storeFetch("/api/shop/account", undefined, pathname);
@@ -134,7 +137,7 @@ function CheckoutBody() {
 
   return (
     <main className="sf-page sf-checkout">
-      <p className="sf-meta">Checkout</p>
+      <p className="sf-meta">{orisis ? "Access" : "Checkout"}</p>
       <h1 className="sf-title">Pay</h1>
       {lines.length ? (
         <ul>
@@ -142,8 +145,10 @@ function CheckoutBody() {
             <li key={line.id || line.title} className="sf-line">
               <div className="sf-line-body">
                 <p className="sf-line-name">
-                  {line.title} × {line.quantity || 1}
+                  {line.title}
+                  {orisis ? null : <span className="sf-line-qty"> × {line.quantity || 1}</span>}
                 </p>
+                {orisis ? <p className="or-access-note">{offerNote(line)}</p> : null}
                 <p className="sf-price" style={{ margin: 0 }}>
                   {formatMoney((line.price || 0) * (line.quantity || 1))}
                 </p>
@@ -169,6 +174,7 @@ function CheckoutBody() {
         <p className="sf-pay-status">Opening the payment page</p>
       )}
       <p className="sf-fine">
+        {orisis ? "Nothing is shipped. A download, a stream, or the booking opens after payment. " : null}
         This total is the store price plus Yangaa’s fee. The next page adds the payment fee and shows it before you pay. By continuing you agree to this store’s{" "}
         <Link href={storeHref("/policies/terms-of-service", pathname)}>terms</Link> and{" "}
         <Link href={storeHref("/policies/privacy-policy", pathname)}>privacy notice</Link>.

@@ -8,6 +8,7 @@ import { brandCopy } from "@/lib/storefront/defaults";
 import { formatMoney } from "@/lib/shop/money";
 import { listableProducts, primaryVariant, sortedMedia, stripHtml, type StoreBrand, type StoreProduct } from "@/lib/storefront/model";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
+import { offerCta, offerNote } from "@/lib/storefront/product-type";
 import { LookCatalog, overviewOf, photoOf, type ListingProps } from "./kit";
 import type { UkemaArticle } from "./ukema";
 
@@ -253,7 +254,7 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
                   </p>
                   <Link className="or-join" href={href(`/products/${product.handle}`)}>
                     <JoinIcon />
-                    Get {product.title}
+                    {offerCta(product)}
                   </Link>
                 </article>
               );
@@ -356,9 +357,10 @@ export function OrisisProduct({ product, brand }: { product: StoreProduct; brand
         {deck ? <p className="or-deck">{deck}</p> : null}
         {media?.src ? <img src={media.src} alt={media.alt || product.title} /> : null}
         <p className="or-price">{formatMoney(variant?.price ?? 0, brand.currency)}</p>
+        <p className="or-deck">{offerNote(product)}</p>
         <button type="button" className="or-join" disabled={!variant || adding} onClick={() => void addToCart()}>
           <JoinIcon />
-          {adding ? "Adding…" : variant ? `Get ${product.title}` : "Unavailable"}
+          {adding ? "Opening…" : variant ? offerCta(product) : "Unavailable"}
         </button>
       </section>
       {contents.length ? (

@@ -125,6 +125,8 @@ export type CartLine = {
   stock?: number | null;
   variant_title?: string | null;
   compare_at_price?: number | null;
+  product_type?: string | null;
+  is_digital?: boolean | null;
 };
 
 function asArray<T>(value: T | T[] | null | undefined): T[] {

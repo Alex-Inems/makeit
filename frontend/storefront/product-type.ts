@@ -49,6 +49,32 @@ export function productCardCta(product: Pick<StoreProduct, "product_type" | "is_
   return "Add";
 }
 
+export type OfferKind = "download" | "stream" | "course" | "book";
+
+export function offerKind(product: Pick<StoreProduct, "product_type" | "is_digital">): OfferKind {
+  const chip = productTypeChip(product);
+  if (chip === "Stream") return "stream";
+  if (chip === "Course" || chip === "Membership") return "course";
+  if (chip === "Digital" || chip === "Bundle" || product.is_digital) return "download";
+  return "book";
+}
+
+export function offerCta(product: Pick<StoreProduct, "product_type" | "is_digital">) {
+  const kind = offerKind(product);
+  if (kind === "stream") return "Pay to stream";
+  if (kind === "course") return "Enroll";
+  if (kind === "download") return "Pay for the download";
+  return "Book";
+}
+
+export function offerNote(product: Pick<StoreProduct, "product_type" | "is_digital">) {
+  const kind = offerKind(product);
+  if (kind === "stream") return "Pay once. Streaming opens after payment.";
+  if (kind === "course") return "Pay once. The course opens after payment.";
+  if (kind === "download") return "Pay once. The download opens after payment.";
+  return "Pay to book this service.";
+}
+
 export function productPageCta(product: Pick<StoreProduct, "product_type" | "is_digital">) {
   const chip = productTypeChip(product);
   if (product.is_digital && !chip) return "Add download to cart";

@@ -610,6 +610,17 @@ button.or-join {
   background: #161616;
 }
 
+.store-app.is-store-orisis .sf-qty,
+.store-app.is-store-orisis .sf-line-qty {
+  display: none;
+}
+
+.or-access-note {
+  margin: 0;
+  color: inherit;
+  font-size: 0.95rem;
+}
+
 html:has(.store-app.is-store-orisis.is-light),
 body:has(.store-app.is-store-orisis.is-light),
 .store-app.is-store-orisis.is-light,
