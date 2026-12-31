@@ -14,9 +14,10 @@ export const STORE_LOOKS = [
   { id: "akoko", name: "Akoko", physical: false, layout: "1" as const },
   { id: "campus", name: "Campus", physical: false, layout: "1" as const },
   { id: "ukema", name: "Ukema", physical: false, layout: "1" as const },
+  { id: "orisis", name: "Orisis", physical: false, layout: "1" as const },
 ];
 
-export const EDITORIAL_LOOKS = new Set(["formrest", "folio", "akoko", "campus", "ukema"]);
+export const EDITORIAL_LOOKS = new Set(["formrest", "folio", "akoko", "campus", "ukema", "orisis"]);
 
 export function isEditorialLook(look?: string | null) {
   return Boolean(look && EDITORIAL_LOOKS.has(look));
@@ -158,6 +159,18 @@ const LOOK_VARS: Record<string, Record<string, string>> = {
     "--link": "#1b2a4a",
     "--cta-bg": "#1b2a4a",
     "--cta-fg": "#f7f3ea",
+  },
+  orisis: {
+    "--bg": "#000000",
+    "--surface": "#111111",
+    "--border": "#222222",
+    "--text": "#efefef",
+    "--text-secondary": "#e8e8e8",
+    "--text-muted": "#b5b5b5",
+    "--primary": "#ffffff",
+    "--link": "#ffffff",
+    "--cta-bg": "#ffffff",
+    "--cta-fg": "#000000",
   },
   ukema: {
     "--bg": "#ffffff",

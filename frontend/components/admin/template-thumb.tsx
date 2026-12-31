@@ -20,6 +20,19 @@ function Product({ src, title, price }: { src: string; title: string; price: str
 }
 
 export function TemplateThumb({ id, name }: { id: string; name: string }) {
+  if (id === "orisis") {
+    return (
+      <div className="flex h-full flex-col bg-black px-2 py-2 text-white">
+        <div className="flex items-center justify-between text-[8px]">
+          <span className="italic">DK</span>
+          <span>≡</span>
+        </div>
+        <p className="mt-3 text-center text-[7px] tracking-[0.2em]">{name.toUpperCase()}</p>
+        <p className="mt-1 text-center text-[11px] font-black leading-tight">Work. Write. Live.</p>
+        <span className="mx-auto mt-2 rounded-full bg-white px-2 py-0.5 text-[7px] text-black">Read the letters</span>
+      </div>
+    );
+  }
   if (id === "ukema") {
     return (
       <div className="flex h-full flex-col bg-white px-2 py-2 text-[#1c1917]">

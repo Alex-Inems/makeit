@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
-import { Cormorant_Garamond, DM_Sans, Fraunces, Geist_Mono, Instrument_Sans, Inter, Manrope, Outfit } from "next/font/google";
+import { Cormorant_Garamond, DM_Sans, Fraunces, Geist_Mono, Instrument_Sans, Inter, Manrope, Outfit, Poppins } from "next/font/google";
 import { CookieNotice } from "@/components/legal/cookie-notice";
 import "./globals.css";
 
@@ -50,6 +50,12 @@ const ukemaSans = Outfit({
   weight: ["400", "500", "600"],
 });
 
+const orisisSans = Poppins({
+  variable: "--font-orisis",
+  subsets: ["latin"],
+  weight: ["400", "500", "700", "900"],
+});
+
 export const metadata: Metadata = {
   title: "Yangaa — give your business a store of its own",
   description: "Create your online store in minutes. Showcase products, take orders, and get paid. Yangaa hosts the shop. You sell.",
@@ -62,7 +68,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${display.variable} ${geistMono.variable} ${dmSans.variable} ${manrope.variable} ${instrument.variable} ${ukemaSerif.variable} ${ukemaSans.variable} h-full antialiased`}>
+    <html lang="en" className={`${inter.variable} ${display.variable} ${geistMono.variable} ${dmSans.variable} ${manrope.variable} ${instrument.variable} ${ukemaSerif.variable} ${ukemaSans.variable} ${orisisSans.variable} h-full antialiased`}>
       <body className="min-h-full bg-background text-ink">
         {children}
         <CookieNotice />

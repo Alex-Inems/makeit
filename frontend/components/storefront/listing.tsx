@@ -19,6 +19,7 @@ import { FolioCatalog, FolioHome } from "./looks/folio";
 import { AkokoCatalog, AkokoHome } from "./looks/akoko";
 import { CampusCatalog, CampusHome } from "./looks/campus";
 import { UkemaCatalog, UkemaHome, type UkemaArticle } from "./looks/ukema";
+import { OrisisCatalog, OrisisHome } from "./looks/orisis";
 import { useStoreTemplate } from "@/lib/storefront/use-store-template";
 import { parseStoreLook } from "@/lib/storefront/templates";
 
@@ -40,6 +41,7 @@ export function ProductListing(props: Parameters<typeof ClassicProductListing>[0
   if (look === "akoko") return props.hero ? <AkokoHome {...props} /> : <AkokoCatalog {...props} />;
   if (look === "campus") return props.hero ? <CampusHome {...props} /> : <CampusCatalog {...props} />;
   if (look === "ukema") return props.hero ? <UkemaHome {...props} /> : <UkemaCatalog {...props} />;
+  if (look === "orisis") return props.hero ? <OrisisHome {...props} /> : <OrisisCatalog {...props} />;
   if (template === "2") return <Template2Listing {...props} />;
   return <ClassicProductListing {...props} />;
 }

@@ -19,6 +19,7 @@ import { AnnouncementBar } from "./announcement-bar";
 import { ProductCard } from "./product-card";
 import { WhatsAppWidget } from "./whatsapp-widget";
 import { UkemaBar, UkemaFooter } from "./looks/ukema";
+import { OrisisBar, OrisisFooter } from "./looks/orisis";
 
 export { ProductCard };
 
@@ -81,6 +82,7 @@ function StoreChromeInner({
   const catalogLabel =
     shop.store_look === "folio" ? "Library" : shop.store_look === "akoko" ? "Sessions" : shop.store_look === "campus" ? "Courses" : shop.store_look === "ukema" ? "Shop" : "Catalog";
   const ukema = shop.store_look === "ukema";
+  const orisis = shop.store_look === "orisis";
   const [menuOpen, setMenuOpen] = useState(false);
 
   const storeHandle = shop.handle || null;
@@ -290,8 +292,10 @@ function StoreChromeInner({
       ) : null}
       <div ref={topRef} className="sf-topbar">
       {editorial ? null : <AnnouncementBar brand={shop} />}
-      <header className={ukema ? "uk-top-slot" : "sf-header"}>
-        {ukema ? (
+      <header className={ukema || orisis ? "uk-top-slot" : "sf-header"}>
+        {orisis ? (
+          <OrisisBar name={shop.name} logo={shop.logo_url} />
+        ) : ukema ? (
           <UkemaBar name={shop.name} pill={shop.ukema_pill || ""} />
         ) : editorial ? (
           <>
@@ -391,7 +395,9 @@ function StoreChromeInner({
         </p>
       ) : null}
       <div className="sf-main">{children}</div>
-      {hideFooter ? null : ukema ? (
+      {hideFooter ? null : orisis ? (
+        <OrisisFooter name={shop.name} brand={shop} />
+      ) : ukema ? (
         <UkemaFooter name={shop.name} brand={shop} />
       ) : editorial ? (
         <footer className="sf-footer">
@@ -526,7 +532,7 @@ function StoreChromeInner({
         </Link>
       </nav>
       )}
-      {ukema ? null : <WhatsAppWidget phone={shop.phone} storeName={shop.name} />}
+      {ukema || orisis ? null : <WhatsAppWidget phone={shop.phone} storeName={shop.name} />}
     </div>
   );
 }
