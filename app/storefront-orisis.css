@@ -15,10 +15,12 @@ body:has(.store-app.is-store-orisis) {
 }
 
 .store-app.is-store-orisis .sf-topbar {
-  position: static;
+  position: sticky;
+  top: 0;
   left: auto;
   width: auto;
   transform: none;
+  z-index: 30;
   background: #000;
 }
 
@@ -50,11 +52,11 @@ body:has(.store-app.is-store-orisis) {
 .or-logo {
   color: #fff;
   font-family: "Oooh Baby", cursive;
-  font-size: 2.35rem;
+  font-size: 2rem;
   font-style: normal;
   font-weight: 400;
   letter-spacing: 0;
-  line-height: 0.85;
+  line-height: 1;
 }
 
 .or-menu {
@@ -75,25 +77,43 @@ body:has(.store-app.is-store-orisis) {
   background: #fff;
 }
 
-.or-drawer {
-  position: absolute;
-  top: 72px;
-  right: 0.8rem;
-  z-index: 5;
+.store-app.is-store-orisis .sf-topbar:has(.or-nav) {
+  z-index: 60;
+}
+
+.or-nav {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: #000;
+  color: #fff;
+}
+
+.or-nav nav {
   display: grid;
-  min-width: 180px;
-  background: #111;
-  padding: 0.4rem 0;
+  padding: 0.2rem 1.25rem 2rem;
+}
+
+.or-nav a {
+  padding: 0.72rem 0;
+  color: #efefef;
+  font-size: 1rem;
+}
+
+.or-close {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 2.1rem;
+  line-height: 1;
 }
 
 .or-top {
   position: relative;
 }
 
-.or-drawer a {
-  padding: 0.75rem 1rem;
-  color: #fff;
-}
 
 .or-hero,
 .or-block {
@@ -316,21 +336,112 @@ body:has(.store-app.is-store-orisis) {
   font-weight: 650;
 }
 
+.or-hero-join {
+  margin-top: 1.5rem;
+}
+
+.or-portrait {
+  display: block;
+  width: min(280px, 72vw);
+  aspect-ratio: 1;
+  margin: 1.8rem auto 0;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.or-socials {
+  display: flex;
+  gap: 0.95rem;
+  margin: 1.1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.or-socials a {
+  display: inline-flex;
+  color: #fff;
+}
+
+.or-about .or-socials {
+  justify-content: center;
+}
+
+.or-story {
+  width: min(640px, 100%);
+  margin: 1.6rem auto 0;
+  text-align: left;
+}
+
+.or-story h3 {
+  margin: 0;
+  font-size: clamp(1.6rem, 4vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-align: left;
+}
+
+.or-story p,
+.or-byline,
+.or-foot-line {
+  margin: 0.9rem 0 0;
+  max-width: none;
+  text-align: left;
+}
+
+.or-byline {
+  color: #9a9a9a;
+  font-size: 0.85rem;
+}
+
 .or-foot {
-  padding: 2rem 1rem 3rem;
+  width: min(720px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 3.5rem 0 3rem;
+  text-align: left;
+}
+
+.or-foot h2 {
+  margin-top: 2.2rem;
+  text-align: left;
+}
+
+.or-foot .or-deck,
+.or-foot .or-letters {
+  margin-left: 0;
+  text-align: left;
+  justify-content: flex-start;
+}
+
+.or-letters button.or-join {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+}
+
+.or-copy {
+  margin-top: 3rem;
+  color: #cfcfcf;
   text-align: center;
 }
 
-.or-foot ul {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1rem;
+.or-foot h2 {
+  color: #efefef;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
 }
 
-.or-foot a,
 .or-foot p {
-  color: #cfcfcf;
+  color: #d7d7d7;
+}
+
+.or-socials a {
+  color: #fff;
 }
 
 .or-card-media {

@@ -33,7 +33,7 @@ export const resourceMap = {
     select: "id, initial_value, balance, status, code_last_characters, created_at",
   },
   pages: { table: "pages", select: "id, title, handle, published_at, created_at" },
-  articles: { table: "articles", select: "id, title, handle, author, published_at, tags" },
+  articles: { table: "articles", select: "id, title, handle, author, summary_html, body_html, image_src, published_at, tags" },
   menus: { table: "menus", select: "id, handle, title, menu_items(id, title, url, position)" },
   files: { table: "files", select: "id, filename, url, mime_type, size_bytes, created_at" },
   themes: { table: "themes", select: "id, name, role, preset, settings, previewable, created_at" },

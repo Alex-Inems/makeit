@@ -7,6 +7,7 @@ import { ShareShop } from "@/components/admin/share-shop";
 import { VideoField } from "@/components/admin/video-field";
 import { Button, Card, Field, MobileSave, PageHeader, areaClass, inputClass } from "@/components/admin/ui";
 import { shopValue } from "@/components/admin/settings-form";
+import { JournalEditor } from "@/components/admin/journal-editor";
 import { storefrontPath } from "@/lib/shop/url";
 import { STORE_FONTS, fontStack, storeFont, storeFontStylesheet } from "@/lib/storefront/fonts";
 
@@ -269,21 +270,28 @@ export function WebsiteEditor() {
             <Field label="Newsletter note">
               <textarea className={areaClass} value={ukema.newsBody} onChange={(event) => setUkema({ ...ukema, newsBody: event.target.value })} />
             </Field>
-            {(
-              [
-                ["youtube", "YouTube"],
-                ["instagram", "Instagram"],
-                ["tiktok", "TikTok"],
-                ["x", "X"],
-                ["linkedin", "LinkedIn"],
-              ] as const
-            ).map(([key, label]) => (
-              <Field key={key} label={label}>
-                <input className={inputClass} value={ukema[key]} placeholder="https://" onChange={(event) => setUkema({ ...ukema, [key]: event.target.value })} />
-              </Field>
-            ))}
           </Card>
         ) : null}
+        <Card className="space-y-3 p-4">
+          <h2 className="text-[15px] font-semibold">Social links</h2>
+          <p className="text-[13px] text-muted">These show beside your photo and in the footer. Leave a blank one out.</p>
+          {(
+            [
+              ["youtube", "YouTube"],
+              ["instagram", "Instagram"],
+              ["tiktok", "TikTok"],
+              ["x", "X"],
+              ["linkedin", "LinkedIn"],
+            ] as const
+          ).map(([key, label]) => (
+            <Field key={key} label={label}>
+              <input className={inputClass} value={ukema[key]} placeholder="https://" onChange={(event) => setUkema({ ...ukema, [key]: event.target.value })} />
+            </Field>
+          ))}
+        </Card>
+        <Card className="space-y-3 p-4">
+          <JournalEditor />
+        </Card>
         <Card className="p-4">
           <VideoField url={video} poster={poster} onChange={(next) => { setVideo(next.url); setPoster(next.poster); }} />
         </Card>

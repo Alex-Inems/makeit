@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { storeFetch } from "@/lib/storefront/client";
 import { brandCopy } from "@/lib/storefront/defaults";
 import { listableProducts, stripHtml, type StoreBrand } from "@/lib/storefront/model";
-import { storeInitial } from "@/lib/storefront/theme";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { LookCatalog, overviewOf, photoOf, type ListingProps } from "./kit";
 import type { UkemaArticle } from "./ukema";
@@ -17,12 +16,25 @@ function text(value?: string | null) {
   return String(value || "").trim();
 }
 
+function logoMark(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) return `${words[0].charAt(0)}${words[1].charAt(0)}`.toLocaleUpperCase();
+  return words[0] || "Shop";
+}
+
 function leadCopy(copy: string) {
   const clean = copy.trim();
   const cut = clean.indexOf(". ");
   const head = cut > 12 && cut < 90 ? clean.slice(0, cut + 1) : clean.split(/\s+/).slice(0, 8).join(" ");
   const rest = clean.slice(head.length).trim();
   return { head, rest };
+}
+
+function postedOn(value?: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 }
 
 function JoinIcon() {
@@ -34,56 +46,117 @@ function JoinIcon() {
   );
 }
 
+function socialsOf(brand: StoreBrand) {
+  return [
+    ["Instagram", brand.ukema_instagram, "ig"],
+    ["X", brand.ukema_x, "x"],
+    ["YouTube", brand.ukema_youtube, "yt"],
+    ["TikTok", brand.ukema_tiktok, "tt"],
+    ["LinkedIn", brand.ukema_linkedin, "in"],
+  ].filter((item): item is [string, string, string] => Boolean(item[1]));
+}
+
+function SocialIcon({ kind }: { kind: string }) {
+  if (kind === "ig") {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="4" y="4" width="16" height="16" rx="5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+        <circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+        <circle cx="17.2" cy="6.8" r="0.9" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (kind === "yt") {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="6.5" width="18" height="11" rx="3" fill="currentColor" />
+        <path d="M11 10.2v3.6l3.2-1.8z" fill="#000" />
+      </svg>
+    );
+  }
+  if (kind === "tt") {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="currentColor" d="M14 4h2.1a4.6 4.6 0 0 0 3.4 3.2v2.2a6.6 6.6 0 0 1-3.4-1v6.3a5.4 5.4 0 1 1-5.4-5.4c.2 0 .5 0 .7.1v2.3a3.1 3.1 0 1 0 2.2 3V4z" />
+      </svg>
+    );
+  }
+  if (kind === "in") {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor" />
+        <path d="M8 10.5V16M8 8h.01M11.5 16v-3.2a1.6 1.6 0 0 1 3.2 0V16" fill="none" stroke="#000" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="currentColor" d="M19.6 7.3c.5-.3.8-.8.9-1.4-.5.3-1 .5-1.6.6A2.7 2.7 0 0 0 12 8.8c0 .2 0 .4.1.6-2.2-.1-4.2-1.2-5.5-2.8-.2.4-.3.8-.3 1.3 0 .9.5 1.8 1.2 2.2-.4 0-.8-.1-1.2-.3v.1c0 1.3.9 2.4 2.1 2.6-.2.1-.5.1-.7.1-.2 0-.3 0-.5-.1.3 1.1 1.3 1.8 2.5 1.9A5.5 5.5 0 0 1 5 16.6a7.7 7.7 0 0 0 4.2 1.2c5 0 7.8-4.2 7.8-7.8v-.4c.5-.4.9-.8 1.3-1.3-.5.2-1 .4-1.5.4.5-.3.9-.8 1.1-1.4z" />
+    </svg>
+  );
+}
+
+function Socials({ brand, label }: { brand: StoreBrand; label: string }) {
+  const links = socialsOf(brand);
+  if (!links.length) return null;
+  return (
+    <ul className="or-socials">
+      {links.map(([name, url, kind]) => (
+        <li key={`${label}-${name}`}>
+          <a href={url} target="_blank" rel="noreferrer" aria-label={name}>
+            <SocialIcon kind={kind} />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function OrisisBar({ name }: { name: string }) {
   const href = useStoreHref();
   const [open, setOpen] = useState(false);
+  const mark = logoMark(name);
+  const links = [
+    ["Work", href("/#work")],
+    ["The blog", href("/blogs/news")],
+    ["About", href("/#about")],
+    ["Updates", href("/#letters")],
+    ["Contact", href("/policies/contact-information")],
+  ];
   return (
     <div className="or-top">
       <Link href={href("/")} className="or-logo" aria-label={`${name} home`}>
-        {storeInitial(name)}
+        {mark}
       </Link>
-      <button type="button" className="or-menu" aria-label={open ? "Close menu" : "Menu"} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+      <button type="button" className="or-menu" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(true)}>
         <span />
         <span />
         <span />
       </button>
       {open ? (
-        <nav className="or-drawer" aria-label="Primary">
-          <Link href={href("/blogs/news")} onClick={() => setOpen(false)}>Writing</Link>
-          <Link href={href("/#work")} onClick={() => setOpen(false)}>Work</Link>
-          <Link href={href("/#about")} onClick={() => setOpen(false)}>About</Link>
-          <Link href={href("/#letters")} onClick={() => setOpen(false)}>Letters</Link>
-          <Link href={href("/policies/contact-information")} onClick={() => setOpen(false)}>Contact</Link>
-        </nav>
+        <div className="or-nav">
+          <div className="or-top">
+            <Link href={href("/")} className="or-logo" aria-label={`${name} home`} onClick={() => setOpen(false)}>
+              {mark}
+            </Link>
+            <button type="button" className="or-close" aria-label="Close menu" onClick={() => setOpen(false)}>
+              ×
+            </button>
+          </div>
+          <nav aria-label="Primary">
+            {links.map(([label, url]) => (
+              <Link key={label} href={url} onClick={() => setOpen(false)}>
+                {label}
+              </Link>
+            ))}
+          </nav>
+        </div>
       ) : null}
     </div>
   );
 }
 
-export function OrisisFooter({ name, brand }: { name: string; brand: StoreBrand }) {
-  const links = [
-    ["YouTube", brand.ukema_youtube],
-    ["Instagram", brand.ukema_instagram],
-    ["X", brand.ukema_x],
-    ["LinkedIn", brand.ukema_linkedin],
-  ].filter((item): item is [string, string] => Boolean(item[1]));
-  return (
-    <footer className="or-foot">
-      {links.length ? (
-        <ul>
-          {links.map(([label, url]) => (
-            <li key={label}>
-              <a href={url} target="_blank" rel="noreferrer">{label}</a>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <p>© {name.trim()}. All rights reserved.</p>
-    </footer>
-  );
-}
-
-function Letters({ label }: { label: string }) {
+function Letters() {
   const pathname = usePathname();
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "saving" | "ok" | "error">("idle");
@@ -104,9 +177,26 @@ function Letters({ label }: { label: string }) {
   return (
     <form className="or-letters" onSubmit={(event) => void onSubmit(event)}>
       <input type="email" required value={email} placeholder="Email address" aria-label="Email address" onChange={(event) => setEmail(event.target.value)} />
-      <button type="submit" disabled={status === "saving"}>{status === "saving" ? "Sending…" : label}</button>
+      <button type="submit" className="or-join" disabled={status === "saving"}>
+        <JoinIcon />
+        {status === "saving" ? "Sending…" : "Receive updates from us"}
+      </button>
       {status === "error" ? <p>Could not subscribe. Try again.</p> : null}
     </form>
+  );
+}
+
+export function OrisisFooter({ name, brand }: { name: string; brand: StoreBrand }) {
+  const line = text(brand.description) || text(brand.tagline);
+  return (
+    <footer className="or-foot" id="letters">
+      {line ? <p className="or-foot-line">{line}</p> : null}
+      <Socials brand={brand} label="footer" />
+      <h2>{text(brand.ukema_news_heading) || "Notes worth your time"}</h2>
+      <p className="or-deck">{text(brand.ukema_news_body) || "A short note when there is something new."}</p>
+      <Letters />
+      <p className="or-copy">© {name.trim()}. All rights reserved.</p>
+    </footer>
   );
 }
 
@@ -119,6 +209,9 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
   const headline = text(brand.tagline) || text(brand.ukema_greeting) || "Writing, ideas, and the work.";
   const deck = text(brand.description) || copy.tagline || "A letter when something is worth your time.";
   const about = text(brand.description) || "Tell people who you are from the website editor.";
+  const aboutLines = about.split(/\n+/).filter(Boolean);
+  const portrait = text(brand.banner_url) || text(brand.logo_url);
+  const firstName = brand.name.trim().split(/\s+/)[0] || brand.name.trim();
 
   return (
     <main className="or-home">
@@ -126,7 +219,10 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
         <p className="or-eye">{brand.name.trim()}</p>
         <h1>{headline}</h1>
         <p className="or-deck">{deck}</p>
-        <a className="or-pill" href="#letters">{text(brand.cta_label) || "Read the letters"}</a>
+        <a className="or-join or-hero-join" href="#letters">
+          <JoinIcon />
+          Receive updates from us
+        </a>
       </section>
 
       {items.length ? (
@@ -136,7 +232,7 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
           <p className="or-deck">Tools, files, and courses from {brand.name.trim()}.</p>
           <div className="or-resources">
             {items.slice(0, 4).map((product) => {
-              const copy = leadCopy(overviewOf(product, "Open the page for the full overview."));
+              const blurb = leadCopy(overviewOf(product, "Open the page for the full overview."));
               return (
                 <article key={product.handle}>
                   <Link href={href(`/products/${product.handle}`)}>
@@ -144,7 +240,13 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
                   </Link>
                   <h3>{product.title}</h3>
                   <p>
-                    {copy.rest ? <><b>{copy.head}</b> {copy.rest}</> : copy.head}
+                    {blurb.rest ? (
+                      <>
+                        <b>{blurb.head}</b> {blurb.rest}
+                      </>
+                    ) : (
+                      blurb.head
+                    )}
                   </p>
                   <Link className="or-join" href={href(`/products/${product.handle}`)}>
                     <JoinIcon />
@@ -157,54 +259,56 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
         </section>
       ) : null}
 
-      <section className="or-block" id="journal">
-        <p className="or-eye">The blog</p>
-        <h2>Explore your curiosity</h2>
-        <p className="or-deck">Longer notes from the journal.</p>
-        {posts.length ? (
-          <>
-            <div className="or-posts">
-              {posts.slice(0, shown).map((article) => (
-                <article key={article.handle}>
-                  {article.image_src ? (
-                    <Link href={href(`/blogs/news/${article.handle}`)}>
-                      <img src={article.image_src} alt="" />
-                    </Link>
-                  ) : null}
-                  <h3>
-                    <Link href={href(`/blogs/news/${article.handle}`)}>{article.title}</Link>
-                  </h3>
-                  <p>{stripHtml(article.summary_html || "")}</p>
-                  <Link className="or-read" href={href(`/blogs/news/${article.handle}`)}>Read Full Post</Link>
-                </article>
-              ))}
-            </div>
-            {shown < posts.length ? (
-              <button type="button" className="or-pill or-more" onClick={() => setShown((count) => count + 6)}>
-                Load more
-              </button>
-            ) : null}
-          </>
-        ) : (
-          <p className="or-empty">Posts you publish show up here.</p>
-        )}
-      </section>
+      {posts.length ? (
+        <section className="or-block" id="journal">
+          <p className="or-eye">The blog</p>
+          <h2>Explore your curiosity</h2>
+          <p className="or-deck">Longer notes from the journal.</p>
+          <div className="or-posts">
+            {posts.slice(0, shown).map((article) => (
+              <article key={article.handle}>
+                {article.image_src ? (
+                  <Link href={href(`/blogs/news/${article.handle}`)}>
+                    <img src={article.image_src} alt="" />
+                  </Link>
+                ) : null}
+                <h3>
+                  <Link href={href(`/blogs/news/${article.handle}`)}>{article.title}</Link>
+                </h3>
+                <p>{stripHtml(article.summary_html || "")}</p>
+                <Link className="or-read" href={href(`/blogs/news/${article.handle}`)}>
+                  Read Full Post
+                </Link>
+                <p className="or-byline">
+                  {brand.name.trim()}
+                  {postedOn(article.published_at) ? ` ${postedOn(article.published_at)}` : ""}
+                </p>
+              </article>
+            ))}
+          </div>
+          {shown < posts.length ? (
+            <button type="button" className="or-pill or-more" onClick={() => setShown((count) => count + 6)}>
+              Load more
+            </button>
+          ) : null}
+        </section>
+      ) : null}
 
       {brand.show_bio !== false ? (
         <section className="or-block or-about" id="about">
           <p className="or-eye">About me</p>
           <h2>Who is {brand.name.trim()}?</h2>
-          {about.split(/\n+/).filter(Boolean).map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
-          ))}
+          <p className="or-deck">{text(brand.tagline) || aboutLines[0]}</p>
+          {portrait ? <img className="or-portrait" src={portrait} alt="" /> : null}
+          <Socials brand={brand} label="about" />
+          <div className="or-story">
+            <h3>Hey, I&apos;m {firstName}.</h3>
+            {aboutLines.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
         </section>
       ) : null}
-
-      <section className="or-block or-signup" id="letters">
-        <h2>Get the letters</h2>
-        <p className="or-deck">{text(brand.ukema_news_body) || "A short note when there is something new."}</p>
-        <Letters label="Receive the letters" />
-      </section>
     </main>
   );
 }

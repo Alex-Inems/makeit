@@ -129,15 +129,70 @@ export async function POST(request: Request) {
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-+|-+$/g, "");
     }
-    if (type === "articles" && !row.blog_id) {
-      const { data: blog } = await supabaseAdmin().from("blogs").select("id").eq("shop_id", shop.id).limit(1).maybeSingle();
-      row.blog_id = blog?.id;
-      row.published_at = new Date().toISOString();
+    if (type === "articles") {
+      if (row.summary_html) row.summary_html = cleanHtml(String(row.summary_html));
+      if (row.body_html) row.body_html = cleanHtml(String(row.body_html));
+      if (!row.blog_id) {
+        const { data: blog } = await supabaseAdmin().from("blogs").select("id").eq("shop_id", shop.id).limit(1).maybeSingle();
+        row.blog_id = blog?.id;
+        row.published_at = row.published_at || new Date().toISOString();
+      }
     }
     if (type === "pages" && !row.published_at) row.published_at = new Date().toISOString();
     const { data, error } = await supabaseAdmin().from(spec.table).insert(row).select("*").single();
     if (error) return shopError(error);
     return Response.json({ row: data }, { status: 201 });
+  } catch (error) {
+    return shopError(error as { message?: string });
+  }
+}
+
+const ARTICLE_FIELDS = ["title", "handle", "author", "summary_html", "body_html", "image_src", "published_at"] as const;
+
+function cleanHtml(value: string) {
+  return value
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/javascript:/gi, "");
+}
+
+export async function PATCH(request: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  try {
+    const body = await request.json();
+    if (body.type !== "articles" || !body.id) return Response.json({ error: "Unknown resource" }, { status: 400 });
+    const shop = await getShop();
+    const incoming = (body.row ?? {}) as Record<string, unknown>;
+    const row: Record<string, unknown> = {};
+    for (const key of ARTICLE_FIELDS) {
+      if (incoming[key] !== undefined) row[key] = incoming[key];
+    }
+    if (typeof row.summary_html === "string") row.summary_html = cleanHtml(row.summary_html);
+    if (typeof row.body_html === "string") row.body_html = cleanHtml(row.body_html);
+    if (typeof row.title === "string" && !row.handle) {
+      row.handle = row.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    }
+    const { data, error } = await supabaseAdmin().from("articles").update(row).eq("id", body.id).eq("shop_id", shop.id).select("*").single();
+    if (error) return shopError(error);
+    return Response.json({ row: data });
+  } catch (error) {
+    return shopError(error as { message?: string });
+  }
+}
+
+export async function DELETE(request: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  try {
+    const url = new URL(request.url);
+    const type = url.searchParams.get("type");
+    const id = url.searchParams.get("id");
+    if (type !== "articles" || !id) return Response.json({ error: "Unknown resource" }, { status: 400 });
+    const shop = await getShop();
+    const { error } = await supabaseAdmin().from("articles").delete().eq("id", id).eq("shop_id", shop.id);
+    if (error) return shopError(error);
+    return Response.json({ ok: true });
   } catch (error) {
     return shopError(error as { message?: string });
   }
