@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
-import { Cormorant_Garamond, DM_Sans, Instrument_Sans, Inter, Manrope, Geist_Mono } from "next/font/google";
+import { Cormorant_Garamond, DM_Sans, Fraunces, Geist_Mono, Instrument_Sans, Inter, Manrope, Outfit } from "next/font/google";
 import { CookieNotice } from "@/components/legal/cookie-notice";
 import "./globals.css";
 
@@ -38,6 +38,18 @@ const instrument = Instrument_Sans({
   weight: ["400", "500", "600", "700"],
 });
 
+const ukemaSerif = Fraunces({
+  variable: "--font-ukema-serif",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+});
+
+const ukemaSans = Outfit({
+  variable: "--font-ukema-sans",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+});
+
 export const metadata: Metadata = {
   title: "Yangaa — give your business a store of its own",
   description: "Create your online store in minutes. Showcase products, take orders, and get paid. Yangaa hosts the shop. You sell.",
@@ -50,7 +62,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${display.variable} ${geistMono.variable} ${dmSans.variable} ${manrope.variable} ${instrument.variable} h-full antialiased`}>
+    <html lang="en" className={`${inter.variable} ${display.variable} ${geistMono.variable} ${dmSans.variable} ${manrope.variable} ${instrument.variable} ${ukemaSerif.variable} ${ukemaSans.variable} h-full antialiased`}>
       <body className="min-h-full bg-background text-ink">
         {children}
         <CookieNotice />

@@ -87,6 +87,7 @@ export type StoreBrand = {
   show_featured?: boolean;
   show_bio?: boolean;
   ukema_greeting?: string;
+  ukema_pill?: string;
   ukema_offer_title?: string;
   ukema_offer_body?: string;
   ukema_offer_button?: string;

@@ -23,6 +23,7 @@ type BrandJson = {
   show_featured?: boolean;
   show_bio?: boolean;
   ukema_greeting?: string;
+  ukema_pill?: string;
   ukema_offer_title?: string;
   ukema_offer_body?: string;
   ukema_offer_button?: string;
@@ -72,6 +73,7 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     show_featured: brand.show_featured !== false,
     show_bio: brand.show_bio !== false,
     ukema_greeting: ukemaText(brand.ukema_greeting),
+    ukema_pill: ukemaText(brand.ukema_pill),
     ukema_offer_title: ukemaText(brand.ukema_offer_title),
     ukema_offer_body: ukemaText(brand.ukema_offer_body),
     ukema_offer_button: ukemaText(brand.ukema_offer_button),

@@ -20,6 +20,7 @@ export function WebsiteEditor() {
   const [look, setLook] = useState("tuntun");
   const [ukema, setUkema] = useState({
     greeting: "",
+    pill: "",
     offerTitle: "",
     offerBody: "",
     offerButton: "",
@@ -64,6 +65,7 @@ export function WebsiteEditor() {
         setLook(String(brand.store_look || "tuntun"));
         setUkema({
           greeting: brand.ukema_greeting || "",
+          pill: brand.ukema_pill || "",
           offerTitle: brand.ukema_offer_title || "",
           offerBody: brand.ukema_offer_body || "",
           offerButton: brand.ukema_offer_button || "",
@@ -103,6 +105,7 @@ export function WebsiteEditor() {
             cta_url: ukema.offerUrl.trim() || "#products",
             hero_style: heroStyle,
             ukema_greeting: ukema.greeting.trim(),
+            ukema_pill: ukema.pill.trim(),
             ukema_offer_title: ukema.offerTitle.trim(),
             ukema_offer_body: ukema.offerBody.trim(),
             ukema_offer_button: ukema.offerButton.trim(),
@@ -201,6 +204,9 @@ export function WebsiteEditor() {
             <p className="text-[13px] text-muted">
               Greeting, portrait, and about use the fields above. Collections become the help cards. Products become the featured offer and the shop spotlight. Blog posts become the writing list.
             </p>
+            <Field label="Subscribe button">
+              <input className={inputClass} value={ukema.pill} placeholder="Join the newsletter" onChange={(event) => setUkema({ ...ukema, pill: event.target.value })} />
+            </Field>
             <Field label="Greeting">
               <input className={inputClass} value={ukema.greeting} placeholder="Hey friends" onChange={(event) => setUkema({ ...ukema, greeting: event.target.value })} />
             </Field>

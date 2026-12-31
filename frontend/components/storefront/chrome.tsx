@@ -18,6 +18,7 @@ import { storeInitial, themeVars } from "@/lib/storefront/theme";
 import { AnnouncementBar } from "./announcement-bar";
 import { ProductCard } from "./product-card";
 import { WhatsAppWidget } from "./whatsapp-widget";
+import { UkemaBar, UkemaFooter } from "./looks/ukema";
 
 export { ProductCard };
 
@@ -130,6 +131,7 @@ function StoreChromeInner({
           email: cached.shop?.email ?? base.email,
           payments: cached.shop?.payments || base.payments,
           pay: cached.shop?.pay || base.pay,
+          ...(Object.fromEntries(Object.entries(cached.shop || {}).filter(([key]) => key.startsWith("ukema_"))) as Partial<StoreBrand>),
         };
       });
     }
@@ -185,6 +187,7 @@ function StoreChromeInner({
                 email: json.shop.email || null,
                 payments: json.shop.payments || base.payments,
                 pay: json.shop.pay || base.pay,
+                ...(Object.fromEntries(Object.entries(json.shop).filter(([key]) => key.startsWith("ukema_"))) as Partial<StoreBrand>),
               };
             });
             writeOfflineCatalog(cacheKey, {
@@ -287,8 +290,10 @@ function StoreChromeInner({
       ) : null}
       <div ref={topRef} className="sf-topbar">
       {editorial ? null : <AnnouncementBar brand={shop} />}
-      <header className="sf-header">
-        {editorial ? (
+      <header className={ukema ? "uk-top-slot" : "sf-header"}>
+        {ukema ? (
+          <UkemaBar name={shop.name} pill={shop.ukema_pill || ""} />
+        ) : editorial ? (
           <>
             <div className="fr-header-inner">
               <button type="button" className="fr-menu-btn" aria-label="Site navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
@@ -386,7 +391,9 @@ function StoreChromeInner({
         </p>
       ) : null}
       <div className="sf-main">{children}</div>
-      {hideFooter ? null : editorial ? (
+      {hideFooter ? null : ukema ? (
+        <UkemaFooter name={shop.name} brand={shop} />
+      ) : editorial ? (
         <footer className="sf-footer">
           <div className="fr-footer-panel">
             {shop.banner_url ? <img src={shop.banner_url} alt="" className="fr-footer-media" /> : null}
@@ -519,7 +526,7 @@ function StoreChromeInner({
         </Link>
       </nav>
       )}
-      <WhatsAppWidget phone={shop.phone} storeName={shop.name} />
+      {ukema ? null : <WhatsAppWidget phone={shop.phone} storeName={shop.name} />}
     </div>
   );
 }
