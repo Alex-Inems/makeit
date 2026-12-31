@@ -21,7 +21,7 @@ function plainExcerpt(html: string) {
   return text.length > 180 ? `${text.slice(0, 177).trim()}…` : text;
 }
 
-export function JournalEditor({ variant = "default" }: { variant?: "default" | "orisis" }) {
+export function JournalEditor({ variant = "default", showHeading = true }: { variant?: "default" | "orisis"; showHeading?: boolean }) {
   const orisis = variant === "orisis";
   const [posts, setPosts] = useState<Post[]>([]);
   const [draft, setDraft] = useState(empty);
@@ -86,8 +86,12 @@ export function JournalEditor({ variant = "default" }: { variant?: "default" | "
 
   return (
     <div className="space-y-3">
-      <h2 className="text-[15px] font-semibold">{orisis ? "Blog" : "Journal"}</h2>
-      <p className="text-[13px] text-muted">{orisis ? "Each post needs a title and the text. The section stays hidden until there is a post." : "Posts you publish show on the shop when there is at least one. An empty journal stays hidden."}</p>
+      {showHeading ? (
+        <>
+          <h2 className="text-[15px] font-semibold">{orisis ? "Blog" : "Journal"}</h2>
+          <p className="text-[13px] text-muted">{orisis ? "Each post needs a title and the text. The section stays hidden until there is a post." : "Posts you publish show on the shop when there is at least one. An empty journal stays hidden."}</p>
+        </>
+      ) : null}
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       {status ? <p className="text-sm text-accent">{status}</p> : null}
       {posts.length ? (

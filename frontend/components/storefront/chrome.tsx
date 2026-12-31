@@ -120,6 +120,8 @@ function StoreChromeInner({
           currency: cached.shop?.currency || base.currency || "NGN",
           brand_color: brand?.brand_color ?? cached.shop?.brand_color ?? base.brand_color,
           logo_url: cached.shop?.logo_url || base.logo_url,
+          logo_mode: cached.shop?.logo_mode === "text" || cached.shop?.logo_mode === "image" ? cached.shop.logo_mode : base.logo_mode || "",
+          brand_image_url: cached.shop?.brand_image_url || base.brand_image_url || "",
           phone: cached.shop?.phone || base.phone,
           tagline: cached.shop?.tagline || base.tagline,
           description: cached.shop?.description || base.description,
@@ -182,6 +184,8 @@ function StoreChromeInner({
                 currency: json.shop.currency || "NGN",
                 brand_color: json.shop.brand_color,
                 logo_url: json.shop.logo_url,
+                logo_mode: json.shop.logo_mode === "text" || json.shop.logo_mode === "image" ? json.shop.logo_mode : "",
+                brand_image_url: json.shop.brand_image_url || "",
                 phone: json.shop.phone || json.shop.whatsapp || base.phone,
                 tagline: json.shop.tagline || "",
                 description: json.shop.description || "",
@@ -336,7 +340,7 @@ function StoreChromeInner({
       {editorial ? null : <AnnouncementBar brand={shop} />}
       <header className={ukema || orisis ? "uk-top-slot" : "sf-header"}>
         {orisis ? (
-          <OrisisBar name={shop.name} />
+          <OrisisBar name={shop.name} logoUrl={shop.logo_url} logoMode={shop.logo_mode} />
         ) : ukema ? (
           <UkemaBar name={shop.name} pill={shop.ukema_pill || ""} />
         ) : editorial ? (

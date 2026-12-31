@@ -12,6 +12,8 @@ type BrandJson = {
   slogan?: string;
   description?: string;
   banner_url?: string;
+  brand_image_url?: string;
+  logo_mode?: string;
   video_url?: string;
   video_poster_url?: string;
   whatsapp?: string;
@@ -67,6 +69,8 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     currency: shop.currency || "NGN",
     brand_color: shop.brand_color,
     logo_url: shop.logo_url,
+    logo_mode: brand.logo_mode === "text" || brand.logo_mode === "image" ? brand.logo_mode : "",
+    brand_image_url: ukemaText(brand.brand_image_url),
     phone: phone || null,
     tagline: String(brand.tagline || brand.slogan || "").trim(),
     description: String(brand.description || "").trim(),

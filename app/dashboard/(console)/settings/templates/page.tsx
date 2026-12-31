@@ -3,9 +3,16 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BrandColorPicker } from "@/components/admin/brand-color-picker";
 import { ImageUpload } from "@/components/admin/image-upload";
+import { JournalEditor } from "@/components/admin/journal-editor";
 import { TemplateThumb } from "@/components/admin/template-thumb";
 import { STORE_LOOKS, layoutForLook, parseStoreLook } from "@/lib/storefront/templates";
 import { storefrontPath } from "@/lib/shop/url";
+
+function cornerText(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) return `${words[0].charAt(0)}${words[1].charAt(0)}`.toUpperCase();
+  return words[0] || "Your store";
+}
 
 function previewHrefFor(storeUrl: string, look: string) {
   if (!/^https?:\/\//.test(storeUrl)) return "";
@@ -48,6 +55,7 @@ export default function Page() {
   const [blogDeck, setBlogDeck] = useState("");
   const [themeMode, setThemeMode] = useState<"" | "light" | "dark">("");
   const [socials, setSocials] = useState({ youtube: "", instagram: "", tiktok: "", x: "", linkedin: "" });
+  const [storeName, setStoreName] = useState("");
   const [storeUrl, setStoreUrl] = useState("/");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -83,8 +91,9 @@ export default function Page() {
         if (!chosen && !picked.current) setLook(liveLook);
         setLogo(String(json.shop?.logo_url || ""));
         setBanner(String(brand.banner_url || ""));
-        setBrandImage(String(brand.brand_image_url || json.shop?.logo_url || ""));
-        setLogoMode(brand.logo_mode === "text" ? "text" : "image");
+        setBrandImage(String(liveLook === "orisis" ? brand.brand_image_url || brand.banner_url || "" : brand.brand_image_url || json.shop?.logo_url || ""));
+        setLogoMode(brand.logo_mode === "text" || brand.logo_mode === "image" ? brand.logo_mode : liveLook === "orisis" ? "text" : "image");
+        setStoreName(String(json.shop?.name || ""));
         setShowFeatured(brand.show_featured !== false);
         setShowBio(brand.show_bio !== false);
         setColor(String(json.shop?.brand_color || "#E87B45"));
@@ -336,31 +345,50 @@ export default function Page() {
 
       {tab === "brand" ? (
         <section className="mt-6 space-y-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
-          <h2 className="text-[20px] font-semibold">Brand Assets</h2>
-          <p className="text-[14px] text-[#667085]">Upload your logo, profile image, and cover banner to establish your brand identity</p>
-          <h3 className="text-[16px] font-semibold">Brand Logo</h3>
+          <h2 className="text-[20px] font-semibold">{look === "orisis" ? "Logo and photo" : "Brand Assets"}</h2>
+          <p className="text-[14px] text-[#667085]">
+            {look === "orisis"
+              ? "Choose what visitors see in the top corner, then add the round photo in the About section."
+              : "Upload your logo, profile image, and cover banner to establish your brand identity"}
+          </p>
+          <h3 className="text-[16px] font-semibold">{look === "orisis" ? "Top corner" : "Brand Logo"}</h3>
           <p className="text-[13px] text-[#667085]">
-            Small brand text or logo in the top corner of your store. Text preferred. Image uploads: 14 x 25 pixels (adjusted to fit). Maximum Allowed File Size: 2MB
+            {look === "orisis"
+              ? "Logo text shows your store name. Logo image shows a picture instead. Only the one you pick is used."
+              : "Small brand text or logo in the top corner of your store. Text preferred. Image uploads: 14 x 25 pixels (adjusted to fit). Maximum Allowed File Size: 2MB"}
           </p>
           <div className="flex gap-4 text-[14px]">
             <label className="flex items-center gap-2">
-              <input type="radio" checked={logoMode === "text"} onChange={() => setLogoMode("text")} /> Logo Text
+              <input type="radio" checked={logoMode === "text"} onChange={() => setLogoMode("text")} /> Logo text
             </label>
             <label className="flex items-center gap-2">
-              <input type="radio" checked={logoMode === "image"} onChange={() => setLogoMode("image")} /> Logo Image
+              <input type="radio" checked={logoMode === "image"} onChange={() => setLogoMode("image")} /> Logo image
             </label>
           </div>
-          <ImageUpload label="Brand Logo" hint="Click to select file from File Manager Or upload new file" value={logo} kind="logo" onUrl={setLogo} />
-          <h3 className="text-[16px] font-semibold">Store Brand Image</h3>
+          {logoMode === "image" ? (
+            <ImageUpload label="Logo image" hint="This picture shows in the top corner." value={logo} kind="logo" onUrl={setLogo} />
+          ) : (
+            <p className="rounded-xl border border-[#ece7f2] bg-[#faf8fb] px-4 py-3 text-[14px] text-[#1d2433]">
+              Visitors see <span className="font-semibold">{cornerText(storeName)}</span> in the top corner.
+              {look === "orisis" ? " One word shows the whole name. Two words show the first letter of each." : null}
+            </p>
+          )}
+          <h3 className="text-[16px] font-semibold">{look === "orisis" ? "Round photo" : "Store Brand Image"}</h3>
           <p className="text-[13px] text-[#667085]">
-            Large circular brand image on your store page alongside your store name and description. Maximum Allowed File Size: 2MB
+            {look === "orisis"
+              ? "This is the round photo under “Who is your store?” You can crop it after you choose the file."
+              : "Large circular brand image on your store page alongside your store name and description. Maximum Allowed File Size: 2MB"}
           </p>
-          <ImageUpload label="Store Brand Image" hint="Click to select file from File Manager Or upload new file" value={brandImage} kind="logo" onUrl={setBrandImage} />
-          <h3 className="text-[16px] font-semibold">Store Hero Banner (Optional)</h3>
-          <p className="text-[13px] text-[#667085]">
-            Full-width header image that displays at the top of your store page. Only available on store templates that support banners. Recommended size: 1440 x 450 pixels (rectangular).
-          </p>
-          <ImageUpload label="Store Hero Banner" hint="Click to select file from File Manager Or upload new file" value={banner} kind="banner" onUrl={setBanner} />
+          <ImageUpload label={look === "orisis" ? "Round photo" : "Store Brand Image"} hint="Click to select file from File Manager Or upload new file" value={brandImage} kind="logo" onUrl={setBrandImage} />
+          {look === "orisis" ? null : (
+            <>
+              <h3 className="text-[16px] font-semibold">Store Hero Banner (Optional)</h3>
+              <p className="text-[13px] text-[#667085]">
+                Full-width header image that displays at the top of your store page. Only available on store templates that support banners. Recommended size: 1440 x 450 pixels (rectangular).
+              </p>
+              <ImageUpload label="Store Hero Banner" hint="Click to select file from File Manager Or upload new file" value={banner} kind="banner" onUrl={setBanner} />
+            </>
+          )}
           <button type="button" disabled={busy} className="h-11 rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white disabled:opacity-70" onClick={() => void save()}>
             {busy ? "Updating…" : "Update"}
           </button>
@@ -398,6 +426,15 @@ export default function Page() {
                   onChange={(event) => setAboutBody(event.target.value)}
                 />
               </Field>
+              <div className="border-t border-[#ece7f2] pt-4">
+                <h2 className="text-[20px] font-semibold">Blog posts</h2>
+                <p className="mt-1 text-[14px] text-[#667085]">
+                  Add a title and the writing. The post shows in the blog section as soon as you publish it. If there are no posts, that section stays hidden. This does not use the Update button below.
+                </p>
+                <div className="mt-4">
+                  <JournalEditor variant="orisis" showHeading={false} />
+                </div>
+              </div>
             </>
           ) : null}
           {look === "orisis" || look === "ukema" ? (
@@ -479,8 +516,12 @@ export default function Page() {
 
       {tab === "style" ? (
         <section className="mt-6 space-y-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
-          <h2 className="text-[20px] font-semibold">Color Pallete</h2>
-          <p className="text-[14px] text-[#667085]">Define your brand colors and visual style. Light or dark applies to every template.</p>
+          <h2 className="text-[20px] font-semibold">{look === "orisis" ? "Light or dark" : "Color Pallete"}</h2>
+          <p className="text-[14px] text-[#667085]">
+            {look === "orisis"
+              ? "This template does not use a brand color. Choose whether the page is dark or light."
+              : "Define your brand colors and visual style. Light or dark applies to every template."}
+          </p>
           <div>
             <p className="text-[14px] font-medium">Appearance</p>
             <div className="mt-2 flex gap-2">
@@ -492,16 +533,20 @@ export default function Page() {
               </button>
             </div>
           </div>
-          <div>
-            <p className="text-[14px] font-medium">Primary Color</p>
-            <div className="mt-2">
-              <BrandColorPicker value={color} onChange={setColor} />
-            </div>
-          </div>
-          <label className="flex items-center gap-2 text-[14px]">
-            <input type="checkbox" checked={hideBrand} onChange={(event) => setHideBrand(event.target.checked)} />
-            Yangaa Branding Hide &quot;Powered by Yangaa&quot; branding
-          </label>
+          {look === "orisis" ? null : (
+            <>
+              <div>
+                <p className="text-[14px] font-medium">Primary Color</p>
+                <div className="mt-2">
+                  <BrandColorPicker value={color} onChange={setColor} />
+                </div>
+              </div>
+              <label className="flex items-center gap-2 text-[14px]">
+                <input type="checkbox" checked={hideBrand} onChange={(event) => setHideBrand(event.target.checked)} />
+                Yangaa Branding Hide &quot;Powered by Yangaa&quot; branding
+              </label>
+            </>
+          )}
           <button type="button" disabled={busy} className="h-11 rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white disabled:opacity-70" onClick={() => void save()}>
             {busy ? "Updating…" : "Update"}
           </button>

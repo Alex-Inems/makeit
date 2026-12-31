@@ -73,6 +73,8 @@ export type StoreBrand = {
   currency: string;
   brand_color: string | null;
   logo_url: string | null;
+  logo_mode?: "" | "text" | "image";
+  brand_image_url?: string;
   phone: string | null;
   tagline: string;
   description: string;

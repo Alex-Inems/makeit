@@ -114,10 +114,16 @@ function Socials({ brand, label }: { brand: StoreBrand; label: string }) {
   );
 }
 
-export function OrisisBar({ name }: { name: string }) {
+function CornerLogo({ name, logoUrl, logoMode }: { name: string; logoUrl?: string | null; logoMode?: string }) {
+  const image = logoMode === "image" ? text(logoUrl) : "";
+  if (image) return <img src={image} alt="" />;
+  return logoMark(name);
+}
+
+export function OrisisBar({ name, logoUrl, logoMode }: { name: string; logoUrl?: string | null; logoMode?: string }) {
   const href = useStoreHref();
   const [open, setOpen] = useState(false);
-  const mark = logoMark(name);
+  const mark = <CornerLogo name={name} logoUrl={logoUrl} logoMode={logoMode} />;
   const links = [
     ["Work", href("/#work")],
     ["The blog", href("/blogs/news")],
@@ -217,7 +223,7 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
   const aboutLines = text(brand.orisis_about).split(/\n+/).filter(Boolean);
   const aboutLine = text(brand.orisis_about_line) || "A shop with a point of view.";
   const story = aboutLines;
-  const portrait = text(brand.banner_url) || text(brand.logo_url);
+  const portrait = text(brand.brand_image_url) || text(brand.banner_url) || text(brand.logo_url);
   const displayName = brand.name.trim();
 
   return (

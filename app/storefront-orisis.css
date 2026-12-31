@@ -59,6 +59,14 @@ body:has(.store-app.is-store-orisis) {
   line-height: 1;
 }
 
+.or-logo img {
+  display: block;
+  height: 40px;
+  width: auto;
+  max-width: 148px;
+  object-fit: contain;
+}
+
 .or-menu {
   display: inline-flex;
   width: 42px;
