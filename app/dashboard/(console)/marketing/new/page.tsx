@@ -50,7 +50,7 @@ export default function Page() {
       setError(json.error || "Could not save campaign");
       return;
     }
-    router.push("/dashboard/marketing");
+    router.push(json.campaignId ? `/dashboard/marketing/${json.campaignId}` : "/dashboard/marketing");
   }
 
   return (

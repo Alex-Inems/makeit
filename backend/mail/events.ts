@@ -3,6 +3,15 @@ import "server-only";
 import { supabaseAdmin } from "@/backend/supabase/admin";
 import { isMissingRelation } from "@/backend/shop/shop";
 
+type CampaignMessage = {
+  status?: string | null;
+  subject?: string | null;
+  to_email?: string | null;
+  open_count?: number | null;
+  click_count?: number | null;
+  delivered_at?: string | null;
+};
+
 function idOk(id: string) {
   return /^[0-9a-f-]{36}$/i.test(id);
 }
@@ -42,6 +51,40 @@ export async function markDelivered(sesMessageId: string) {
     .update({ delivered_at: new Date().toISOString() })
     .eq("ses_message_id", id)
     .is("delivered_at", null);
+}
+
+export async function campaignMailStats(shopId: string, campaignId: string) {
+  const db = supabaseAdmin();
+  const campaign = await db.from("marketing_campaigns").select("id, name, status, channel").eq("id", campaignId).eq("shop_id", shopId).maybeSingle();
+  if (campaign.error) throw new Error(campaign.error.message);
+  if (!campaign.data) return null;
+  const full = await db
+    .from("email_messages")
+    .select("status, subject, to_email, open_count, click_count, delivered_at")
+    .eq("shop_id", shopId)
+    .like("dedupe_key", `campaign:${campaignId}:%`);
+  let rows = (full.data ?? []) as CampaignMessage[];
+  if (full.error && isMissingRelation(full.error)) {
+    const plain = await db.from("email_messages").select("status, subject, to_email").eq("shop_id", shopId).like("dedupe_key", `campaign:${campaignId}:%`);
+    if (plain.error) throw new Error(plain.error.message);
+    rows = (plain.data ?? []) as CampaignMessage[];
+  } else if (full.error) {
+    throw new Error(full.error.message);
+  }
+  const sentRows = rows.filter((row) => row.status === "sent");
+  return {
+    id: campaign.data.id,
+    name: campaign.data.name,
+    status: campaign.data.status,
+    channel: campaign.data.channel,
+    subject: rows[0]?.subject || "",
+    sent: sentRows.length,
+    delivered: rows.filter((row) => row.delivered_at || row.status === "sent").length,
+    read: rows.filter((row) => Number(row.open_count || 0) > 0).length,
+    clicks: rows.reduce((sum, row) => sum + Number(row.click_count || 0), 0),
+    failed: rows.filter((row) => row.status === "failed").length,
+    recipients: sentRows.map((row) => String(row.to_email || "")).filter(Boolean),
+  };
 }
 
 export async function shopMailStats(shopId: string) {

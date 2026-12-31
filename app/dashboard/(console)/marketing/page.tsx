@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { MarketingCta, MarketingEmpty, MarketingHeader, MarketingStats } from "@/components/admin/marketing-ui";
 
 type Campaign = {
@@ -71,13 +72,13 @@ export default function Page() {
       ) : (
         <div className="mkt-list">
           {visible.map((row) => (
-            <article key={row.id} className="mkt-row">
+            <Link key={row.id} href={`/dashboard/marketing/${row.id}`} className="mkt-row flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="mkt-card-title">{row.name}</p>
-                <p className="mkt-card-copy">{row.channel || "Email"} · {row.status || "draft"}</p>
+                <p className="mkt-card-copy">{row.channel || "Email"} · Open to see sent, read, and clicks</p>
               </div>
               <span className="mkt-chip">{row.status || "draft"}</span>
-            </article>
+            </Link>
           ))}
         </div>
       )}
