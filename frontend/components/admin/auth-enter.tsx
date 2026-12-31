@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 
 const LINE = "Create. Manage. Grow.";
 const TYPE_MS = 72;
-const READ_MS = 700;
+const READ_MS = 500;
+const LOGO_MS = 700;
 
 export function AuthEnterScreen({
   mode = "story",
@@ -14,6 +15,7 @@ export function AuthEnterScreen({
   onComplete?: () => void;
 }) {
   const [text, setText] = useState("");
+  const [logo, setLogo] = useState(mode === "hold");
   const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
@@ -29,29 +31,39 @@ export function AuthEnterScreen({
       const done = window.setTimeout(() => onComplete?.(), 400);
       return () => window.clearTimeout(done);
     }
-    if (reduceMotion) {
-      const done = window.setTimeout(() => onComplete?.(), 900);
+    if (reduceMotion && !logo) {
+      const next = window.setTimeout(() => setLogo(true), 500);
+      return () => window.clearTimeout(next);
+    }
+    if (logo) {
+      const done = window.setTimeout(() => onComplete?.(), reduceMotion ? 400 : LOGO_MS);
       return () => window.clearTimeout(done);
     }
     if (text.length < LINE.length) {
       const tick = window.setTimeout(() => setText(LINE.slice(0, text.length + 1)), TYPE_MS);
       return () => window.clearTimeout(tick);
     }
-    const done = window.setTimeout(() => onComplete?.(), READ_MS);
-    return () => window.clearTimeout(done);
-  }, [mode, onComplete, reduceMotion, text]);
+    const next = window.setTimeout(() => setLogo(true), READ_MS);
+    return () => window.clearTimeout(next);
+  }, [logo, mode, onComplete, reduceMotion, text]);
 
-  if (mode === "hold") {
-    return <main className="auth-enter" aria-hidden="true" />;
+  if (mode === "hold" || logo) {
+    return (
+      <main className="auth-enter" aria-hidden={mode === "hold"}>
+        <div className="auth-enter-stage">
+          <div className="auth-enter-logo">
+            <img src="/yangaa-logo.png" alt="Yangaa" />
+          </div>
+        </div>
+      </main>
+    );
   }
-
-  const shown = reduceMotion ? LINE : text;
 
   return (
     <main className="auth-enter" aria-live="polite">
       <div className="auth-enter-stage">
         <h1 className="auth-enter-words">
-          <span>{shown || "\u00a0"}</span>
+          <span>{(reduceMotion ? LINE : text) || "\u00a0"}</span>
           <span className="auth-enter-caret" aria-hidden="true" />
         </h1>
       </div>

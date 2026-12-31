@@ -2312,7 +2312,7 @@ a.onboard-back {
 
 html:has(.auth-enter),
 body:has(.auth-enter) {
-  background: #ff751f;
+  background: #d2470a;
   overflow: hidden;
 }
 
@@ -2326,7 +2326,7 @@ body:has(.auth-enter) {
     max(18px, env(safe-area-inset-right, 0px))
     calc(24px + env(safe-area-inset-bottom, 0px))
     max(18px, env(safe-area-inset-left, 0px));
-  background: #ff751f;
+  background: #d2470a;
   color: #fff;
   font-family: var(--font-manrope), Manrope, sans-serif;
   text-align: center;
@@ -2369,7 +2369,19 @@ body:has(.auth-enter) {
   width: 88px;
   height: 88px;
   border-radius: 22px;
-  box-shadow: 0 16px 32px rgba(120, 38, 0, 0.2);
+  box-shadow: 0 16px 32px rgba(80, 24, 0, 0.28);
+  animation: auth-enter-logo-in 0.45s ease;
+}
+
+@keyframes auth-enter-logo-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @media (max-width: 640px) {
@@ -2401,7 +2413,8 @@ body:has(.auth-enter) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth-enter-caret {
+  .auth-enter-caret,
+  .auth-enter-logo img {
     animation: none;
   }
 }
