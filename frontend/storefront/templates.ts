@@ -13,7 +13,7 @@ export const STORE_LOOKS = [
   { id: "folio", name: "Folio", physical: false, layout: "1" as const },
   { id: "akoko", name: "Akoko", physical: false, layout: "1" as const },
   { id: "campus", name: "Campus", physical: false, layout: "1" as const },
-  { id: "ukema", name: "Ukema", physical: true, layout: "1" as const },
+  { id: "ukema", name: "Ukema", physical: false, layout: "1" as const },
 ];
 
 export const EDITORIAL_LOOKS = new Set(["formrest", "folio", "akoko", "campus", "ukema"]);

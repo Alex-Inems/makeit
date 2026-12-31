@@ -36,6 +36,7 @@ export function WebsiteEditor() {
     tiktok: "",
     x: "",
     linkedin: "",
+    faq: "",
   });
   const [color, setColor] = useState("#E87B45");
   const [video, setVideo] = useState("");
@@ -81,6 +82,7 @@ export function WebsiteEditor() {
           tiktok: brand.ukema_tiktok || "",
           x: brand.ukema_x || "",
           linkedin: brand.ukema_linkedin || "",
+          faq: brand.ukema_faq || "",
         });
       });
   }, []);
@@ -121,6 +123,7 @@ export function WebsiteEditor() {
             ukema_tiktok: ukema.tiktok.trim(),
             ukema_x: ukema.x.trim(),
             ukema_linkedin: ukema.linkedin.trim(),
+            ukema_faq: ukema.faq.trim(),
           },
         },
       }),
@@ -202,7 +205,7 @@ export function WebsiteEditor() {
           <Card className="space-y-3 p-4">
             <h2 className="text-[15px] font-semibold">Ukema homepage</h2>
             <p className="text-[13px] text-muted">
-              Greeting, portrait, and about use the fields above. Collections become the help cards. Products become the featured offer and the shop spotlight. Blog posts become the writing list.
+              Greeting, portrait, and about use the fields above. Collections become the help cards. The first product is the overview. Products fill the work grid. Blog posts fill the journal.
             </p>
             <Field label="Subscribe button">
               <input className={inputClass} value={ukema.pill} placeholder="Join the newsletter" onChange={(event) => setUkema({ ...ukema, pill: event.target.value })} />
@@ -236,6 +239,9 @@ export function WebsiteEditor() {
             </Field>
             <Field label="Newsletter heading">
               <input className={inputClass} value={ukema.newsHeading} onChange={(event) => setUkema({ ...ukema, newsHeading: event.target.value })} />
+            </Field>
+            <Field label="FAQ">
+              <textarea className={areaClass} value={ukema.faq} placeholder={"How do I get it? | It is ready on your account after payment."} onChange={(event) => setUkema({ ...ukema, faq: event.target.value })} />
             </Field>
             <Field label="Newsletter note">
               <textarea className={areaClass} value={ukema.newsBody} onChange={(event) => setUkema({ ...ukema, newsBody: event.target.value })} />

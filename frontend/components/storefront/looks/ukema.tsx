@@ -6,9 +6,10 @@ import { usePathname } from "next/navigation";
 import { formatMoney } from "@/lib/shop/money";
 import { storeFetch } from "@/lib/storefront/client";
 import { brandCopy } from "@/lib/storefront/defaults";
-import { listableProducts, stripHtml, type StoreBrand } from "@/lib/storefront/model";
+import { listableProducts, stripHtml, type StoreBrand, type StoreProduct } from "@/lib/storefront/model";
+import { productCardCta, productTypeChip } from "@/lib/storefront/product-type";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
-import { LookCatalog, photoOf, priceOf, type ListingProps } from "./kit";
+import { LookCatalog, overviewOf, photoOf, priceOf, tagValue, type ListingProps } from "./kit";
 
 export type UkemaArticle = {
   handle: string;
@@ -37,6 +38,29 @@ function pressNames(value: string) {
     .split(/[\n,]/)
     .map((item) => item.trim())
     .filter(Boolean);
+}
+
+const DEFAULT_FAQ = [
+  { q: "How do I get it?", a: "It is ready on your account as soon as payment clears. Nothing is shipped." },
+  { q: "Do I need an account?", a: "Yes. The file stays with the email you used to pay, so you can open it again later." },
+  { q: "What is inside?", a: "Each piece has its own overview: format, access, and what you leave with." },
+  { q: "Can I ask a question first?", a: "Yes. Use the contact page and the shop will write back." },
+];
+
+function faqItems(raw?: string | null) {
+  const parsed = text(raw)
+    .split("\n")
+    .map((line) => {
+      const [q, ...rest] = line.split("|");
+      return { q: q.trim(), a: rest.join("|").trim() };
+    })
+    .filter((item) => item.q && item.a);
+  return parsed.length ? parsed : DEFAULT_FAQ;
+}
+
+function accessLine(product?: StoreProduct | null) {
+  if (!product) return "Ready after payment";
+  return tagValue(product, "Access") || tagValue(product, "File type") || (product.is_digital || productTypeChip(product) ? "Instant download" : "Ready after payment");
 }
 
 function splitGreeting(value: string) {
@@ -69,8 +93,10 @@ export function UkemaBar({ name, pill }: { name: string; pill: string }) {
       {open ? (
         <nav className="uk-drawer" aria-label="Primary">
           <Link href={href("/")} onClick={() => setOpen(false)}>Home</Link>
-          <Link href={href("/collections/all")} onClick={() => setOpen(false)}>Shop</Link>
+          <Link href={href("/#work")} onClick={() => setOpen(false)}>Work</Link>
+          <Link href={href("/#overview")} onClick={() => setOpen(false)}>Overview</Link>
           <Link href={href("/blogs/news")} onClick={() => setOpen(false)}>Writing</Link>
+          <Link href={href("/#faq")} onClick={() => setOpen(false)}>FAQ</Link>
           <Link href={href("/#about")} onClick={() => setOpen(false)}>About</Link>
           <Link href={href("/policies/contact-information")} onClick={() => setOpen(false)}>Contact</Link>
           <Link href={href("/cart")} onClick={() => setOpen(false)}>Cart</Link>
@@ -115,8 +141,9 @@ export function UkemaFooter({ name, brand }: { name: string; brand: StoreBrand }
         <nav aria-label="Free content">
           <strong>Free content</strong>
           <Link href={href("/blogs/news")}>Writing</Link>
-          <Link href={href("/collections/all")}>Shop</Link>
-          <Link href={href("/search")}>Search</Link>
+          <Link href={href("/#work")}>Work</Link>
+          <Link href={href("/#overview")}>Overview</Link>
+          <Link href={href("/#faq")}>FAQ</Link>
         </nav>
         <nav aria-label="Policies">
           <strong>Policies</strong>
@@ -164,7 +191,6 @@ export function UkemaHome({ products, collections, brand, articles = [] }: Props
   const copy = brandCopy(brand);
   const items = listableProducts(products);
   const offer = items[0];
-  const collab = items[1] || items[0];
   const topics = collections.filter((item) => item.handle && item.handle !== "all").slice(0, 4);
   const cards = (topics.length ? topics.map((item) => ({
     key: item.handle,
@@ -271,15 +297,26 @@ export function UkemaHome({ products, collections, brand, articles = [] }: Props
         </div>
       </section>
 
-      {collab ? (
-        <section className="uk-collab">
-          {photoOf(collab) ? <img src={photoOf(collab)} alt="" /> : <div className="uk-collab-fallback" />}
-          <div>
-            <h2>{collab.title}</h2>
-            <p>{stripHtml(collab.body_html || "") || "A closer look at something from the shop."}</p>
-            <p>{formatMoney(priceOf(collab), brand.currency)}</p>
-            <Link className="uk-btn" href={href(`/products/${collab.handle}`)}>Take a look</Link>
-          </div>
+      {offer ? (
+        <section className="uk-overview" id="overview">
+          <p className="uk-kicker">Overview</p>
+          <h2>{offer.title}</h2>
+          <p>{overviewOf(offer, "A short description of what this is and who it is for.")}</p>
+          <ul className="uk-facts">
+            <li>
+              <span>Format</span>
+              <strong>{productTypeChip(offer) || (offer.is_digital ? "Digital" : "Product")}</strong>
+            </li>
+            <li>
+              <span>Access</span>
+              <strong>{accessLine(offer)}</strong>
+            </li>
+            <li>
+              <span>Price</span>
+              <strong>{formatMoney(priceOf(offer), brand.currency)}</strong>
+            </li>
+          </ul>
+          <Link className="uk-btn" href={href(`/products/${offer.handle}`)}>{productCardCta(offer) === "Add" ? "Open it" : productCardCta(offer)}</Link>
         </section>
       ) : null}
 
@@ -298,7 +335,7 @@ export function UkemaHome({ products, collections, brand, articles = [] }: Props
       ) : null}
 
       <section className="uk-posts">
-        <h2>{text(brand.ukema_posts_heading) || "Latest writing"}</h2>
+        <h2>{text(brand.ukema_posts_heading) || "From the journal"}</h2>
         {posts.length ? (
           <ul>
             {posts.map((article) => (
@@ -318,20 +355,34 @@ export function UkemaHome({ products, collections, brand, articles = [] }: Props
       </section>
 
       {items.length ? (
-        <section className="uk-resources">
-          <h2>From the shop</h2>
+        <section className="uk-resources" id="work">
+          <h2>The work</h2>
           <ul>
-            {items.slice(0, 6).map((product) => (
-              <li key={product.handle}>
-                {photoOf(product) ? <img src={photoOf(product)} alt="" /> : null}
-                <strong>{product.title}</strong>
-                <p>{stripHtml(product.body_html || "") || formatMoney(priceOf(product), brand.currency)}</p>
-                <Link className="uk-view" href={href(`/products/${product.handle}`)}>View</Link>
-              </li>
-            ))}
+            {items.slice(0, 6).map((product) => {
+              const chip = productTypeChip(product) || (product.is_digital ? "Digital" : "");
+              return (
+                <li key={product.handle}>
+                  {photoOf(product) ? <img src={photoOf(product)} alt="" /> : null}
+                  {chip ? <span className="uk-chip">{chip}</span> : null}
+                  <strong>{product.title}</strong>
+                  <p>{overviewOf(product).slice(0, 140) || formatMoney(priceOf(product), brand.currency)}</p>
+                  <Link className="uk-view" href={href(`/products/${product.handle}`)}>{productCardCta(product) === "Add" ? "View" : productCardCta(product)}</Link>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : null}
+
+      <section className="uk-faq" id="faq">
+        <h2>Questions</h2>
+        {faqItems(brand.ukema_faq).map((item) => (
+          <details key={item.q}>
+            <summary>{item.q}</summary>
+            <p>{item.a}</p>
+          </details>
+        ))}
+      </section>
 
       <section className="uk-news" id="uk-news">
         <h2>{text(brand.ukema_news_heading) || "Subscribe"}</h2>
@@ -343,5 +394,5 @@ export function UkemaHome({ products, collections, brand, articles = [] }: Props
 }
 
 export function UkemaCatalog(props: ListingProps) {
-  return <LookCatalog {...props} prefix="uk" kicker="Shop" />;
+  return <LookCatalog {...props} prefix="uk" kicker="The work" />;
 }

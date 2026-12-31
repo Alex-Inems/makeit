@@ -103,6 +103,7 @@ export type StoreBrand = {
   ukema_tiktok?: string;
   ukema_x?: string;
   ukema_linkedin?: string;
+  ukema_faq?: string;
   city: string | null;
   email: string | null;
   payments: string[];

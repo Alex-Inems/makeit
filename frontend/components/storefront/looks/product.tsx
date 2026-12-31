@@ -29,6 +29,12 @@ const COPY = {
     facts: ["Number of lessons", "Access", "Billing interval"],
     note: "Enroll, then open the lessons from your receipt.",
   },
+  ukema: {
+    prefix: "uk",
+    kicker: "Overview",
+    facts: ["File type", "Access", "What's included"],
+    note: "Yours as soon as payment clears. Open it from your account. Nothing to ship.",
+  },
 } as const;
 
 export function LookProductView({
@@ -37,7 +43,7 @@ export function LookProductView({
   related,
   brand,
 }: {
-  look: "folio" | "akoko" | "campus";
+  look: "folio" | "akoko" | "campus" | "ukema";
   product: StoreProduct;
   related: StoreProduct[];
   brand: StoreBrand;
@@ -106,7 +112,7 @@ export function LookProductView({
 
       {lessons.length > 1 ? (
         <section className={`${copy.prefix}-section`}>
-          <p className={`${copy.prefix}-kicker`}>{look === "campus" ? "Syllabus" : look === "akoko" ? "What to expect" : "What's inside"}</p>
+          <p className={`${copy.prefix}-kicker`}>{look === "campus" ? "Syllabus" : look === "akoko" ? "What to expect" : look === "ukema" ? "Overview" : "What's inside"}</p>
           <ol className={`${copy.prefix}-list`}>
             {lessons.map((line, index) => (
               <li key={line}>
@@ -131,7 +137,7 @@ export function LookProductView({
 
       {related.length ? (
         <section className={`${copy.prefix}-section`}>
-          <h2>{look === "campus" ? "More courses" : look === "akoko" ? "More sessions" : "More files"}</h2>
+          <h2>{look === "campus" ? "More courses" : look === "akoko" ? "More sessions" : look === "ukema" ? "More work" : "More files"}</h2>
           <div className={`${copy.prefix}-grid`}>
             {related
               .filter((item) => sortedMedia(item).length)

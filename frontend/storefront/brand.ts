@@ -39,6 +39,7 @@ type BrandJson = {
   ukema_tiktok?: string;
   ukema_x?: string;
   ukema_linkedin?: string;
+  ukema_faq?: string;
 };
 
 function ukemaText(value: unknown) {
@@ -89,6 +90,7 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     ukema_tiktok: ukemaText(brand.ukema_tiktok),
     ukema_x: ukemaText(brand.ukema_x),
     ukema_linkedin: ukemaText(brand.ukema_linkedin),
+    ukema_faq: ukemaText(brand.ukema_faq),
     city: shop.city,
     email: shop.customer_email || shop.email,
     payments: pay.supported,
