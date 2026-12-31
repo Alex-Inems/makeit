@@ -379,8 +379,9 @@ export function WaitlistPage({ initialCount }: { initialCount: number }) {
                 </p>
               ) : null}
               <button className="wl-cta" type="submit" disabled={busy}>
-                {busy ? "Saving…" : "Join"}
+                {busy ? "Saving…" : "Join Waitlist"}
               </button>
+              <p className="wl-note">Priority onboarding on launch.</p>
             </form>
           )}
         </div>
