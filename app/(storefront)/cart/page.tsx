@@ -140,7 +140,7 @@ function CartBody() {
             className="sf-cta"
             style={{ marginTop: 16 }}
           >
-            {signedIn ? "Proceed to checkout" : "Sign in to checkout"}
+            {signedIn ? "Pay now" : "Sign in to pay"}
           </Link>
         </>
       )}
