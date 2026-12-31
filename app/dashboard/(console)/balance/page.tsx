@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { PayoutBank, type PayoutBankAccount } from "@/components/admin/payout-bank";
+import type { PayoutBankAccount } from "@/components/admin/payout-bank";
 import { formatMoney } from "@/lib/shop/money";
 
-type Upcoming = { date: string; amount: number };
 type Withdrawal = {
   id: string;
   status: string;
@@ -33,13 +32,11 @@ function when(iso?: string) {
 
 export default function BalancePage() {
   const [banks, setBanks] = useState<PayoutBankAccount[]>([]);
-  const [accountReady, setAccountReady] = useState(false);
   const [error, setError] = useState("");
   const [mode, setMode] = useState<"manual" | "daily">("manual");
   const [available, setAvailable] = useState(0);
   const [pending, setPending] = useState(0);
   const [reserve, setReserve] = useState(0);
-  const [upcoming, setUpcoming] = useState<Upcoming[]>([]);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
   const [query, setQuery] = useState("");
@@ -56,11 +53,9 @@ export default function BalancePage() {
         setAvailable(Number(json.available) || 0);
         setPending(Number(json.pending) || 0);
         setReserve(Number(json.reserve) || 0);
-        setUpcoming(Array.isArray(json.upcoming) ? json.upcoming : []);
         setBanks(Array.isArray(json.banks) ? json.banks : []);
         setWithdrawals(Array.isArray(json.withdrawals) ? json.withdrawals : []);
         setActivity(Array.isArray(json.activity) ? json.activity : []);
-        if (typeof json.account_ready === "boolean") setAccountReady(json.account_ready);
       })
       .catch(() => setError("Could not load the wallet"));
   }
@@ -69,6 +64,7 @@ export default function BalancePage() {
     loadWallet();
   }, []);
 
+  const currentBank = banks.find((bank) => bank.is_default) || banks[0];
   const visibleActivity = useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) return activity;
@@ -117,61 +113,97 @@ export default function BalancePage() {
     window.setTimeout(() => setPaidOut(false), 1800);
   }
 
+  async function managePayouts() {
+    setBusy("bank");
+    setError("");
+    const res = await fetch("/api/shop/payments/payout-link", { method: "POST", credentials: "same-origin" });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.url) {
+      setBusy("");
+      setError(json.error || "Could not open payouts");
+      return;
+    }
+    window.location.href = String(json.url);
+  }
+
   return (
     <div>
       <h1 className="text-[28px] font-semibold tracking-tight text-[#1d2433]">Wallet</h1>
-      <p className="mt-1 max-w-2xl text-[14px] leading-6 text-[#667085]">
-        These figures come from Bachs for this store. Sales stay in the wallet until you pay them out. A bank transfer costs ₦50 once for the whole amount.
-      </p>
       {error ? <p className="mt-3 text-[14px] text-[#b42318]">{error}</p> : null}
       {note ? <p className="mt-3 text-[14px] text-[#027a48]">{note}</p> : null}
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <Figure label="Available" value={available} hint="What Bachs can pay out now. This is not your sales total." />
-        <Figure label="Upcoming" value={pending} />
-        {reserve > 0 ? <Figure label="Held in reserve" value={reserve} /> : null}
-      </div>
-      <section className="mt-4 rounded-2xl border border-[#ece7f2] bg-white px-4 py-4">
-        <h2 className="text-[16px] font-semibold text-[#1d2433]">Upcoming</h2>
-        {upcoming.length ? (
-          <ul className="mt-3 space-y-2">
-            {upcoming.map((row) => (
-              <li key={`${row.date}-${row.amount}`} className="flex items-center justify-between text-[14px]">
-                <span className="text-[#667085]">{row.date ? when(row.date) : "Waiting to settle"}</span>
-                <span className="font-semibold text-[#1d2433]">{formatMoney(row.amount)}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-2 text-[14px] leading-6 text-[#667085]">
-            {pending > 0
-              ? `${formatMoney(pending)} is still settling and is not ready to pay out yet.`
-              : "Nothing is waiting. Naira sales are ready in the wallet as soon as the customer pays."}
-          </p>
-        )}
-      </section>
-      <section className="mt-4 rounded-2xl border border-[#ece7f2] bg-white px-4 py-4">
-        <p className="text-[13px] text-[#667085]">Automatic payouts</p>
-        <p className="mt-1 text-[16px] font-semibold text-[#1d2433]">{mode === "daily" ? "On, once a day" : "Off"}</p>
+      <div className="mt-4 grid grid-cols-2 gap-3">
         <button
           type="button"
-          disabled={busy === "mode"}
-          onClick={() => void setAuto(mode === "daily" ? "manual" : "daily")}
-          className="mt-3 h-10 rounded-full border border-[#ece7f2] px-4 text-[14px] font-semibold text-[#344054]"
+          disabled={busy === "payout" || paidOut || available <= 5000}
+          onClick={() => void payOut()}
+          className={`inline-flex h-12 items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-white disabled:opacity-50 ${paidOut ? "bg-[#067647]" : "bg-[#4f46e5]"}`}
         >
-          {mode === "daily" ? "Turn off" : "Turn on"}
+          <PlaneIcon />
+          {paidOut ? "Sent" : busy === "payout" ? "Sending…" : "Withdraw"}
         </button>
-      </section>
-      <button
-        type="button"
-        disabled={busy === "payout" || paidOut || available <= 5000}
-        onClick={() => void payOut()}
-        className={`mt-4 inline-flex h-9 items-center rounded-md px-3.5 text-[13px] font-medium text-white disabled:opacity-50 ${paidOut ? "bg-[#067647]" : "bg-[#d92d20]"}`}
-      >
-        {paidOut ? "Sent" : busy === "payout" ? "Sending…" : "Pay out to bank"}
-      </button>
-      <div className="mt-4">
-        <PayoutBank banks={banks} accountReady={accountReady} />
+        <button
+          type="button"
+          disabled={busy === "bank"}
+          onClick={() => void managePayouts()}
+          className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#f2f4f7] text-[15px] font-semibold text-[#1d2433] disabled:opacity-50"
+        >
+          <BankIcon />
+          {busy === "bank" ? "Opening…" : "Manage payouts"}
+        </button>
       </div>
+      <section className="mt-4 overflow-hidden rounded-2xl border border-[#ece7f2] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+        <div className="px-5 pb-4 pt-5">
+          <div className="flex items-center gap-2 text-[15px] font-semibold text-[#1d2433]">
+            <span className="flex gap-0.5" aria-hidden="true">
+              <span className="h-4 w-1.5 rounded-full bg-[#12b76a]" />
+              <span className="h-4 w-1.5 rounded-full bg-[#12b76a]" />
+            </span>
+            NGN
+          </div>
+          <p className="mt-4 text-[40px] font-semibold leading-none tracking-tight text-[#1d2433]">
+            <SplitMoney kobo={available + pending + reserve} hero />
+          </p>
+          <div className="mt-6 grid grid-cols-2 gap-4">
+            <div>
+              <p className="text-[13px] text-[#98a2b3]">Available now</p>
+              <p className="mt-1 text-[18px] font-semibold text-[#1d2433]">
+                <SplitMoney kobo={available} />
+              </p>
+            </div>
+            <div>
+              <p className="text-[13px] text-[#98a2b3]">Incoming</p>
+              <p className="mt-1 text-[18px] font-semibold text-[#1d2433]">
+                <SplitMoney kobo={pending} />
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={busy === "mode"}
+            onClick={() => void setAuto(mode === "daily" ? "manual" : "daily")}
+            className="mt-5 flex h-12 w-full items-center justify-between rounded-xl bg-[#f4f5f7] px-3 text-left disabled:opacity-60"
+          >
+            <span className="flex items-center gap-2 text-[14px] font-medium text-[#1d2433]">
+              <RefreshIcon />
+              Automatic withdrawals
+            </span>
+            <span className="text-[14px] text-[#667085]">{mode === "daily" ? "Once a day" : "Not set up"}</span>
+          </button>
+          <div className="mt-2 flex h-12 items-center justify-between rounded-xl bg-[#f4f5f7] px-3">
+            <span className="flex items-center gap-2 text-[14px] font-medium text-[#1d2433]">
+              <BellIcon />
+              Low balance alert
+            </span>
+            <span className="text-[14px] text-[#667085]">Not set up</span>
+          </div>
+          {currentBank ? (
+            <p className="mt-3 text-[13px] text-[#667085]">
+              {currentBank.bank_name}
+              {currentBank.last4 ? ` ···· ${currentBank.last4}` : ""}
+            </p>
+          ) : null}
+        </div>
+      </section>
       <h2 className="mt-6 text-[18px] font-semibold text-[#1d2433]">Withdrawals</h2>
       <ul className="mt-3 space-y-3">
         {withdrawals.length ? (
@@ -227,12 +259,49 @@ export default function BalancePage() {
   );
 }
 
-function Figure({ label, value, hint }: { label: string; value: number; hint?: string }) {
+function SplitMoney({ kobo, hero }: { kobo: number; hero?: boolean }) {
+  const negative = kobo < 0;
+  const abs = Math.abs(Math.round(kobo));
+  const whole = Math.floor(abs / 100).toLocaleString("en-NG");
+  const cents = String(abs % 100).padStart(2, "0");
   return (
-    <section className="rounded-2xl border border-[#ece7f2] bg-white px-4 py-4">
-      <p className="text-[13px] text-[#667085]">{label}</p>
-      <p className="mt-1 text-[24px] font-semibold text-[#1d2433]">{formatMoney(value)}</p>
-      {hint ? <p className="mt-1 text-[12px] leading-5 text-[#667085]">{hint}</p> : null}
-    </section>
+    <>
+      {negative ? "−" : ""}₦{whole}
+      <span className={hero ? "text-[#98a2b3]" : ""}>.{cents}</span>
+    </>
+  );
+}
+
+function PlaneIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M4 12 20 4l-6 16-2.5-6.5L4 12Z" />
+    </svg>
+  );
+}
+
+function BankIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M4 10h16M6 10v7M10 10v7M14 10v7M18 10v7M3 17h18M12 4 3 10h18L12 4Z" />
+    </svg>
+  );
+}
+
+function RefreshIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#667085" strokeWidth="1.8" aria-hidden="true">
+      <path d="M20 12a8 8 0 1 1-2.3-5.7" />
+      <path d="M20 4v5h-5" />
+    </svg>
+  );
+}
+
+function BellIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#667085" strokeWidth="1.8" aria-hidden="true">
+      <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z" />
+      <path d="M10 19a2 2 0 0 0 4 0" />
+    </svg>
   );
 }
