@@ -40,7 +40,7 @@ describe("payments", () => {
     expect(methods).toContain("bachs");
     expect(methods).not.toContain("card");
     expect(methods).not.toContain("opay");
-    expect(methods).toContain("transfer");
+    expect(methods).not.toContain("transfer");
     expect(checkoutMethods(["link"], emptyPay)).toEqual([]);
     expect(checkoutMethods(["card", "transfer", "cash"], emptyPay)).toEqual(["cash"]);
     expect(
@@ -48,7 +48,7 @@ describe("payments", () => {
         ...emptyPay,
         account_number: "0123456789",
       }),
-    ).toEqual(["transfer", "cash"]);
+    ).toEqual(["cash"]);
   });
 
   it("does not expose online pay without an approved payout destination", () => {

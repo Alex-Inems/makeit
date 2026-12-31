@@ -239,7 +239,7 @@ export default function AdminHome() {
         </Link>
         <Link href="/dashboard/settings/payments" className="dash-action">
           <strong>Get paid</strong>
-          <span>Pay on delivery, transfer, or online checkout.</span>
+          <span>Online checkout, or pay on delivery.</span>
         </Link>
         <Link href="/dashboard/collections" className="dash-action">
           <strong>Categories</strong>

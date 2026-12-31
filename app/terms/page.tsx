@@ -30,8 +30,7 @@ export default function TermsPage() {
         Online payments are in naira. The customer pays the total shown at checkout. Card and transfer processing fees
         charged by the payment company are taken from {LEGAL_ENTITY}’s marketplace fee, not added to the customer. A store is paid its
         share after that fee. Payouts go to the bank the store adds. Refunds of an online payment come from the platform
-        balance after the store approves the refund. Bank transfer to a store’s own account, a payment link, and pay on
-        delivery are arranged by the store.
+        balance after the store approves the refund. Pay on delivery is arranged by the store.
       </p>
       <h2 className="text-xl font-semibold text-ink">Liability</h2>
       <p>

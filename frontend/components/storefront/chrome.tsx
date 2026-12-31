@@ -256,7 +256,7 @@ function StoreChromeInner({
     shop.payments.map(normalizeMethod).filter(Boolean) as PaymentMethodId[],
     shop.pay,
   );
-  const shownPay = payMethods.length ? payMethods : (["transfer", "cash"] as PaymentMethodId[]);
+  const shownPay = payMethods;
   const yangaaHome = (process.env.NEXT_PUBLIC_APP_URL || "https://www.yangaa.store").replace(/\/$/, "");
 
   return (

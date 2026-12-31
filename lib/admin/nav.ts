@@ -34,7 +34,6 @@ export const sideGroups: Array<{ label: string; items: SideItem[] }> = [
       { href: "/dashboard/orders/abandoned", label: "Abandoned Transactions", exact: true },
       { href: "/dashboard/orders/abandoned-cart", label: "Abandoned Cart Emails" },
       { href: "/dashboard/orders/disputes", label: "Disputes", badge: "New" },
-      { href: "/dashboard/orders/transfers", label: "Offline (transfer) Payments", badge: "New" },
     ],
   },
   { href: "/dashboard/customers", label: "Customers" },

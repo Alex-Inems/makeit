@@ -85,7 +85,7 @@ export function normalizeMethods(values: unknown): PaymentMethodId[] {
     const id = normalizeMethod(String(value));
     if (id && !out.includes(id)) out.push(id);
   }
-  return out.length ? out : ["card", "opay", "transfer", "cash"];
+  return out.length ? out : ["card", "opay", "cash"];
 }
 
 export function paymentLabel(value: string) {
@@ -171,7 +171,7 @@ export function checkoutMethods(supported: PaymentMethodId[], pay: PublicPay) {
   const next = supported.filter((id) => {
     if (isOnlineCheckoutMethod(id)) return Boolean(pay.marketplace);
     if (id === "link") return Boolean(pay.payment_link);
-    if (id === "transfer") return Boolean(pay.account_number);
+    if (id === "transfer") return false;
     return true;
   });
   const online = next.some((id) => isOnlineCheckoutMethod(id));

@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Field, inputClass, areaClass } from "@/components/admin/ui";
+import { Field, inputClass } from "@/components/admin/ui";
 import { SettingsForm } from "@/components/admin/settings-form";
-import { DEFAULT_BANK_NOTE, parsePayments } from "@/lib/shop/payments";
+import { parsePayments } from "@/lib/shop/payments";
 
 type BachsDash = {
   webhook_url?: string;
@@ -67,14 +67,12 @@ export default function Page() {
       stayOnSave
       build={(form, current) => {
         const pay = parsePayments(current.settings.payments);
-        const allowTransfer = form.get("allow_transfer") === "on";
         const allowCash = form.get("allow_cash") === "on";
         const paymentLink = String(form.get("payment_link") || "").trim();
         const supported = [
-          "card",
-          "opay",
-          "bachs",
-          ...(allowTransfer ? (["transfer"] as const) : []),
+          "card" as const,
+          "opay" as const,
+          "bachs" as const,
           ...(allowCash ? (["cash"] as const) : []),
           ...(paymentLink ? (["link"] as const) : []),
         ];
@@ -86,11 +84,6 @@ export default function Page() {
               provider: "bachs",
               test_mode: form.get("test_mode") === "on",
               supported,
-              bank_name: String(form.get("bank_name") || "").trim(),
-              account_name: String(form.get("account_name") || "").trim(),
-              account_number: String(form.get("account_number") || "").trim(),
-              settlement_bank_code: String(form.get("settlement_bank_code") || "").trim(),
-              bank_note: String(form.get("bank_note") || "").trim() || DEFAULT_BANK_NOTE,
               payment_link: paymentLink,
               paystack_public_key: "",
               paystack_secret_key: "",
@@ -111,7 +104,6 @@ export default function Page() {
             (current.settings.payments as { marketplace_ready?: boolean } | undefined)?.marketplace_ready,
         );
         const bankApproved = Boolean(dash?.bank_approved || pay.bachs_payout_destination_status === "approved");
-        const allowTransfer = pay.supported.includes("transfer") || pay.supported.length === 0;
         const allowCash = pay.supported.includes("cash") || pay.supported.length === 0;
 
         return (
@@ -127,7 +119,7 @@ export default function Page() {
               <p className="mt-1 opacity-90">
                 {marketplaceReady
                   ? `Shoppers pay on Yangaa checkout. About ${fee}% stays with the platform. Your share pays out as each sale settles.`
-                  : "Until a bank is approved, shoppers won’t see Pay online — only transfer or cash if you allow them."}
+                  : "Until a bank is approved, shoppers won’t see Pay online."}
               </p>
             </div>
 
@@ -156,40 +148,11 @@ export default function Page() {
 
             <div className="space-y-3 border-t border-black/10 pt-4">
               <div>
-                <h2 className="text-[15px] font-medium md:text-[13px]">Manual transfer account</h2>
-                <p className="mt-1 text-[12px] text-muted">Shown to shoppers who choose bank transfer at checkout.</p>
-              </div>
-              <Field label="Bank name">
-                <input name="bank_name" defaultValue={pay.bank_name} className={inputClass} placeholder="Guaranty Trust Bank" />
-              </Field>
-              <Field label="Account number">
-                <input
-                  name="account_number"
-                  defaultValue={pay.account_number}
-                  inputMode="numeric"
-                  className={inputClass}
-                  placeholder="0123456789"
-                />
-              </Field>
-              <Field label="Account name">
-                <input name="account_name" defaultValue={pay.account_name} className={inputClass} placeholder="As on the account" />
-              </Field>
-            </div>
-
-            <div className="space-y-3 border-t border-black/10 pt-4">
-              <div>
                 <h2 className="text-[15px] font-medium md:text-[13px]">Also accept</h2>
                 <p className="mt-1 text-[12px] text-muted">
                   Pay online appears when your bank is approved. These are extras on checkout.
                 </p>
               </div>
-              <label className="flex min-h-11 items-start gap-3 py-1 text-[15px] md:text-sm">
-                <input type="checkbox" name="allow_transfer" defaultChecked={allowTransfer} className="mt-1" />
-                <span>
-                  <span className="font-medium">Manual bank transfer</span>
-                  <span className="block text-[12px] text-muted">Show your account for shoppers who prefer transfer</span>
-                </span>
-              </label>
               <label className="flex min-h-11 items-start gap-3 py-1 text-[15px] md:text-sm">
                 <input type="checkbox" name="allow_cash" defaultChecked={allowCash} className="mt-1" />
                 <span>
@@ -197,9 +160,6 @@ export default function Page() {
                   <span className="block text-[12px] text-muted">Cash when the order arrives</span>
                 </span>
               </label>
-              <Field label="Note for manual transfers">
-                <textarea name="bank_note" defaultValue={pay.bank_note} className={areaClass} />
-              </Field>
               <Field label="Payment link (optional)">
                 <input
                   name="payment_link"

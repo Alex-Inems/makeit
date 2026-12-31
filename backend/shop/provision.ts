@@ -107,7 +107,7 @@ function settingsPayload(input: {
     payments: {
       provider: "bachs",
       test_mode: true,
-      supported: ["card", "opay", "transfer", "cash"],
+      supported: ["card", "opay", "cash"],
       bank_name: "",
       account_name: "",
       account_number: "",

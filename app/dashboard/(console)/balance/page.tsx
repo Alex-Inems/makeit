@@ -134,8 +134,8 @@ export default function BalancePage() {
             key={item}
             type="button"
             onClick={() => openTab(item)}
-            className={`h-11 shrink-0 rounded-full px-4 text-[14px] font-semibold ${
-              tab === item ? "bg-[#ff751f] text-white" : "bg-white text-[#344054]"
+            className={`h-11 shrink-0 rounded-full bg-transparent px-4 text-[14px] font-semibold ${
+              tab === item ? "text-[#ff751f]" : "text-[#344054]"
             }`}
           >
             {item}

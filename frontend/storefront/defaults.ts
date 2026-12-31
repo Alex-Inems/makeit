@@ -21,7 +21,7 @@ export const emptyStoreBrand: StoreBrand = {
   show_bio: true,
   city: null,
   email: null,
-  payments: ["transfer", "cash"],
+  payments: ["cash"],
   pay: emptyPay,
 };
 
@@ -34,11 +34,11 @@ export const DEFAULT_CLOSER_TITLE = "Ready to order?";
 export const DEFAULT_CLOSER_BODY =
   "Add items to your cart, then check out with your name, phone, and delivery address. Delivery is confirmed after you place the order.";
 export const DEFAULT_DELIVERY = "Delivery times depend on your location.";
-export const DEFAULT_PAYMENTS = "Pay on delivery, bank transfer (OPay and others), and Paystack";
+export const DEFAULT_PAYMENTS = "Pay on delivery and online checkout";
 
 export function defaultTagline(name: string) {
   const store = name.trim() || "this store";
-  return `Shop ${store}. Pay on delivery or by transfer.`;
+  return `Shop ${store}. Pay on delivery or online.`;
 }
 
 export function brandCopy(brand: StoreBrand) {
