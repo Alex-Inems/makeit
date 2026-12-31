@@ -7,6 +7,20 @@ import { peekStorefrontShop } from "@/lib/shop/shop";
 
 const empty = { token: null, lines: [], subtotal: 0, shipping: 0, tax: 0, total: 0 };
 
+function cartLines(value: unknown) {
+  const rows = Array.isArray(value) ? value : [];
+  return rows.map((row) => {
+    const line = row as { id?: string; title?: string; quantity?: number; price?: number; variant_id?: string | null };
+    return {
+      id: String(line.id || ""),
+      title: String(line.title || ""),
+      quantity: Number(line.quantity || 0),
+      price: Number(line.price || 0),
+      variant_id: line.variant_id ?? null,
+    };
+  });
+}
+
 export async function GET(request: Request) {
   try {
     const shop = await peekStorefrontShop(request);
@@ -21,7 +35,8 @@ export async function GET(request: Request) {
       .eq("status", "open")
       .maybeSingle();
     if (!data) return Response.json(empty);
-    const priced = await customerLinePrices(data.checkout_line_items ?? []);
+    const stored = cartLines(data.checkout_line_items);
+    const priced = await customerLinePrices(stored);
     const lines = await enrichCartLines(priced);
     const totals = await totalsForLines(priced, shop);
     return Response.json({ token: data.token, checkout_id: data.id, lines, ...totals });
@@ -57,7 +72,7 @@ export async function PATCH(request: Request) {
     }
     const checkout = await getOrCreateCheckout(shop);
     const { data: lines } = await db.from("checkout_line_items").select("*").eq("checkout_id", checkout.id);
-    const priced = await customerLinePrices(lines ?? []);
+    const priced = await customerLinePrices(cartLines(lines));
     const totals = await totalsForLines(priced, shop);
     await db
       .from("checkouts")

@@ -2,8 +2,6 @@
 
 import { useEffect } from "react";
 
-import { WAITLIST_LAUNCH, WAITLIST_PATH } from "@/lib/platform/waitlist-launch";
-
 const LOGIN = "/dashboard/login";
 
 function requestUrl(input: RequestInfo | URL) {
@@ -33,7 +31,7 @@ export function AdminAuthGate({ children }: { children: React.ReactNode }) {
         !window.location.pathname.startsWith("/dashboard/signup") &&
         !window.location.pathname.startsWith("/waitlist")
       ) {
-        window.location.replace(res.status === 403 || WAITLIST_LAUNCH ? WAITLIST_PATH : LOGIN);
+        window.location.replace(LOGIN);
       }
       return res;
     };

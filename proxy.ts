@@ -182,10 +182,9 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!hasSupabaseAuthRequest(request)) {
-    if (WAITLIST_LAUNCH && pathname.startsWith("/dashboard")) {
-      return NextResponse.redirect(new URL(WAITLIST_PATH, request.url));
-    }
-    return NextResponse.redirect(new URL("/dashboard/login", request.url));
+    const login = new URL("/dashboard/login", request.url);
+    login.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
+    return NextResponse.redirect(login);
   }
 
   const mobile = isMobileUserAgent(request.headers.get("user-agent"));

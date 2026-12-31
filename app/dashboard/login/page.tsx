@@ -36,8 +36,7 @@ function LoginForm() {
           window.location.replace(postAuthPath(params.get("from"), isMobileEnterClient()));
           return;
         }
-        const json = (await res.json().catch(() => ({}))) as { waitlist?: boolean };
-        if (json.waitlist) window.location.replace("/waitlist");
+        await res.json().catch(() => ({}));
       })
       .catch(() => undefined);
   }, [params]);
