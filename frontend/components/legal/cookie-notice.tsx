@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { readCookieChoice, writeCookieChoice, type CookieChoice } from "./cookie-choice";
 
 function onStoreHost() {
@@ -11,14 +12,16 @@ function onStoreHost() {
 }
 
 export function CookieNotice() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [details, setDetails] = useState(false);
   const [storeHost, setStoreHost] = useState(false);
+  const duringIntro = pathname.startsWith("/dashboard/enter");
 
   useEffect(() => {
     setStoreHost(onStoreHost());
-    setOpen(!readCookieChoice());
-  }, []);
+    setOpen(!duringIntro && !readCookieChoice());
+  }, [duringIntro]);
 
   function choose(value: CookieChoice) {
     writeCookieChoice(value);

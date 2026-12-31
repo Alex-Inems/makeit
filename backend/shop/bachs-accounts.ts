@@ -1,5 +1,5 @@
 import "server-only";
-import { getAccount } from "@/lib/auth/account";
+import { getAccount, isValidEmail } from "@/lib/auth/account";
 import {
   BachsApiError,
   bachsDashboardUrls,
@@ -73,6 +73,23 @@ export function connectReady(connect: ShopConnect) {
   return Boolean(connect.accountId && connect.destinationStatus === "approved");
 }
 
+const RESERVED_EMAIL_HOSTS = new Set(["test", "example", "invalid", "localhost", "local", "onion", "arpa"]);
+
+function bachsAcceptsEmail(value: string) {
+  const email = value.trim().toLowerCase();
+  if (!isValidEmail(email)) return false;
+  const host = email.split("@")[1] || "";
+  const tld = host.split(".").pop() || "";
+  if (RESERVED_EMAIL_HOSTS.has(host) || RESERVED_EMAIL_HOSTS.has(tld)) return false;
+  if (host === "example.com" || host === "example.net" || host === "example.org" || host.endsWith(".example.com")) return false;
+  return true;
+}
+
+export function payoutContactEmail(shop: Pick<Shop, "email" | "customer_email">, accountEmail?: string | null) {
+  const candidates = [accountEmail, shop.customer_email, shop.email];
+  return candidates.map((value) => String(value || "").trim()).find((value) => bachsAcceptsEmail(value)) || "";
+}
+
 export async function ensureShopConnectedAccount(shop: Shop) {
   if (!marketplaceBachsReady()) {
     return { connect: await loadShopConnect(shop.id), error: "Bachs API key is not configured." };
@@ -83,10 +100,10 @@ export async function ensureShopConnectedAccount(shop: Shop) {
 
   const account = await getAccount();
   const names = splitPersonName(account?.first_name, account?.last_name, shop.name);
-  const email = String(shop.email || account?.email || "").trim();
-  if (!email) return { connect: existing, error: "Add a store email before connecting payouts." };
+  const email = payoutContactEmail(shop, account?.email);
+  if (!email) return { connect: existing, error: "Add a real email on your account before connecting payouts." };
 
-  const idempotencyKey = await persistIdempotencyKey("account", shop.id, `seller-account-${shop.id}`);
+  const idempotencyKey = await persistIdempotencyKey("account", `${shop.id}:${email}`, `seller-account-${shop.id}:${email}`);
   try {
     const created = await bachsRequest<{ id?: string }>({
       method: "POST",
@@ -120,7 +137,10 @@ export async function ensureShopConnectedAccount(shop: Shop) {
     await mirrorConnectOnPayments(shop.id, connect);
     return { connect, error: "" };
   } catch (error) {
-    const message = error instanceof BachsApiError ? error.message : "Could not open a payout account.";
+    const raw = error instanceof BachsApiError ? error.message : "Could not open a payout account.";
+    const message = /not a valid email address|special-use or reserved/i.test(raw)
+      ? "That email cannot open a payout account. Use the email on your Yangaa login and try again."
+      : raw;
     return { connect: existing, error: message };
   }
 }
