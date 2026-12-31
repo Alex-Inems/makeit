@@ -381,7 +381,10 @@ export function WaitlistPage({ initialCount }: { initialCount: number }) {
               <button className="wl-cta" type="submit" disabled={busy}>
                 {busy ? "Saving…" : "Join Waitlist"}
               </button>
-              <p className="wl-note">Priority onboarding on launch.</p>
+              <p className="wl-note">
+                Priority onboarding on launch. By joining, you agree Yangaa may contact you. You can unsubscribe from those emails.
+                See the <a href="/privacy">privacy policy</a>.
+              </p>
             </form>
           )}
         </div>
@@ -403,7 +406,7 @@ export function WaitlistPage({ initialCount }: { initialCount: number }) {
         ))}
       </section>
 
-      <p className="wl-foot">yangaa.store</p>
+      <p className="wl-foot">Yangaa · TheBaleLabs Ltd · <a href="/privacy">Privacy</a> · <a href="/cookies">Cookies</a></p>
     </main>
   );
 }

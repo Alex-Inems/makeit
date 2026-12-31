@@ -184,6 +184,14 @@ function LoginForm() {
             Join waitlist
           </Link>
         </p>
+        <p className="mt-3 text-center text-[12px] leading-5 text-muted">
+          Yangaa · TheBaleLabs Ltd{" · "}
+          <Link href="/privacy" className="underline">Privacy</Link>
+          {" · "}
+          <Link href="/cookies" className="underline">Cookies</Link>
+          {" · "}
+          <Link href="/terms" className="underline">Terms</Link>
+        </p>
       </form>
     </main>
   );

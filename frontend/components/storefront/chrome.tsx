@@ -6,6 +6,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import type { StoreBrand } from "@/lib/storefront/model";
 import { checkoutMethods, normalizeMethod, paymentLabel, type PaymentMethodId } from "@/lib/shop/payments";
 import { MakeitMark } from "@/components/admin/icons";
+import { readCookieChoice } from "@/components/legal/cookie-choice";
 import { brandCopy, DEFAULT_DELIVERY, emptyStoreBrand } from "@/lib/storefront/defaults";
 import { storeFetch, storeHref, currentStoreSlug } from "@/lib/storefront/client";
 import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
@@ -212,16 +213,21 @@ function StoreChromeInner({
       .then((res) => res.json())
       .then((json) => setCount((json.lines ?? []).reduce((sum: number, line: { quantity: number }) => sum + line.quantity, 0)))
       .catch(() => undefined);
-    void storeFetch(
-      "/api/shop/visit",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: pathname || "/" }),
-      },
-      pathname,
-      storeHandle,
-    ).catch(() => undefined);
+    function recordVisit() {
+      if (readCookieChoice() !== "all") return;
+      void storeFetch(
+        "/api/shop/visit",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path: pathname || "/" }),
+        },
+        pathname,
+        storeHandle,
+      ).catch(() => undefined);
+    }
+    recordVisit();
+    window.addEventListener("yangaa:cookies", recordVisit);
     function onCart(event: Event) {
       const next = (event as CustomEvent<{ count?: number }>).detail?.count;
       if (typeof next === "number") setCount(next);
@@ -229,6 +235,7 @@ function StoreChromeInner({
     window.addEventListener("makeit:cart", onCart);
     return () => {
       window.removeEventListener("makeit:cart", onCart);
+      window.removeEventListener("yangaa:cookies", recordVisit);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", applyCatalog);
     };
@@ -397,6 +404,7 @@ function StoreChromeInner({
                     <strong>Policies</strong>
                     <Link href={href("/policies/privacy-policy")}>Privacy</Link>
                     <Link href={href("/policies/terms-of-service")}>Terms</Link>
+                    <Link href={href("/policies/cookie-policy")}>Cookies</Link>
                     <Link href={href("/policies/legal-notice")}>Legal</Link>
                   </nav>
                 </div>
@@ -437,6 +445,7 @@ function StoreChromeInner({
             <Link href={href("/policies/terms-of-service")}><FootIcon kind="terms" />Terms</Link>
             <Link href={href("/policies/shipping-policy")}><FootIcon kind="delivery" />Delivery</Link>
             <Link href={href("/policies/contact-information")}><FootIcon kind="contact" />Contact</Link>
+            <Link href={href("/policies/cookie-policy")}><FootIcon kind="privacy" />Cookies</Link>
             <Link href={href("/policies/legal-notice")}><FootIcon kind="legal" />Legal</Link>
           </nav>
         </div>

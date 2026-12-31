@@ -24,6 +24,15 @@ type AutomationRow = { id: string; trigger: string | null; definition: { subject
 
 export async function runShopAutomations(input: { shopId: string; trigger: string; to: string; dedupeKey: string }) {
   const db = supabaseAdmin();
+  if (input.trigger !== "order_paid") {
+    const { data: customer } = await db
+      .from("customers")
+      .select("accepts_marketing")
+      .eq("shop_id", input.shopId)
+      .ilike("email", input.to.trim())
+      .maybeSingle();
+    if (!customer || customer.accepts_marketing !== true) return;
+  }
   const { data: shop } = await db.from("shops").select("name").eq("id", input.shopId).maybeSingle();
   const shopName = String(shop?.name || "the shop");
   const { data, error } = await db

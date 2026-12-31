@@ -249,6 +249,18 @@ function CheckoutBody() {
         </p>
       ) : null}
 
+      <p className="sf-fine">
+        You pay {totalLabel || "the total shown above"}. That is the full amount. No card or transfer fee is added on top.
+        {online
+          ? " Yangaa collects this payment for the store. The payment page shows the provider. No processing fee is added on top of this total."
+          : method === "cash"
+            ? " You pay the store when the order arrives."
+            : " You send this total to the store. Yangaa does not collect that transfer."}{" "}
+        By continuing you agree to this store’s{" "}
+        <Link href={storeHref("/policies/terms-of-service", pathname)}>terms</Link> and{" "}
+        <Link href={storeHref("/policies/privacy-policy", pathname)}>privacy notice</Link>. You can stop marketing email from the link in those emails or from your account.
+      </p>
+
       <button type="button" className="sf-cta sf-checkout-submit" disabled={blocked} onClick={() => void onPay()}>
         {submitLabel}
       </button>

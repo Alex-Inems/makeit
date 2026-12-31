@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { Cormorant_Garamond, DM_Sans, Instrument_Sans, Inter, Manrope, Geist_Mono } from "next/font/google";
+import { CookieNotice } from "@/components/legal/cookie-notice";
 import "./globals.css";
 
 const inter = Inter({
@@ -50,7 +51,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${display.variable} ${geistMono.variable} ${dmSans.variable} ${manrope.variable} ${instrument.variable} h-full antialiased`}>
-      <body className="min-h-full bg-background text-ink">{children}</body>
+      <body className="min-h-full bg-background text-ink">
+        {children}
+        <CookieNotice />
+      </body>
     </html>
   );
 }

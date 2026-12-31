@@ -514,12 +514,13 @@ export function LandingPage() {
             <div>
               <h2>Legal</h2>
               <Link href="/privacy">Privacy policy</Link>
+              <Link href="/cookies">Cookie policy</Link>
               <Link href="/terms">Terms of service</Link>
             </div>
           </nav>
         </div>
         <div className="land-container land-footer-bottom">
-          <p>© 2026 Yangaa. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Yangaa. TheBaleLabs Ltd.</p>
         </div>
       </footer>
     </div>

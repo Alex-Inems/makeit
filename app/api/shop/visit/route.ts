@@ -7,6 +7,8 @@ import { normalizeVisitPath } from "@/lib/shop/visit-path";
 
 export async function POST(request: Request) {
   try {
+    const consent = /(?:^|;\s*)yangaa_cookies=all(?:;|$)/.test(request.headers.get("cookie") || "");
+    if (!consent) return Response.json({ recorded: false, reason: "consent" });
     const shop = await peekStorefrontShop(request);
     if (!shop) return Response.json({ error: "Store not found" }, { status: 404 });
     const body = (await request.json().catch(() => ({}))) as { path?: string };

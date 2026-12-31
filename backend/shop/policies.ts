@@ -1,4 +1,4 @@
-import { BRAND_NAME } from "@/lib/brand";
+import { BRAND_NAME, LEGAL_EMAIL, LEGAL_ENTITY } from "@/lib/brand";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import type { Shop } from "./shop";
 
@@ -63,38 +63,37 @@ Questions: ${contact}.`,
       title: "Privacy policy",
       body: `${name} — Privacy policy
 
-This notice explains how ${name} uses customer information, and how ${platform} processes data as the hosting provider.
+This notice is for customers of ${name}. ${name} is the seller. Yangaa hosts the store and collects online payments for ${name}. ${LEGAL_ENTITY} operates Yangaa.
 
-1. Who is responsible
-${name} is the merchant responsible for your order. ${name} decides why order details are collected. ${platform} provides the store software, hosting, and related infrastructure. ${platform} is not your seller and is not responsible for how ${name} uses information once the owner exports it or contacts you off-platform.
+1. What is collected
+Name, phone, email, delivery address, order contents, the payment method you choose, messages you send, and technical data such as IP address, browser, and the pages you open. Optional visit counts are stored only if you accept optional cookies. Card numbers are entered on the payment page and are not stored by ${name} or Yangaa.
 
-2. What ${name} collects
-When you browse, order, message, or create an account, ${name} may collect name, phone, email, delivery address, order contents, payment method you selected, device data, and messages you send.
+2. Why it is used
+Orders and accounts are used to complete your purchase. Records are kept where the law requires them, including tax and accounting. Security logs are used to keep the store safe. Marketing email is sent only if you opt in. You can stop marketing email from your account page, or from the unsubscribe link in any marketing email. Stopping marketing email does not stop receipts for an order you placed.
 
-3. Why it is used
-${name} uses this information to fulfil orders, confirm delivery, prevent fraud, provide support, and meet tax or accounting duties. Marketing messages are sent only where you opted in or where the law allows.
+3. Who else receives it
+${name} may share delivery details with the carrier it chooses. Online payments are handled by the payment company that shows on the checkout page. Yangaa uses hosting, database, and email providers to run the store. Some of that work happens outside Nigeria, only as far as needed to complete your order or keep the service running. Customer lists are not sold.
 
-4. What ${platform} processes
-To host this store, ${platform} processes the same order and account records on ${name}'s instructions: storing them, displaying them in the merchant dashboard, and sending transactional notices the merchant enables. ${platform} may process technical logs (IP address, browser, dates) to keep the service secure and available. ${platform} does not sell customer lists.
+4. How long it is kept
+Order and payment records stay while an order can be disputed and for as long as the law requires. Marketing consent stays until you withdraw it. The cookie choice is kept for six months.
 
-5. Sharing
-${name} may share details with delivery partners, payment providers the merchant uses, and professional advisers. ${platform} may share data with infrastructure vendors strictly to run the product, or if required by law. ${platform} will not use your order to market unrelated stores.
+5. Your choices
+You can ask ${name} at ${contact} for a copy of your details, a correction, or deletion of what the law does not require the store to keep. You can object to marketing at any time. Platform requests go to ${LEGAL_EMAIL}. You can also complain to the Nigeria Data Protection Commission.
 
-6. Retention
-${name} keeps order records as long as needed for fulfilment, disputes, and legal retention. You can ask ${name} at ${contact} for access, correction, or deletion. ${platform} keeps hosted data while the store remains on ${platform} and for a limited backup period after closure.
+6. Children
+This store is not directed at children. Do not place an order for a child or give a child’s personal data unless you are the parent or guardian and the law allows it.
 
-7. Your rights
-Depending on applicable law (including the Nigeria Data Protection Act where it applies), you may request access, correction, erasure, or restriction from ${name}. If ${name} does not respond, you may contact your data protection authority. ${platform} will assist ${name} with a valid request that ${name} submits through the dashboard.
+7. Security
+${name} and Yangaa protect personal data with access controls and encrypted connections. If a breach puts your details at risk, you are told, and the Nigeria Data Protection Commission is told when the law requires it.
 
-8. Children
-This store is not directed at children under 13. ${name} should not knowingly collect their data.
+8. Cookies
+Essential cookies run the cart, sign-in, and security. Optional cookies count visits. Read the cookie policy at https://www.yangaa.store/cookies. You can change your choice by clearing site data for this store and choosing again.
 
 9. Changes
-${name} may update this notice. The version on this page is current.
+${name} may update this notice. The version on this page is the current one. ${platform} is not responsible for how ${name} uses data after exporting it or contacting you on WhatsApp or elsewhere.
 
-${platform} is not liable for ${name}'s privacy practices off this website (for example WhatsApp chats started by the merchant).
-
-Contact the store: ${contact}.`,
+Contact the store: ${contact}.
+Contact ${LEGAL_ENTITY}: ${LEGAL_EMAIL}.`,
     },
     {
       handle: "terms-of-service",
@@ -104,7 +103,7 @@ Contact the store: ${contact}.`,
 Please read these terms before you order. They are a contract between you and ${name}. ${platform} is not a party to that contract.
 
 1. The parties
-${name} operates this store from ${city} and is the merchant of record for every product, price, tax, delivery promise, and after-sales duty. ${platform} licenses software that lets ${name} publish a storefront. ${platform} does not inspect goods, hold inventory, take title, or guarantee that ${name} will perform.
+${name} operates this store from ${city} and is the seller for every product, price, tax, delivery promise, and after-sales duty. Yangaa hosts the store. ${LEGAL_ENTITY} operates Yangaa and, for online checkout, collects the payment for ${name}. Yangaa does not inspect goods, hold inventory, take title, or guarantee that ${name} will perform.
 
 2. Orders
 When you check out, you offer to buy from ${name}. ${name} may accept, refuse, or cancel an order if stock is unavailable, details look fraudulent, or payment cannot be confirmed. A cancelled order is a matter between you and ${name}.
@@ -197,7 +196,7 @@ If you believe this store is impersonating a brand or selling unlawful goods, yo
       title: "Legal notice",
       body: `Legal notice — ${platform} hosted store
 
-This website is an online store operated by ${name}. It is published using software provided by ${platform}.
+This website is an online store operated by ${name}. Yangaa hosts it. ${LEGAL_ENTITY} operates Yangaa and collects online payments for ${name}.
 
 1. Independent merchant
 ${name} is an independent business. Nothing on this site makes ${platform} a partner, agent, joint venturer, marketplace that takes title, or employer of ${name}. Product photos, prices, promises, and policies (except this notice) are set by ${name}.
@@ -229,7 +228,26 @@ Nothing in this notice excludes rights that cannot be excluded under mandatory l
 
 8. Contact
 Store dealings: ${contact}.
-This notice is issued so customers and merchants understand that ${platform} is the technology provider, not the shop.`,
+${LEGAL_ENTITY} operates Yangaa. Yangaa hosts the store and collects online payments. It is not the shop.
+
+Contact ${LEGAL_ENTITY}: ${LEGAL_EMAIL}.`,
+    },
+    {
+      handle: "cookie-policy",
+      title: "Cookie policy",
+      body: `${name} — Cookie policy
+
+Yangaa sets cookies on this store. ${LEGAL_ENTITY} operates Yangaa.
+
+Essential cookies are required to sign in, keep a cart, keep you on the right store, and protect the site from abuse. The site sets these because you ask it to take an order or open an account. Rejecting them means checkout and sign-in cannot work.
+
+Optional cookies count which pages were opened, using a first-party visit cookie named makeit_guest. They are off until you choose Accept all. Essential only leaves them off. The choice is stored in a cookie named yangaa_cookies for six months.
+
+${platform} does not use a third-party advertising cookie on this store. The payment page may set its own cookies after you leave this store to pay.
+
+To choose again, clear this site’s cookies in your browser and reload. The notice will return.
+
+Questions: ${LEGAL_EMAIL}. Store questions: ${contact}.`,
     },
   ];
   return policies;
@@ -252,7 +270,8 @@ export async function ensureStorePolicies(shop: Shop) {
       }
       const body = existing.body || "";
       const stalePaymentCopy = /Paystack|not your payment counterparty/.test(body);
-      if (body.length < SHORT_BODY || stalePaymentCopy) {
+      const staleCopy = /Nigeria Data Protection Act 2023|Amazon SES|a product of|Supabase to store|Payment pages on Bachs/.test(body);
+      if (body.length < SHORT_BODY || stalePaymentCopy || staleCopy) {
         return db.from("policies").update({ title: policy.title, body: policy.body }).eq("id", existing.id);
       }
       return null;

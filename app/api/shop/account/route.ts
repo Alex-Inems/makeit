@@ -59,7 +59,7 @@ export async function GET(request: Request) {
       if (email) {
         const { data } = await db
           .from("customers")
-          .select("id, email, first_name, last_name, phone, orders_count, total_spent")
+          .select("id, email, first_name, last_name, phone, orders_count, total_spent, accepts_marketing")
           .eq("shop_id", shop.id)
           .eq("email", normalizeEmail(email))
           .maybeSingle();
@@ -69,6 +69,15 @@ export async function GET(request: Request) {
 
     if (!customer) {
       return Response.json({ customer: null, orders: [], accountsEnabled, checkoutRequiresLogin, authConfigured: supabaseAuthConfigured() });
+    }
+
+    if (customer.id) {
+      const { data: prefs } = await db
+        .from("customers")
+        .select("accepts_marketing, phone, email")
+        .eq("id", customer.id as string)
+        .maybeSingle();
+      if (prefs) customer = { ...customer, ...prefs };
     }
 
     const { data: orders } = await db
@@ -234,6 +243,37 @@ export async function POST(request: NextRequest) {
     }
 
     return publicShopError({ message: "Unsupported sign-in method" });
+  } catch (error) {
+    return publicShopError(error as { message?: string });
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  try {
+    const shop = await peekStorefrontShop(request);
+    if (!shop) return Response.json({ error: "Store not found" }, { status: 404 });
+    const email = (await cookies()).get(CUSTOMER_EMAIL_COOKIE)?.value;
+    if (!email) return Response.json({ error: "Sign in first." }, { status: 401 });
+    const body = (await request.json().catch(() => ({}))) as { accepts_marketing?: boolean; erase?: boolean };
+    const db = supabaseAdmin();
+    const { data: customer } = await db
+      .from("customers")
+      .select("id, tags")
+      .eq("shop_id", shop.id)
+      .eq("email", normalizeEmail(email))
+      .maybeSingle();
+    if (!customer) return Response.json({ error: "Account not found." }, { status: 404 });
+    const tags = Array.isArray(customer.tags) ? customer.tags.map(String) : [];
+    const next: Record<string, unknown> = {
+      accepts_marketing: body.erase ? false : Boolean(body.accepts_marketing),
+      accepts_marketing_updated_at: new Date().toISOString(),
+    };
+    if (body.erase && !tags.includes("erasure-requested")) {
+      next.tags = [...tags, "erasure-requested"];
+    }
+    const { error } = await db.from("customers").update(next).eq("id", customer.id);
+    if (error) return publicShopError(error);
+    return Response.json({ ok: true, accepts_marketing: next.accepts_marketing === true, erasure_requested: Boolean(body.erase) });
   } catch (error) {
     return publicShopError(error as { message?: string });
   }

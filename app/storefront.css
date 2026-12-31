@@ -2743,6 +2743,18 @@ body:has(.store-app) {
   height: 22px;
 }
 
+.sf-fine {
+  margin: 12px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.sf-fine a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .sf-page {
   min-width: 0;
   padding-top: 16px;

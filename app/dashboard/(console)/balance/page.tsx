@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { PayoutBank } from "@/components/admin/payout-bank";
 import { formatMoney } from "@/lib/shop/money";
 
 type Entry = {
@@ -30,7 +30,6 @@ type BalancePayload = {
 };
 
 const TABS = ["Wallet", "Payouts", "Upcoming Payouts", "Withdrawals", "Payout Settings"] as const;
-const FEE_KOBO = 5000;
 const ROYAL = "bg-[#1E3A8A]";
 
 function formatWhen(iso: string | null | undefined) {
@@ -60,9 +59,8 @@ export default function BalancePage() {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Wallet");
   const [data, setData] = useState<BalancePayload | null>(null);
   const [bankApproved, setBankApproved] = useState(false);
+  const [accountReady, setAccountReady] = useState(false);
   const [bankLabel, setBankLabel] = useState("Not configured");
-  const [amount, setAmount] = useState("");
-  const [notice, setNotice] = useState("");
   const [q, setQ] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -78,6 +76,7 @@ export default function BalancePage() {
         const payments = json.settings?.payments || {};
         const approved = Boolean(json.bachs?.bank_approved || payments.bachs_payout_destination_status === "approved");
         setBankApproved(approved);
+        setAccountReady(Boolean(json.bachs?.account_configured || payments.bachs_account_id));
         const bank = [payments.bank_name, payments.account_number, payments.account_name].filter(Boolean).join(" - ");
         setBankLabel(bank || (approved ? "Approved payout account" : "Not configured"));
       })
@@ -123,23 +122,8 @@ export default function BalancePage() {
     URL.revokeObjectURL(url);
   }
 
-  function withdraw() {
-    const naira = Number(amount || 0);
-    const kobo = Math.round(naira * 100);
-    if (!bankApproved) {
-      setNotice("Add a payout account before you withdraw.");
-      return;
-    }
-    if (!kobo || kobo + FEE_KOBO > available) {
-      setNotice("Error Insufficient balance");
-      return;
-    }
-    setNotice("Your available balance is sent to the payout account. It can take up to 24 hours to show in the bank.");
-  }
-
   function openTab(next: (typeof TABS)[number]) {
     setTab(next);
-    setNotice("");
   }
 
   return (
@@ -176,7 +160,7 @@ export default function BalancePage() {
           onQuery={setQ}
           onFrom={setFrom}
           onTo={setTo}
-          onWithdraw={() => openTab("Withdrawals")}
+          onPayouts={() => openTab("Payout Settings")}
           onExport={() => exportCsv(walletRows, "yangaa-wallet.csv")}
         />
       ) : null}
@@ -199,19 +183,24 @@ export default function BalancePage() {
       ) : null}
 
       {tab === "Withdrawals" ? (
-        <WithdrawalsTab
-          available={available}
-          bankApproved={bankApproved}
-          bankLabel={bankLabel}
-          amount={amount}
-          notice={notice}
-          rows={withdrawalRows}
-          onAmount={setAmount}
-          onWithdraw={withdraw}
-        />
+        <div>
+          <h1 className="text-[28px] font-semibold tracking-tight text-[#1d2433]">Withdrawals</h1>
+          <p className="mt-1 text-[14px] text-[#667085]">Bachs pays settled sales to the bank you add. There is no separate withdrawal button.</p>
+          <div className="mt-4">
+            <PayoutBank approved={bankApproved} accountReady={accountReady} label={bankLabel} />
+          </div>
+          <h2 className="mt-6 text-[18px] font-semibold text-[#1d2433]">Payout history</h2>
+          <ActivityTable rows={withdrawalRows} empty="No bank payouts yet." />
+        </div>
       ) : null}
 
-      {tab === "Payout Settings" ? <PayoutSettings approved={bankApproved} bankLabel={bankLabel} /> : null}
+      {tab === "Payout Settings" ? (
+        <div>
+          <h1 className="text-[28px] font-semibold tracking-tight text-[#1d2433]">Payout Settings</h1>
+          <p className="mt-1 mb-4 text-[14px] text-[#667085]">The bank on your Bachs payout account receives settled sales.</p>
+          <PayoutBank approved={bankApproved} accountReady={accountReady} label={bankLabel} />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -227,7 +216,7 @@ function WalletTab({
   onQuery,
   onFrom,
   onTo,
-  onWithdraw,
+  onPayouts,
   onExport,
 }: {
   available: number;
@@ -240,7 +229,7 @@ function WalletTab({
   onQuery: (value: string) => void;
   onFrom: (value: string) => void;
   onTo: (value: string) => void;
-  onWithdraw: () => void;
+  onPayouts: () => void;
   onExport: () => void;
 }) {
   return (
@@ -248,16 +237,16 @@ function WalletTab({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-[28px] font-semibold tracking-tight text-[#1d2433]">Wallet</h1>
-          <p className="mt-1 text-[14px] text-[#667085]">Your Yangaa balance and every movement in one place.</p>
+          <p className="mt-1 text-[14px] text-[#667085]">Settled sales and what is still waiting. Payouts go to the bank you add on Bachs.</p>
         </div>
-        <button type="button" onClick={onWithdraw} className={`inline-flex h-11 items-center justify-center rounded-lg ${ROYAL} px-4 text-[14px] font-semibold text-white`}>
-          Withdraw Funds
+        <button type="button" onClick={onPayouts} className={`inline-flex h-11 items-center justify-center rounded-lg ${ROYAL} px-4 text-[14px] font-semibold text-white`}>
+          Payout account
         </button>
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <section className="rounded-2xl border border-[#ece7f2] bg-white px-4 py-4">
-          <p className="text-[13px] text-[#667085]">Available to withdraw</p>
+          <p className="text-[13px] text-[#667085]">Settled</p>
           <p className="mt-1 text-[26px] font-semibold text-[#1d2433]">{formatMoney(available)}</p>
         </section>
         <section className="rounded-2xl border border-[#ece7f2] bg-white px-4 py-4">
@@ -300,14 +289,14 @@ function PayoutsTab({ rows, total, onExport }: { rows: Entry[]; total: number; o
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-[28px] font-semibold tracking-tight text-[#1d2433]">Payouts</h1>
-          <p className="mt-1 text-[14px] text-[#667085]">Sales that have cleared and landed in your wallet.</p>
+          <p className="mt-1 text-[14px] text-[#667085]">Sales that have cleared. Once your bank is set up, Bachs pays them out as each sale settles.</p>
         </div>
         <button type="button" onClick={onExport} className={`inline-flex h-11 items-center justify-center rounded-lg ${ROYAL} px-4 text-[14px] font-semibold text-white`}>
           Export payouts
         </button>
       </div>
       <section className="mt-4 rounded-2xl border border-[#ece7f2] bg-white px-4 py-4">
-        <p className="text-[13px] text-[#667085]">Cleared into wallet</p>
+        <p className="text-[13px] text-[#667085]">Cleared sales</p>
         <p className="mt-1 text-[26px] font-semibold text-[#1d2433]">{formatMoney(total)}</p>
       </section>
       <ActivityTable rows={rows} empty="No settled payouts yet." dateLabel="Cleared" dateValue={(row) => row.available_at} />
@@ -329,7 +318,7 @@ function UpcomingTab({
   return (
     <div>
       <h1 className="text-[28px] font-semibold tracking-tight text-[#1d2433]">Upcoming Payouts</h1>
-      <p className="mt-1 text-[14px] text-[#667085]">Paid sales stay here for {holdHours} hours, then move to your wallet.</p>
+      <p className="mt-1 text-[14px] text-[#667085]">Paid sales stay here for {holdHours} hours, then count as settled.</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <section className="rounded-2xl border border-[#ece7f2] bg-white px-4 py-4">
           <p className="text-[13px] text-[#667085]">Waiting to clear</p>
@@ -341,72 +330,6 @@ function UpcomingTab({
         </section>
       </div>
       <ActivityTable rows={rows} empty="No upcoming payouts." dateLabel="Available" dateValue={(row) => row.available_at} />
-    </div>
-  );
-}
-
-function WithdrawalsTab({
-  available,
-  bankApproved,
-  bankLabel,
-  amount,
-  notice,
-  rows,
-  onAmount,
-  onWithdraw,
-}: {
-  available: number;
-  bankApproved: boolean;
-  bankLabel: string;
-  amount: string;
-  notice: string;
-  rows: Entry[];
-  onAmount: (value: string) => void;
-  onWithdraw: () => void;
-}) {
-  return (
-    <div>
-      <h1 className="text-[28px] font-semibold tracking-tight text-[#1d2433]">Withdrawals</h1>
-      <p className="mt-1 text-[14px] text-[#667085]">Send available wallet money to your payout account.</p>
-
-      {notice ? (
-        <p className={`mt-3 rounded-xl px-4 py-3 text-[14px] ${notice.startsWith("Error") ? "bg-[#fff1f2] text-[#9f1239]" : "bg-[#ecfdf3] text-[#027a48]"}`}>
-          {notice}
-        </p>
-      ) : null}
-
-      <section className="mt-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
-        <h2 className="text-[18px] font-semibold text-[#1d2433]">Withdraw to your bank</h2>
-        <p className="mt-2 text-[15px] text-[#344054]">
-          Available: <span className="font-semibold">{formatMoney(available)}</span>
-        </p>
-        <p className="mt-2 text-[15px] text-[#344054]">
-          Paid to: <span className="font-semibold">{bankLabel}</span>
-        </p>
-        <p className="mt-2 text-[14px] text-[#667085]">Withdrawals can take up to 24 hours to show in the bank.</p>
-        <label className="mt-4 block text-[14px] font-semibold">
-          Amount (NGN)
-          <input
-            value={amount}
-            onChange={(event) => onAmount(event.target.value)}
-            inputMode="decimal"
-            className="mt-1.5 h-12 w-full rounded-xl border border-[#ece7f2] px-3 text-[16px]"
-          />
-        </label>
-        <p className="mt-2 text-[14px] text-[#344054]">Withdrawal fee: {formatMoney(FEE_KOBO)}</p>
-        {!bankApproved ? (
-          <Link href="/dashboard/settings/payments" className="mt-4 inline-flex h-11 items-center rounded-lg bg-[#ff751f] px-5 text-[14px] font-semibold text-white">
-            Add payout account
-          </Link>
-        ) : (
-          <button type="button" onClick={onWithdraw} className={`mt-4 h-11 rounded-lg ${ROYAL} px-5 text-[14px] font-semibold text-white`}>
-            Withdraw
-          </button>
-        )}
-      </section>
-
-      <h2 className="mt-6 text-[18px] font-semibold text-[#1d2433]">Withdrawal history</h2>
-      <ActivityTable rows={rows} empty="No withdrawals yet." />
     </div>
   );
 }
@@ -465,23 +388,3 @@ function ActivityTable({
   );
 }
 
-function PayoutSettings({ approved, bankLabel }: { approved: boolean; bankLabel: string }) {
-  return (
-    <div>
-      <h1 className="text-[28px] font-semibold tracking-tight text-[#1d2433]">Payout Settings</h1>
-      <p className="mt-1 text-[14px] text-[#667085]">Choose where withdrawals go and how money reaches your wallet.</p>
-      <section className="mt-5 rounded-2xl border border-[#ece7f2] bg-white p-5">
-        <h2 className="text-[16px] font-semibold">Wallet settlement</h2>
-        <p className="mt-2 text-[14px] text-[#667085]">Payouts settle to your Yangaa wallet after the hold period. Withdraw them from the Withdrawals tab.</p>
-      </section>
-      <section className="mt-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
-        <h2 className="text-[16px] font-semibold">Payout account</h2>
-        <p className="mt-1 text-[14px] text-[#667085]">The bank that receives withdrawals.</p>
-        <p className="mt-3 text-[15px] font-medium text-[#1d2433]">{approved ? bankLabel : "No payout account yet."}</p>
-        <Link href="/dashboard/settings/payments" className="mt-4 inline-flex h-11 items-center rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white">
-          {approved ? "Change payout account" : "Add payout account"}
-        </Link>
-      </section>
-    </div>
-  );
-}

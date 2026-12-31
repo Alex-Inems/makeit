@@ -21,8 +21,9 @@ function AccountBody() {
   const pathname = usePathname();
   const storeHref = useStoreHref();
   const router = useRouter();
+  const [privacyNote, setPrivacyNote] = useState("");
   const [data, setData] = useState<{
-    customer: { email: string; first_name: string | null } | null;
+    customer: { email: string; first_name: string | null; accepts_marketing?: boolean } | null;
     orders: Array<{
       id: string;
       name: string;
@@ -45,6 +46,24 @@ function AccountBody() {
         setData(json);
       });
   }, [pathname, router]);
+
+  async function savePrivacy(body: { accepts_marketing?: boolean; erase?: boolean }) {
+    setPrivacyNote("");
+    const res = await storeFetch(
+      "/api/shop/account",
+      { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
+      pathname,
+    );
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setPrivacyNote(json.error || "Could not update your preference.");
+      return;
+    }
+    setData((current) =>
+      current?.customer ? { ...current, customer: { ...current.customer, accepts_marketing: Boolean(json.accepts_marketing) } } : current,
+    );
+    setPrivacyNote(body.erase ? "Request received. Order records the law requires us to keep stay on file." : "Saved.");
+  }
 
   async function signOut() {
     await storeFetch("/api/shop/account", { method: "DELETE" }, pathname);
@@ -126,6 +145,23 @@ function AccountBody() {
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="mt-8">
+        <h2 className="sf-section-title">Your details</h2>
+        <p className="sf-meta">Marketing email is optional. Order receipts still arrive when you buy something.</p>
+        <label className="mt-3 flex items-center gap-2 text-[14px]">
+          <input
+            type="checkbox"
+            checked={Boolean(data.customer.accepts_marketing)}
+            onChange={(event) => void savePrivacy({ accepts_marketing: event.target.checked })}
+          />
+          Email me offers from this store
+        </label>
+        <button type="button" className="sf-btn-secondary mt-3" onClick={() => void savePrivacy({ erase: true })}>
+          Ask to delete what can be deleted
+        </button>
+        {privacyNote ? <p className="sf-meta mt-2">{privacyNote}</p> : null}
       </section>
     </main>
   );

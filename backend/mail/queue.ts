@@ -5,6 +5,7 @@ import { isMissingRelation } from "@/lib/shop/shop";
 import { mailDocument } from "@/backend/mail/document";
 import { withTracking } from "@/backend/mail/track";
 import { platformFrom, sendSesEmail, sesConfigured, storeFromAddress } from "@/backend/mail/ses";
+import { unsubscribeUrl } from "@/backend/mail/unsubscribe";
 
 export type MailDraft = {
   shopId?: string | null;
@@ -53,7 +54,8 @@ export async function enqueueEmail(draft: MailDraft) {
 }
 
 export async function enqueuePlatformEmail(input: { kind: string; dedupeKey: string; to: string; subject: string; paragraphs: string[] }) {
-  const doc = mailDocument(input.subject, input.paragraphs);
+  const stop = unsubscribeUrl("platform", input.to);
+  const doc = mailDocument(input.subject, [...input.paragraphs, `Stop these emails: ${stop}`]);
   return enqueueEmail({
     kind: input.kind,
     dedupeKey: input.dedupeKey,
@@ -89,7 +91,11 @@ export async function enqueueShopEmail(input: {
   if (!shop) return { queued: false as const };
   const doc = mailDocument(
     input.subject,
-    [...input.paragraphs, `This note is from ${shop.name}. Reply to this email if you want them to stop.`],
+    [
+      ...input.paragraphs,
+      `This note is from ${shop.name}.`,
+      `Stop marketing email: ${unsubscribeUrl(shop.id, input.to)}`,
+    ],
     { kind: "letter", letter: shop.name.trim().charAt(0) || "S" },
   );
   return enqueueEmail({
