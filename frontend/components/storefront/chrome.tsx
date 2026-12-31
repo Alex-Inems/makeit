@@ -85,6 +85,8 @@ function StoreChromeInner({
   const ukema = shop.store_look === "ukema";
   const orisis = shop.store_look === "orisis";
   const [menuOpen, setMenuOpen] = useState(false);
+  const [previewLight, setPreviewLight] = useState<boolean | null>(null);
+  const orisisLight = orisis && (preview === "orisis" && previewLight !== null ? previewLight : shop.theme_mode === "light");
 
   const storeHandle = shop.handle || null;
 
@@ -292,7 +294,7 @@ function StoreChromeInner({
 
   return (
     <div
-      className={`store-app is-store-${shop.store_look || "tuntun"}${shop.store_look === "orisis" && shop.theme_mode === "light" ? " is-light" : ""}${template2 ? ` is-template-2 is-look-${look}` : ""}`}
+      className={`store-app is-store-${shop.store_look || "tuntun"}${orisisLight ? " is-light" : ""}${template2 ? ` is-template-2 is-look-${look}` : ""}`}
       style={{
         ...themeVars(shop.brand_color),
         ...lookThemeVars(shop.store_look),
@@ -301,7 +303,7 @@ function StoreChromeInner({
       }}
     >
       {preview ? (
-        <p className="sf-preview-bar flex flex-wrap items-center justify-center gap-3 bg-[#1d2433] px-4 py-2 text-center text-[13px] text-white">
+        <div className="sf-preview-bar flex flex-wrap items-center justify-center gap-3 bg-[#1d2433] px-4 py-2 text-center text-[13px] text-white">
           {chosenLook === preview ? (
             <span>This is your current template: {lookName(preview)}.</span>
           ) : (
@@ -314,7 +316,17 @@ function StoreChromeInner({
               ) : null}
             </>
           )}
-        </p>
+          {preview === "orisis" ? (
+            <span className="sf-preview-mode" role="group" aria-label="Appearance">
+              <button type="button" aria-pressed={!orisisLight} onClick={() => setPreviewLight(false)}>
+                Dark
+              </button>
+              <button type="button" aria-pressed={orisisLight} onClick={() => setPreviewLight(true)}>
+                Light
+              </button>
+            </span>
+          ) : null}
+        </div>
       ) : null}
       <div ref={topRef} className="sf-topbar">
       {editorial ? null : <AnnouncementBar brand={shop} />}

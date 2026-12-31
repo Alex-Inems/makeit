@@ -74,6 +74,30 @@ body:has(.store-app) {
   z-index: 40;
 }
 
+.sf-preview-mode {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+}
+
+.sf-preview-mode button {
+  margin: 0;
+  padding: 4px 10px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.sf-preview-mode button[aria-pressed="true"] {
+  background: #fff;
+  color: #1d2433;
+}
+
 .store-app button,
 .store-app input,
 .store-app textarea,

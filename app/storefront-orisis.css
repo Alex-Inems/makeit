@@ -212,11 +212,11 @@ body:has(.store-app.is-store-orisis) {
 }
 
 .or-posts h3 {
-  margin: 0.9rem 0 0;
-  font-size: 1.35rem;
+  margin: 0.9rem 0 9px;
+  font-size: 22px;
   font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
+  letter-spacing: normal;
+  line-height: 1.1;
   text-align: left;
 }
 
@@ -225,14 +225,23 @@ body:has(.store-app.is-store-orisis) {
   color: #fff;
 }
 
-.or-resources p,
-.or-posts p {
+.or-resources p {
   margin: 0.55rem 0 0;
   max-width: none;
   color: #efefef;
   font-size: 1.05rem;
   font-weight: 400;
   line-height: 1.45;
+  text-align: left;
+}
+
+.or-posts p {
+  margin: 0 0 25px;
+  max-width: none;
+  color: #e8e8e8;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.7;
   text-align: left;
 }
 
@@ -252,14 +261,16 @@ body:has(.store-app.is-store-orisis) {
   text-decoration: none;
 }
 
-.or-read {
+.or-posts a.or-read {
   display: inline-block;
-  margin-top: 0.75rem;
+  margin: 0 0 20px;
   color: #fff;
-  font-size: 0.875rem;
-  font-weight: 500;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
 }
 
 .or-card-add,
@@ -382,16 +393,26 @@ body:has(.store-app.is-store-orisis) {
 }
 
 .or-story p,
-.or-byline,
 .or-foot-line {
   margin: 0.9rem 0 0;
   max-width: none;
   text-align: left;
 }
 
-.or-byline {
-  color: #9a9a9a;
-  font-size: 0.85rem;
+.or-posts .or-byline {
+  display: block;
+  margin: 0;
+  padding: 10px 0 0;
+  max-width: none;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.1;
+  text-align: left;
+}
+
+.or-posts .or-byline span + span {
+  margin-left: 0.4rem;
 }
 
 .or-foot {
@@ -564,6 +585,44 @@ button.or-join {
   line-height: 1.45;
 }
 
+.or-details p {
+  margin: 0.9rem 0 0;
+  color: #e8e8e8;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.7;
+  text-align: left;
+}
+
+.store-app.is-store-orisis .or-product .sf-reviews {
+  width: min(720px, calc(100% - 2rem));
+  margin: 2.8rem auto 4rem;
+  color: inherit;
+}
+
+.store-app.is-store-orisis .or-product .sf-reviews .sf-title {
+  color: inherit;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: normal;
+  line-height: 1.1;
+}
+
+.store-app.is-store-orisis .or-product .sf-reviews .sf-meta,
+.store-app.is-store-orisis .or-product .sf-review-body,
+.store-app.is-store-orisis .or-product .sf-review-meta {
+  color: inherit;
+}
+
+.store-app.is-store-orisis .or-product .sf-btn-secondary {
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+}
+
 .store-app.is-store-orisis .sf-page {
   width: min(720px, calc(100% - 2rem));
   margin: 0 auto;
@@ -654,8 +713,10 @@ body:has(.store-app.is-store-orisis.is-light),
 .store-app.is-store-orisis.is-light .or-story p,
 .store-app.is-store-orisis.is-light .or-resources p,
 .store-app.is-store-orisis.is-light .or-posts p,
+.store-app.is-store-orisis.is-light .or-posts a.or-read,
+.store-app.is-store-orisis.is-light .or-posts .or-byline,
 .store-app.is-store-orisis.is-light .or-foot p,
-.store-app.is-store-orisis.is-light .or-byline,
+.store-app.is-store-orisis.is-light .or-details p,
 .store-app.is-store-orisis.is-light .or-toc li {
   color: #222;
 }

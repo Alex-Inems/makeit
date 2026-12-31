@@ -8,7 +8,8 @@ import { brandCopy } from "@/lib/storefront/defaults";
 import { formatMoney } from "@/lib/shop/money";
 import { listableProducts, primaryVariant, sortedMedia, stripHtml, type StoreBrand, type StoreProduct } from "@/lib/storefront/model";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
-import { offerCta, offerNote } from "@/lib/storefront/product-type";
+import { offerCta, offerNote, productTypeChip } from "@/lib/storefront/product-type";
+import { ProductReviews } from "../reviews";
 import { LookCatalog, overviewOf, photoOf, type ListingProps } from "./kit";
 import type { UkemaArticle } from "./ukema";
 
@@ -284,8 +285,8 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
                   Read Full Post
                 </Link>
                 <p className="or-byline">
-                  {brand.name.trim()}
-                  {postedOn(article.published_at) ? ` ${postedOn(article.published_at)}` : ""}
+                  <span>{brand.name.trim()}</span>
+                  {postedOn(article.published_at) ? <span>{postedOn(article.published_at)}</span> : null}
                 </p>
               </article>
             ))}
@@ -332,6 +333,14 @@ export function OrisisProduct({ product, brand }: { product: StoreProduct; brand
   const headline = parts[0] || product.title;
   const deck = parts.length > 1 ? parts.slice(1, 3).join(" ") : "";
   const contents = parts.length > 1 ? parts : [];
+  const details = detailParagraphs(product.body_html);
+  const kind = productTypeChip(product);
+  const options = (product.product_options ?? [])
+    .map((option) => {
+      const values = (option.product_option_values ?? []).map((item) => item.value).filter(Boolean);
+      return values.length ? `${option.name}: ${values.join(", ")}` : "";
+    })
+    .filter(Boolean);
 
   async function addToCart() {
     if (!variant?.id || adding) return;
@@ -363,7 +372,19 @@ export function OrisisProduct({ product, brand }: { product: StoreProduct; brand
           {adding ? "Opening…" : variant ? offerCta(product) : "Unavailable"}
         </button>
       </section>
-      {contents.length ? (
+      {details.length || options.length || product.digital_filename ? (
+        <section className="or-block or-toc or-details">
+          <h2>Details</h2>
+          {kind ? <p>{kind}</p> : null}
+          {options.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+          {product.digital_filename ? <p>Includes {product.digital_filename}</p> : null}
+          {details.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </section>
+      ) : contents.length ? (
         <section className="or-block or-toc">
           <h2>Table of contents</h2>
           <ol>
@@ -373,8 +394,16 @@ export function OrisisProduct({ product, brand }: { product: StoreProduct; brand
           </ol>
         </section>
       ) : null}
+      {product.id ? <ProductReviews productId={product.id} /> : null}
     </main>
   );
+}
+
+function detailParagraphs(html?: string | null) {
+  return String(html || "")
+    .split(/<\/p>|<br\s*\/?>|\n+/i)
+    .map((chunk) => stripHtml(chunk).trim())
+    .filter((line) => line.length > 1);
 }
 
 export function OrisisCatalog(props: ListingProps) {
