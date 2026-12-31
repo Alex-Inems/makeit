@@ -14,6 +14,7 @@ import { isStoreTabActive, storeLook } from "@/lib/storefront/nav";
 import { parseStoreTemplate, type StoreTemplateId } from "@/lib/storefront/template";
 import { applyPreviewLook, isEditorialLook, layoutForLook, lookName, lookThemeVars, parseStoreLook } from "@/lib/storefront/templates";
 import { StoreGlyph } from "./icons";
+import { fontStack, storeFontStylesheet } from "@/lib/storefront/fonts";
 import { storeInitial, themeVars } from "@/lib/storefront/theme";
 import { AnnouncementBar } from "./announcement-bar";
 import { ProductCard } from "./product-card";
@@ -133,6 +134,7 @@ function StoreChromeInner({
           email: cached.shop?.email ?? base.email,
           payments: cached.shop?.payments || base.payments,
           pay: cached.shop?.pay || base.pay,
+          font: cached.shop?.font || base.font || "",
           ...(Object.fromEntries(Object.entries(cached.shop || {}).filter(([key]) => key.startsWith("ukema_"))) as Partial<StoreBrand>),
         };
       });
@@ -189,6 +191,7 @@ function StoreChromeInner({
                 email: json.shop.email || null,
                 payments: json.shop.payments || base.payments,
                 pay: json.shop.pay || base.pay,
+                font: json.shop.font || "",
                 ...(Object.fromEntries(Object.entries(json.shop).filter(([key]) => key.startsWith("ukema_"))) as Partial<StoreBrand>),
               };
             });
@@ -252,6 +255,18 @@ function StoreChromeInner({
   }, [pathname, storeHandle, brand?.name, preview, savedLook]);
 
   useEffect(() => {
+    const href = storeFontStylesheet(shop.font);
+    let link = document.getElementById("sf-store-font") as HTMLLinkElement | null;
+    if (!link) {
+      link = document.createElement("link");
+      link.id = "sf-store-font";
+      link.rel = "stylesheet";
+      document.head.appendChild(link);
+    }
+    if (link.getAttribute("href") !== href) link.setAttribute("href", href);
+  }, [shop.font]);
+
+  useEffect(() => {
     const node = topRef.current;
     if (!node) return;
     const apply = () => setTopHeight(node.offsetHeight);
@@ -272,7 +287,12 @@ function StoreChromeInner({
   return (
     <div
       className={`store-app is-store-${shop.store_look || "tuntun"}${template2 ? ` is-template-2 is-look-${look}` : ""}`}
-      style={{ ...themeVars(shop.brand_color), ...lookThemeVars(shop.store_look), ["--sf-top" as string]: `${topHeight}px` }}
+      style={{
+        ...themeVars(shop.brand_color),
+        ...lookThemeVars(shop.store_look),
+        ["--sf-top" as string]: `${topHeight}px`,
+        ...(fontStack(shop.font) ? { ["--sf-font" as string]: fontStack(shop.font) } : {}),
+      }}
     >
       {preview ? (
         <p className="sf-preview-bar flex flex-wrap items-center justify-center gap-3 bg-[#1d2433] px-4 py-2 text-center text-[13px] text-white">
@@ -294,7 +314,7 @@ function StoreChromeInner({
       {editorial ? null : <AnnouncementBar brand={shop} />}
       <header className={ukema || orisis ? "uk-top-slot" : "sf-header"}>
         {orisis ? (
-          <OrisisBar name={shop.name} logo={shop.logo_url} />
+          <OrisisBar name={shop.name} />
         ) : ukema ? (
           <UkemaBar name={shop.name} pill={shop.ukema_pill || ""} />
         ) : editorial ? (

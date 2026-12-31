@@ -10,6 +10,7 @@ import { StoreChrome } from "@/components/storefront/chrome";
 import { getStorefrontBrand } from "@/lib/storefront/brand";
 import { storefrontReady } from "@/lib/shop/storefront";
 import { layoutForLook, parseStoreTemplate } from "@/lib/storefront/template";
+import { storeFontStylesheet } from "@/lib/storefront/fonts";
 import { applyPreviewLook } from "@/lib/storefront/templates";
 import { StoreTemplateProvider } from "@/lib/storefront/template-context";
 
@@ -56,6 +57,7 @@ async function Chrome({ children }: { children: React.ReactNode }) {
   const template = parseStoreTemplate(layoutForLook(brand?.store_look, brand?.store_template));
   return (
     <StoreTemplateProvider initial={template}>
+      <link rel="stylesheet" href={storeFontStylesheet(brand?.font)} />
       <StoreChrome brand={brand} template={template} previewLook={previewLook} savedLook={loaded?.store_look} hideFooter={hideFooter}>
         {children}
       </StoreChrome>

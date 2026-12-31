@@ -8,6 +8,7 @@ import { VideoField } from "@/components/admin/video-field";
 import { Button, Card, Field, MobileSave, PageHeader, areaClass, inputClass } from "@/components/admin/ui";
 import { shopValue } from "@/components/admin/settings-form";
 import { storefrontPath } from "@/lib/shop/url";
+import { STORE_FONTS, fontStack, storeFont, storeFontStylesheet } from "@/lib/storefront/fonts";
 
 export function WebsiteEditor() {
   const [shop, setShop] = useState<Record<string, unknown> | null>(null);
@@ -42,6 +43,7 @@ export function WebsiteEditor() {
   const [video, setVideo] = useState("");
   const [poster, setPoster] = useState("");
   const [name, setName] = useState("");
+  const [font, setFont] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
@@ -64,6 +66,7 @@ export function WebsiteEditor() {
         setCta(brand.cta_label || "Shop products");
         setHeroStyle(brand.hero_style === "promo" ? "promo" : "classic");
         setLook(String(brand.store_look || "tuntun"));
+        setFont(storeFont(brand.font)?.name || "");
         setUkema({
           greeting: brand.ukema_greeting || "",
           pill: brand.ukema_pill || "",
@@ -124,6 +127,7 @@ export function WebsiteEditor() {
             ukema_x: ukema.x.trim(),
             ukema_linkedin: ukema.linkedin.trim(),
             ukema_faq: ukema.faq.trim(),
+            font: storeFont(font)?.name || "",
           },
         },
       }),
@@ -175,6 +179,25 @@ export function WebsiteEditor() {
           </Field>
           <Field label="Shop color">
             <BrandColorPicker value={color} onChange={setColor} />
+          </Field>
+          <Field label="Typography">
+            <select className={inputClass} value={font} onChange={(event) => setFont(event.target.value)} style={fontStack(font) ? { fontFamily: fontStack(font) } : undefined}>
+              <option value="">Store default</option>
+              {(["Sans", "Serif", "Display", "Mono"] as const).map((group) => (
+                <optgroup key={group} label={group}>
+                  {STORE_FONTS.filter((item) => item.group === group).map((item) => (
+                    <option key={item.name} value={item.name}>{item.name}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <p className="mt-1 text-[12px] text-muted">Used for headings and body across the shop. {STORE_FONTS.length} typefaces.</p>
+            {font ? (
+              <>
+                <link rel="stylesheet" href={storeFontStylesheet(font)} />
+                <p className="mt-2 text-[22px] leading-tight" style={{ fontFamily: fontStack(font) }}>{font}</p>
+              </>
+            ) : null}
           </Field>
           <ImageUpload label="Logo" hint="Tap to add logo" value={logo} kind="logo" onUrl={setLogo} />
           <ImageUpload

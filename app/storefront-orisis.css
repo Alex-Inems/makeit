@@ -6,7 +6,7 @@ body:has(.store-app.is-store-orisis) {
 .store-app.is-store-orisis {
   background: #000;
   color: #e8e8e8;
-  font-family: var(--font-orisis), Poppins, sans-serif;
+  font-family: var(--sf-font, var(--font-orisis), Poppins, sans-serif);
 }
 
 .store-app.is-store-orisis .sf-shell {
@@ -49,16 +49,12 @@ body:has(.store-app.is-store-orisis) {
 
 .or-logo {
   color: #fff;
-  font-family: var(--font-ukema-serif), Georgia, serif;
-  font-size: 1.7rem;
-  font-style: italic;
-  line-height: 1;
-}
-
-.or-logo img {
-  height: 36px;
-  width: auto;
-  filter: brightness(0) invert(1);
+  font-family: "Oooh Baby", cursive;
+  font-size: 2.35rem;
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 0.85;
 }
 
 .or-menu {
@@ -169,28 +165,111 @@ body:has(.store-app.is-store-orisis) {
 .or-resources,
 .or-posts {
   display: grid;
-  gap: 2.4rem;
-  margin-top: 2rem;
+  width: min(700px, 100%);
+  gap: 3.4rem;
+  margin: 2.4rem auto 0;
   text-align: left;
 }
 
 .or-resources img,
+.or-posts img,
 .or-fallback {
+  display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
+  border-radius: 1.15rem;
   background: #161616;
 }
 
-.or-resources h3,
-.or-posts h3 {
-  margin-top: 0.8rem;
-  font-size: 1.35rem;
-  font-weight: 700;
+.or-resources h3 {
+  margin: 1.15rem 0 0;
+  font-size: clamp(1.5rem, 3.2vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  text-align: left;
 }
 
+.or-posts h3 {
+  margin: 0.9rem 0 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.or-posts h3 a,
 .or-posts a {
   color: #fff;
+}
+
+.or-resources p,
+.or-posts p {
+  margin: 0.55rem 0 0;
+  max-width: none;
+  color: #efefef;
+  font-size: 1.05rem;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.or-resources p b {
+  font-weight: 800;
+  color: #fff;
+}
+
+.or-join {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 1rem;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.or-read {
+  display: inline-block;
+  margin-top: 0.75rem;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.or-card-add,
+.or-chip {
+  display: none;
+}
+
+.or-grid {
+  display: grid;
+  width: min(700px, 100%);
+  gap: 3.2rem;
+  margin: 2rem auto 0;
+}
+
+.or-card-media {
+  border-radius: 1.15rem;
+}
+
+.or-card-meta h3 {
+  margin: 1rem 0 0;
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-align: left;
+}
+
+.or-card-meta p {
+  margin: 0.35rem 0 0;
+  color: #d7d7d7;
+  text-align: left;
 }
 
 .or-more {

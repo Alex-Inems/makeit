@@ -16,6 +16,7 @@ export type UkemaArticle = {
   title: string;
   summary_html?: string | null;
   published_at?: string | null;
+  image_src?: string | null;
 };
 
 type Props = ListingProps & { articles?: UkemaArticle[] };

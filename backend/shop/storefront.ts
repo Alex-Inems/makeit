@@ -108,10 +108,10 @@ export async function getHomeCatalog(
     db.from("collections").select("handle, title, image_src").eq("shop_id", shopId).order("title"),
     db
       .from("articles")
-      .select("handle, title, summary_html, published_at")
+      .select("handle, title, summary_html, published_at, image_src")
       .eq("shop_id", shopId)
       .order("published_at", { ascending: false })
-      .limit(4),
+      .limit(12),
   ]);
   return {
     products,

@@ -3,6 +3,7 @@ import type { Shop } from "@/lib/shop/shop";
 import { parsePayments, publicPay } from "@/lib/shop/payments";
 import { shopSlug } from "@/lib/shop/url";
 import { phoneFromText, validPhone } from "./model";
+import { storeFont } from "./fonts";
 import { layoutForLook } from "./templates";
 import type { StoreBrand } from "./model";
 
@@ -40,6 +41,7 @@ type BrandJson = {
   ukema_x?: string;
   ukema_linkedin?: string;
   ukema_faq?: string;
+  font?: string;
 };
 
 function ukemaText(value: unknown) {
@@ -91,6 +93,7 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     ukema_x: ukemaText(brand.ukema_x),
     ukema_linkedin: ukemaText(brand.ukema_linkedin),
     ukema_faq: ukemaText(brand.ukema_faq),
+    font: storeFont(brand.font)?.name || "",
     city: shop.city,
     email: shop.customer_email || shop.email,
     payments: pay.supported,

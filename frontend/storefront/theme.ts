@@ -121,6 +121,8 @@ export function themeVars(primary?: string | null): CSSProperties {
 }
 
 export function storeInitial(name: string) {
-  const letter = name.trim().charAt(0);
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) return `${words[0].charAt(0)}${words[1].charAt(0)}`.toLocaleUpperCase();
+  const letter = words[0]?.charAt(0);
   return letter ? letter.toLocaleUpperCase() : "S";
 }

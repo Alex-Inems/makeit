@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { storeFetch } from "@/lib/storefront/client";
 import { brandCopy } from "@/lib/storefront/defaults";
 import { listableProducts, stripHtml, type StoreBrand } from "@/lib/storefront/model";
+import { storeInitial } from "@/lib/storefront/theme";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { LookCatalog, overviewOf, photoOf, type ListingProps } from "./kit";
 import type { UkemaArticle } from "./ukema";
@@ -16,13 +17,30 @@ function text(value?: string | null) {
   return String(value || "").trim();
 }
 
-export function OrisisBar({ name, logo }: { name: string; logo?: string | null }) {
+function leadCopy(copy: string) {
+  const clean = copy.trim();
+  const cut = clean.indexOf(". ");
+  const head = cut > 12 && cut < 90 ? clean.slice(0, cut + 1) : clean.split(/\s+/).slice(0, 8).join(" ");
+  const rest = clean.slice(head.length).trim();
+  return { head, rest };
+}
+
+function JoinIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M10 13a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L10.7 5.23" />
+      <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M14 11a5 5 0 0 0-7.07 0L4.81 13.12a5 5 0 0 0 7.07 7.07l1.41-1.41" />
+    </svg>
+  );
+}
+
+export function OrisisBar({ name }: { name: string }) {
   const href = useStoreHref();
   const [open, setOpen] = useState(false);
   return (
     <div className="or-top">
       <Link href={href("/")} className="or-logo" aria-label={`${name} home`}>
-        {logo ? <img src={logo} alt="" /> : <span>{name.trim().slice(0, 2)}</span>}
+        {storeInitial(name)}
       </Link>
       <button type="button" className="or-menu" aria-label={open ? "Close menu" : "Menu"} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
         <span />
@@ -117,16 +135,24 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
           <h2>The work</h2>
           <p className="or-deck">Tools, files, and courses from {brand.name.trim()}.</p>
           <div className="or-resources">
-            {items.slice(0, 4).map((product) => (
-              <article key={product.handle}>
-                <Link href={href(`/products/${product.handle}`)}>
-                  {photoOf(product) ? <img src={photoOf(product)} alt="" /> : <div className="or-fallback" />}
-                </Link>
-                <h3>{product.title}</h3>
-                <p>{overviewOf(product, "Open the page for the full overview.")}</p>
-                <Link className="or-pill" href={href(`/products/${product.handle}`)}>Get it</Link>
-              </article>
-            ))}
+            {items.slice(0, 4).map((product) => {
+              const copy = leadCopy(overviewOf(product, "Open the page for the full overview."));
+              return (
+                <article key={product.handle}>
+                  <Link href={href(`/products/${product.handle}`)}>
+                    {photoOf(product) ? <img src={photoOf(product)} alt="" /> : <div className="or-fallback" />}
+                  </Link>
+                  <h3>{product.title}</h3>
+                  <p>
+                    {copy.rest ? <><b>{copy.head}</b> {copy.rest}</> : copy.head}
+                  </p>
+                  <Link className="or-join" href={href(`/products/${product.handle}`)}>
+                    <JoinIcon />
+                    Get {product.title}
+                  </Link>
+                </article>
+              );
+            })}
           </div>
         </section>
       ) : null}
@@ -140,11 +166,16 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
             <div className="or-posts">
               {posts.slice(0, shown).map((article) => (
                 <article key={article.handle}>
+                  {article.image_src ? (
+                    <Link href={href(`/blogs/news/${article.handle}`)}>
+                      <img src={article.image_src} alt="" />
+                    </Link>
+                  ) : null}
                   <h3>
                     <Link href={href(`/blogs/news/${article.handle}`)}>{article.title}</Link>
                   </h3>
                   <p>{stripHtml(article.summary_html || "")}</p>
-                  <Link href={href(`/blogs/news/${article.handle}`)}>Read more</Link>
+                  <Link className="or-read" href={href(`/blogs/news/${article.handle}`)}>Read Full Post</Link>
                 </article>
               ))}
             </div>
