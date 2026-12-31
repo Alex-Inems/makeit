@@ -2,6 +2,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
 import { resourceMap, type ResourceKey } from "@/lib/shop/resources";
 import { getShop, isMissingRelation } from "@/lib/shop/shop";
+import { saleBreakdown } from "@/lib/shop/payment-breakdown";
 import { orderProfit } from "@/lib/shop/profit";
 import { loadCostLookup } from "@/lib/shop/profit-lookup";
 
@@ -52,14 +53,53 @@ export async function GET(request: Request) {
     let rows: unknown[] = data ?? [];
     if (type === "orders") {
       const lookup = await loadCostLookup(shop.id);
+      const ids = rows.map((row) => String((row as { id?: string }).id || "")).filter(Boolean);
+      const [ledgerRes, txRes] = await Promise.all([
+        ids.length
+          ? db.from("shop_balance_entries").select("order_id, amount_fee, amount_net, payout_status, status").in("order_id", ids)
+          : Promise.resolve({ data: [] }),
+        ids.length
+          ? db.from("transactions").select("order_id, amount, status").in("order_id", ids)
+          : Promise.resolve({ data: [] }),
+      ]);
+      const ledgerByOrder = new Map((ledgerRes.data ?? []).map((entry) => [String(entry.order_id), entry]));
+      const paidByOrder = new Map(
+        (txRes.data ?? [])
+          .filter((entry) => entry.status === "success")
+          .map((entry) => [String(entry.order_id), Number(entry.amount) || 0]),
+      );
       rows = rows.map((row) => {
         const order = row as {
+          id?: string;
           total_price?: number | null;
-          order_line_items?: Array<{ quantity?: number | null; price?: number | null; product_id?: string | null; variant_id?: string | null }>;
+          bachs_charge_id?: string | null;
+          order_line_items?: Array<{ title?: string | null; quantity?: number | null; price?: number | null; product_id?: string | null; variant_id?: string | null }>;
         };
         const lines = Array.isArray(order.order_line_items) ? order.order_line_items : [];
         const money = orderProfit(Number(order.total_price || 0), lines, lookup);
-        return { ...(row as Record<string, unknown>), profit: money.profit, yangaa_fee: money.fee, supplier_cost: money.cost };
+        const ledger = ledgerByOrder.get(String(order.id || ""));
+        const payment = saleBreakdown({
+          priceKobo: Number(order.total_price || 0),
+          ledgerFee: ledger?.amount_fee,
+          ledgerNet: ledger ? ledger.amount_net : null,
+          payoutStatus: order.bachs_charge_id ? ledger?.payout_status : null,
+          customerPaidKobo: paidByOrder.get(String(order.id || "")) ?? null,
+        });
+        const product = lines.map((line) => String(line.title || "")).filter(Boolean).join(", ");
+        return {
+          ...(row as Record<string, unknown>),
+          profit: money.profit,
+          yangaa_fee: payment.recorded ? payment.yangaa : money.fee,
+          supplier_cost: money.cost,
+          product_title: product,
+          customer_paid: payment.customerPaid,
+          processing_fee: payment.processing,
+          store_share: payment.share,
+          bank_fee: payment.bankFee,
+          bank_amount: payment.bank,
+          payout_paid: payment.paidOut,
+          payment_recorded: payment.recorded,
+        };
       });
     }
     if (q) {

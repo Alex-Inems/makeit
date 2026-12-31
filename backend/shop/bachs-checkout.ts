@@ -118,15 +118,16 @@ export async function startOrderBachsCheckout(input: {
 
   const gross = Math.max(0, Math.round(Number(order.total_price || 0)));
   const catalogSeller = await sellerCatalogShare(db, order.id, Number(order.total_shipping || 0), Number(order.total_tax || 0));
-  const split =
-    catalogSeller > 0 && catalogSeller < gross
-      ? {
-          ok: true as const,
-          gross: koboToBachsAmount(gross),
-          seller: koboToBachsAmount(catalogSeller),
-          fee: koboToBachsAmount(gross - catalogSeller),
-        }
-      : marketplaceSplit(gross, platformFeePercent());
+  const sellerKobo = catalogSeller > 0 && catalogSeller < gross ? catalogSeller : 0;
+  const split = sellerKobo
+    ? {
+        ok: true as const,
+        gross: koboToBachsAmount(gross),
+        seller: koboToBachsAmount(sellerKobo),
+        fee: koboToBachsAmount(gross - sellerKobo),
+        sellerKobo,
+      }
+    : marketplaceSplit(gross, platformFeePercent());
   if (!split.ok) {
     return { ok: false as const, status: 400, error: "This order total cannot be split for payout." };
   }

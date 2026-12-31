@@ -14,7 +14,7 @@ export const resourceMap = {
   orders: {
     table: "orders",
     select:
-      "id, name, email, financial_status, fulfillment_status, status, total_price, created_at, customer_id, customers(first_name, last_name), order_line_items(quantity, price, product_id, variant_id)",
+      "id, name, email, financial_status, fulfillment_status, status, total_price, created_at, customer_id, bachs_charge_id, customers(first_name, last_name), order_line_items(title, quantity, price, product_id, variant_id)",
   },
   draft_orders: {
     table: "draft_orders",

@@ -5,6 +5,7 @@ import { requireAdmin, shopError } from "@/lib/shop/guard";
 import { defaultLocationId } from "@/lib/shop/catalog";
 import { canAccessStorefrontOrder } from "@/lib/shop/order-access";
 import { getShop, peekStorefrontShop } from "@/lib/shop/shop";
+import { saleBreakdown } from "@/lib/shop/payment-breakdown";
 import { orderProfit } from "@/lib/shop/profit";
 import { loadCostLookup } from "@/lib/shop/profit-lookup";
 
@@ -32,8 +33,35 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       const lookup = await loadCostLookup(shop.id);
       const lines = Array.isArray(data.order_line_items) ? data.order_line_items : [];
       const money = orderProfit(Number(data.total_price || 0), lines, lookup);
+      const { data: ledger } = await supabaseAdmin()
+        .from("shop_balance_entries")
+        .select("amount_fee, amount_net, payout_status")
+        .eq("order_id", data.id)
+        .maybeSingle();
+      const txs = Array.isArray(data.transactions) ? data.transactions : [];
+      const paidTx = txs.find((row: { status?: string }) => row.status === "success");
+      const payment = saleBreakdown({
+        priceKobo: Number(data.total_price || 0),
+        ledgerFee: ledger?.amount_fee,
+        ledgerNet: ledger ? ledger.amount_net : null,
+        payoutStatus: data.bachs_charge_id ? ledger?.payout_status : null,
+        customerPaidKobo: Number(paidTx?.amount) || null,
+      });
       return Response.json({
-        order: { ...data, profit: money.profit, yangaa_fee: money.fee, supplier_cost: money.cost, revenue: money.revenue },
+        order: {
+          ...data,
+          profit: money.profit,
+          yangaa_fee: payment.recorded ? payment.yangaa : money.fee,
+          supplier_cost: money.cost,
+          revenue: money.revenue,
+          customer_paid: payment.customerPaid,
+          processing_fee: payment.processing,
+          store_share: payment.share,
+          bank_fee: payment.bankFee,
+          bank_amount: payment.bank,
+          payout_paid: payment.paidOut,
+          payment_recorded: payment.recorded,
+        },
       });
     }
     return Response.json({ order: data });

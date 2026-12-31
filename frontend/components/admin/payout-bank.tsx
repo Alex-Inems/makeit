@@ -34,7 +34,7 @@ export function PayoutBank({
       <h2 className="text-[16px] font-semibold text-[#1d2433]">{approved ? "Payout bank" : "Set up your payout account"}</h2>
       <p className="mt-2 text-[14px] text-[#667085]">
         {approved
-          ? `Settled sales are paid to ${label}. Bachs sends them as each sale settles.`
+          ? `Settled sales are paid to ${label}. Bachs sends each sale on its own, and the bank transfer costs ₦50.`
           : accountReady
             ? "Your payout account is open. Add the Nigerian bank that should receive the money."
             : "Add the Nigerian bank that should receive your share. This opens a secure Bachs page."}

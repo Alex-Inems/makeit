@@ -1,59 +1,68 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { SelarIndex } from "@/components/admin/selar-index";
+import { PaymentList, type PaymentRow } from "@/components/admin/payment-list";
+
+const TABS = [
+  { id: "all", label: "All" },
+  { id: "pending", label: "To pack" },
+  { id: "fulfilled", label: "Packed" },
+] as const;
 
 export default function Page() {
-  const [tab, setTab] = useState<"all" | "pending" | "transit" | "delivered">("all");
-  const [counts, setCounts] = useState({ all: 0, pending: 0, transit: 0, delivered: 0 });
+  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("all");
+  const [rows, setRows] = useState<PaymentRow[]>([]);
+  const [q, setQ] = useState("");
 
   useEffect(() => {
     void fetch("/api/shop/resources?type=orders")
       .then((res) => res.json())
-      .then((json) => {
-        const rows = Array.isArray(json.rows) ? json.rows : [];
-        setCounts({
-          all: rows.length,
-          pending: rows.filter((row: { fulfillment_status?: string }) => row.fulfillment_status !== "fulfilled").length,
-          transit: rows.filter((row: { fulfillment_status?: string }) => row.fulfillment_status === "partial").length,
-          delivered: rows.filter((row: { fulfillment_status?: string }) => row.fulfillment_status === "fulfilled").length,
-        });
-      })
+      .then((json) => setRows(Array.isArray(json.rows) ? json.rows : []))
       .catch(() => undefined);
   }, []);
 
-  const match = useMemo(
-    () => (row: Record<string, unknown>) => {
-      const status = String(row.fulfillment_status || "");
-      if (tab === "pending") return status !== "fulfilled";
-      if (tab === "transit") return status === "partial";
-      if (tab === "delivered") return status === "fulfilled";
-      return true;
-    },
-    [tab],
-  );
+  const visible = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return rows.filter((row) => {
+      if (tab === "pending" && row.fulfillment_status === "fulfilled") return false;
+      if (tab === "fulfilled" && row.fulfillment_status !== "fulfilled") return false;
+      if (!needle) return true;
+      return [row.name, row.email, row.product_title, row.customers?.first_name, row.customers?.last_name]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(needle));
+    });
+  }, [q, rows, tab]);
 
   return (
-    <SelarIndex
-      title="Orders"
-      resource="orders"
-      searchPlaceholder="Search by reference, customer, email or address..."
-      emptyText="No orders match these filters."
-      match={match}
-      stats={[
-        { label: "All Orders", value: counts.all, active: tab === "all", onClick: () => setTab("all") },
-        { label: "Pending Orders", value: counts.pending, active: tab === "pending", onClick: () => setTab("pending") },
-        { label: "Orders in Transit", value: counts.transit, active: tab === "transit", onClick: () => setTab("transit") },
-        { label: "Delivered Orders", value: counts.delivered, active: tab === "delivered", onClick: () => setTab("delivered") },
-      ]}
-      columns={[
-        { key: "name", label: "Reference" },
-        { key: "email", label: "Customer" },
-        { key: "fulfillment_status", label: "Status", type: "badge" },
-        { key: "created_at", label: "Date", type: "date" },
-        { key: "total_price", label: "Total", type: "money" },
-      ]}
-      rowHref={(row) => `/dashboard/orders/${row.id}`}
-    />
+    <div>
+      <h1 className="text-[28px] font-semibold tracking-tight text-[#1d2433]">Orders</h1>
+      <p className="mt-1 max-w-2xl text-[14px] leading-6 text-[#667085]">
+        The same payments as Sales, with packing status. Open an order to mark it packed.
+      </p>
+      <div className="mt-4 flex gap-2">
+        {TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setTab(item.id)}
+            className={`h-10 rounded-full px-4 text-[14px] font-semibold ${tab === item.id ? "text-[#ff751f]" : "text-[#344054]"}`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <label className="mt-3 block text-[14px] font-medium text-[#344054]">
+        Search orders
+        <input
+          value={q}
+          onChange={(event) => setQ(event.target.value)}
+          placeholder="Product, order, or customer"
+          className="mt-1 h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[16px]"
+        />
+      </label>
+      <div className="mt-4">
+        <PaymentList rows={visible} empty="No orders match." />
+      </div>
+    </div>
   );
 }

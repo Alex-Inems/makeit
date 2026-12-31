@@ -117,7 +117,11 @@ export async function fulfillBachsCheckout(input: {
     })
     .eq("id", order.id);
 
-  await db.from("transactions").update({ gateway: "bachs", status: "success" }).eq("order_id", order.id);
+  const charged = bachsAmountToKobo(session.charge?.amount || session.amount || amount);
+  await db
+    .from("transactions")
+    .update({ gateway: "bachs", status: "success", amount: charged || Number(order.total_price || 0) })
+    .eq("order_id", order.id);
 
   return {
     ok: true as const,

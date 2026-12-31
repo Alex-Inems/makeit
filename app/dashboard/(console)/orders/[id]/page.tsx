@@ -28,6 +28,13 @@ type Order = {
   yangaa_fee?: number;
   supplier_cost?: number;
   revenue?: number;
+  customer_paid?: number | null;
+  processing_fee?: number;
+  store_share?: number;
+  bank_fee?: number;
+  bank_amount?: number;
+  payout_paid?: boolean;
+  payment_recorded?: boolean;
 };
 
 export default function OrderDetailPage() {
@@ -175,10 +182,18 @@ function OrderDetail() {
         <Card>
           <h2 className="border-b border-line px-3 py-2.5 text-[14px] font-semibold md:px-4 md:py-3 md:text-[15px]">Earnings</h2>
           <div className="space-y-2 px-3 py-2.5 text-[14px] md:px-4 md:py-3 md:text-[15px]">
-            <Row label="Revenue" value={formatMoney(order.revenue ?? order.total_price)} />
+            <Row label="Price" value={formatMoney(order.total_price)} />
+            <Row label="Customer paid" value={order.customer_paid ? formatMoney(order.customer_paid) : "—"} />
+            <Row label="Payment fee, paid by the customer" value={order.processing_fee ? formatMoney(order.processing_fee) : "—"} />
+            <Row label="Yangaa fee" value={order.payment_recorded ? formatMoney(order.yangaa_fee ?? 0) : "—"} />
+            <Row label="Sent to you" value={order.payment_recorded ? formatMoney(order.store_share ?? 0) : "—"} />
+            <Row label="Bank transfer fee" value={order.payout_paid ? formatMoney(order.bank_fee ?? 0) : "—"} />
+            <Row label="In your bank" value={order.payout_paid ? formatMoney(order.bank_amount ?? 0) : "—"} />
             <Row label="Supplier cost" value={formatMoney(order.supplier_cost ?? 0)} />
-            <Row label="Yangaa fee, included in the price" value={formatMoney(order.yangaa_fee ?? 0)} />
-            <Row label="Your profit" value={formatMoney(order.profit ?? 0)} />
+            <Row
+              label="Your profit"
+              value={formatMoney((order.payment_recorded ? order.store_share ?? 0 : order.total_price) - (order.supplier_cost ?? 0))}
+            />
           </div>
         </Card>
         <Card className="p-3 text-[14px] md:p-4 md:text-[15px]">
