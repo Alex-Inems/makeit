@@ -22,6 +22,23 @@ export async function POST(request: Request) {
 
   try {
     await saveWaitlistLead(parsed.value);
+    try {
+      const { enqueuePlatformEmail, processEmailQueue } = await import("@/backend/mail/queue");
+      await enqueuePlatformEmail({
+        kind: "waitlist",
+        dedupeKey: `waitlist:${parsed.value.email}`,
+        to: parsed.value.email,
+        subject: "You are on the Yangaa waitlist",
+        paragraphs: [
+          `Thanks ${parsed.value.fullName}. You are on the list.`,
+          "Yangaa is a website for digital products, physical products, and bookings, with a free subdomain.",
+          "We will email you when premium access opens.",
+        ],
+      });
+      await processEmailQueue(5);
+    } catch {
+      /* The signup is saved even when mail is not configured yet. */
+    }
     return NextResponse.json({ ok: true, count: await waitlistPublicCount() });
   } catch (error) {
     if (error instanceof WaitlistTakenError) {

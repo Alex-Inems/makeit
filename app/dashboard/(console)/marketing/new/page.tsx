@@ -17,16 +17,18 @@ export default function Page() {
     setSaving(true);
     setError("");
     const form = new FormData(event.currentTarget);
-    const res = await fetch("/api/shop/resources", {
+    if (channel !== "Email") {
+      setSaving(false);
+      setError("Email is the channel that sends through Yangaa. WhatsApp and SMS are not connected yet.");
+      return;
+    }
+    const res = await fetch("/api/shop/mail/campaign", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        type: "marketing_campaigns",
-        row: {
-          name: form.get("name"),
-          channel,
-          status: "draft",
-        },
+        name: form.get("name"),
+        subject: form.get("subject"),
+        body: form.get("body"),
       }),
     });
     const json = await res.json().catch(() => ({}));
@@ -47,6 +49,14 @@ export default function Page() {
           Campaign name
           <input name="name" required placeholder="Weekend drop" className="mkt-input" />
         </label>
+        <label className="mkt-field">
+          Subject
+          <input name="subject" required placeholder="New this week" className="mkt-input" />
+        </label>
+        <label className="mkt-field">
+          Message
+          <textarea name="body" required placeholder="Write the note your subscribers will read." className="mkt-input" rows={5} />
+        </label>
         <div>
           <p className="mkt-field-label">Channel</p>
           <div className="mkt-type-grid">
@@ -60,7 +70,7 @@ export default function Page() {
         </div>
         {error ? <p className="text-[14px] text-danger">{error}</p> : null}
         <button type="submit" disabled={saving} className="mkt-cta">
-          {saving ? "Saving…" : "Save campaign"}
+          {saving ? "Sending…" : "Send to subscribers"}
         </button>
       </form>
     </div>

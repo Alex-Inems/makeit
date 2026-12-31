@@ -30,6 +30,10 @@ export default function Page() {
           name: form.get("name"),
           trigger,
           enabled: true,
+          definition: {
+            subject: form.get("subject"),
+            body: form.get("body"),
+          },
         },
       }),
     });
@@ -50,6 +54,14 @@ export default function Page() {
         <label className="mkt-field">
           Automation name
           <input name="name" required placeholder="Checkout reminder" className="mkt-input" />
+        </label>
+        <label className="mkt-field">
+          Subject
+          <input name="subject" placeholder="You left something in the cart" className="mkt-input" />
+        </label>
+        <label className="mkt-field">
+          Message
+          <textarea name="body" placeholder="Leave blank to use the standard note for this trigger." className="mkt-input" rows={4} />
         </label>
         <div>
           <p className="mkt-field-label">Trigger</p>

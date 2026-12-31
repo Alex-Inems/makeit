@@ -90,6 +90,23 @@ export async function fulfillBachsCheckout(input: {
   const alreadyPaid = String(order.financial_status || "").toLowerCase() === "paid";
   if (!alreadyPaid) {
     await markOrderPaid(order.shop_id, order.id, `Payment: bachs ${sessionId}`);
+    try {
+      const { data: buyer } = await db.from("orders").select("email").eq("id", order.id).maybeSingle();
+      const email = String(buyer?.email || "").trim();
+      if (email) {
+        const { runShopAutomations } = await import("@/backend/mail/triggers");
+        const { processEmailQueue } = await import("@/backend/mail/queue");
+        await runShopAutomations({
+          shopId: order.shop_id,
+          trigger: "order_paid",
+          to: email,
+          dedupeKey: `order:${order.id}`,
+        });
+        await processEmailQueue(5);
+      }
+    } catch {
+      /* Payment stays recorded when the receipt email cannot be queued. */
+    }
   }
 
   await db
