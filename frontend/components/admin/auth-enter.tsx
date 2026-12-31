@@ -36,7 +36,7 @@ export function AuthEnterScreen({
     if (reduceMotion) {
       setText(BEATS[index] || "");
       if (logo) {
-        const done = window.setTimeout(() => onComplete?.(), 700);
+        const done = window.setTimeout(() => onComplete?.(), 450);
         return () => window.clearTimeout(done);
       }
       const pause = window.setTimeout(() => {
@@ -45,11 +45,11 @@ export function AuthEnterScreen({
           return;
         }
         setIndex((current) => current + 1);
-      }, 900);
+      }, 350);
       return () => window.clearTimeout(pause);
     }
     if (logo) {
-      const done = window.setTimeout(() => onComplete?.(), 900);
+      const done = window.setTimeout(() => onComplete?.(), 450);
       return () => window.clearTimeout(done);
     }
 
@@ -60,7 +60,7 @@ export function AuthEnterScreen({
     }
 
     if (!deleting && text === word) {
-      const pause = window.setTimeout(() => setDeleting(true), 900);
+      const pause = window.setTimeout(() => setDeleting(true), 220);
       return () => window.clearTimeout(pause);
     }
 
@@ -76,7 +76,7 @@ export function AuthEnterScreen({
 
     const tick = window.setTimeout(() => {
       setText(deleting ? word.slice(0, Math.max(0, text.length - 1)) : word.slice(0, text.length + 1));
-    }, deleting ? 34 : 68);
+    }, deleting ? 18 : 36);
     return () => window.clearTimeout(tick);
   }, [deleting, index, logo, mode, mounted, onComplete, reduceMotion, text]);
 
