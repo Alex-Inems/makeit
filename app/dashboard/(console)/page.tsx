@@ -119,8 +119,15 @@ export default function AdminHome() {
       <section className="dash-need" aria-label="What do you need?">
         <h2 className="dash-need-title">What do you need?</h2>
         <div className="dash-need-grid">
-          {websiteHref ? (
-            <a href={websiteHref} className="dash-need-card">
+          {!data || websiteHref ? (
+            <a
+              href={websiteHref || undefined}
+              className="dash-need-card"
+              aria-disabled={!websiteHref}
+              onClick={(event) => {
+                if (!websiteHref) event.preventDefault();
+              }}
+            >
               <img src="/dashboard/see-shop.jpg?v=2" alt="" className="dash-need-image" />
               <span>See shop</span>
             </a>
