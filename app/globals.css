@@ -2368,8 +2368,7 @@ body:has(.auth-enter) {
 .auth-enter-logo img {
   width: 88px;
   height: 88px;
-  border-radius: 22px;
-  box-shadow: 0 16px 32px rgba(80, 24, 0, 0.28);
+  background: transparent;
   animation: auth-enter-logo-in 0.45s ease;
 }
 
@@ -2397,7 +2396,6 @@ body:has(.auth-enter) {
   .auth-enter-logo img {
     width: 80px;
     height: 80px;
-    border-radius: 20px;
   }
 }
 

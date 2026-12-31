@@ -6,6 +6,42 @@ const LINE = "Create. Manage. Grow.";
 const TYPE_MS = 72;
 const READ_MS = 500;
 const LOGO_MS = 700;
+const LOGO_SRC = "/yangaa-logo.png";
+
+function useMarkOnOrange(src: string) {
+  const [url, setUrl] = useState(src);
+
+  useEffect(() => {
+    let cancelled = false;
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) return;
+      context.drawImage(image, 0, 0);
+      const frame = context.getImageData(0, 0, canvas.width, canvas.height);
+      const pixels = frame.data;
+      for (let index = 0; index < pixels.length; index += 4) {
+        const red = pixels[index] ?? 0;
+        const green = pixels[index + 1] ?? 0;
+        const blue = pixels[index + 2] ?? 0;
+        const whiteness = (red + green + blue) / 3;
+        if (whiteness >= 228) continue;
+        pixels[index + 3] = whiteness <= 176 ? 0 : Math.round(((whiteness - 176) / 52) * 255);
+      }
+      context.putImageData(frame, 0, 0);
+      if (!cancelled) setUrl(canvas.toDataURL("image/png"));
+    };
+    image.src = src;
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+
+  return url;
+}
 
 export function AuthEnterScreen({
   mode = "story",
@@ -17,6 +53,7 @@ export function AuthEnterScreen({
   const [text, setText] = useState("");
   const [logo, setLogo] = useState(mode === "hold");
   const [reduceMotion, setReduceMotion] = useState(false);
+  const mark = useMarkOnOrange(LOGO_SRC);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -52,7 +89,7 @@ export function AuthEnterScreen({
       <main className="auth-enter" aria-hidden={mode === "hold"}>
         <div className="auth-enter-stage">
           <div className="auth-enter-logo">
-            <img src="/yangaa-logo.png" alt="Yangaa" />
+            <img src={mark} alt="Yangaa" />
           </div>
         </div>
       </main>
