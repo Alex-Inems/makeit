@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { formatMoney } from "@/lib/shop/money";
 import type { CartLine } from "@/lib/storefront/model";
 import { storeFetch } from "@/lib/storefront/client";
@@ -22,11 +22,7 @@ type Cart = {
 export default function CartPage() {
   const template = useStoreTemplate();
   if (template === "2") return <Template2CartPage />;
-  return (
-    <Suspense fallback={<CartFallback />}>
-      <CartBody />
-    </Suspense>
-  );
+  return <CartBody />;
 }
 
 function CartFallback() {

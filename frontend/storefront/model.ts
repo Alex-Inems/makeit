@@ -105,6 +105,9 @@ export type StoreBrand = {
   ukema_linkedin?: string;
   ukema_faq?: string;
   font?: string;
+  orisis_about?: string;
+  orisis_about_line?: string;
+  theme_mode?: string;
   city: string | null;
   email: string | null;
   payments: string[];

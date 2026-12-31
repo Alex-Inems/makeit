@@ -42,6 +42,9 @@ type BrandJson = {
   ukema_linkedin?: string;
   ukema_faq?: string;
   font?: string;
+  orisis_about?: string;
+  orisis_about_line?: string;
+  theme_mode?: string;
 };
 
 function ukemaText(value: unknown) {
@@ -94,6 +97,9 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     ukema_linkedin: ukemaText(brand.ukema_linkedin),
     ukema_faq: ukemaText(brand.ukema_faq),
     font: storeFont(brand.font)?.name || "",
+    orisis_about: ukemaText(brand.orisis_about),
+    orisis_about_line: ukemaText(brand.orisis_about_line),
+    theme_mode: brand.theme_mode === "light" ? "light" : "dark",
     city: shop.city,
     email: shop.customer_email || shop.email,
     payments: pay.supported,

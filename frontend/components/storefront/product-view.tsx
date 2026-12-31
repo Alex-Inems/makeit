@@ -24,6 +24,7 @@ import { QuantityStepper } from "./quantity-stepper";
 import { Template2ProductView } from "./template2/product-view";
 import { useStoreTemplate } from "@/lib/storefront/use-store-template";
 import { parseStoreLook } from "@/lib/storefront/templates";
+import { OrisisProduct } from "./looks/orisis";
 import { LookProductView } from "./looks/product";
 
 function meaningfulVariants(product: StoreProduct) {
@@ -34,6 +35,7 @@ export function ProductView(props: Parameters<typeof ClassicProductView>[0]) {
   const template = useStoreTemplate();
   const preview = useSearchParams().get("preview_template");
   const look = parseStoreLook(preview) || parseStoreLook(props.brand.store_look);
+  if (look === "orisis") return <OrisisProduct product={props.product} brand={props.brand} />;
   if (look === "folio" || look === "akoko" || look === "campus" || look === "ukema") {
     return <LookProductView look={look} product={props.product} related={props.related} brand={props.brand} />;
   }

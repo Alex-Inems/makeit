@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { storeFetch } from "@/lib/storefront/client";
 import { brandCopy } from "@/lib/storefront/defaults";
-import { listableProducts, stripHtml, type StoreBrand } from "@/lib/storefront/model";
+import { formatMoney } from "@/lib/shop/money";
+import { listableProducts, primaryVariant, sortedMedia, stripHtml, type StoreBrand, type StoreProduct } from "@/lib/storefront/model";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { LookCatalog, overviewOf, photoOf, type ListingProps } from "./kit";
 import type { UkemaArticle } from "./ukema";
@@ -187,7 +188,7 @@ function Letters() {
 }
 
 export function OrisisFooter({ name, brand }: { name: string; brand: StoreBrand }) {
-  const line = text(brand.description) || text(brand.tagline);
+  const line = text(brand.orisis_about_line) || text(brand.description) || text(brand.tagline);
   return (
     <footer className="or-foot" id="letters">
       {line ? <p className="or-foot-line">{line}</p> : null}
@@ -208,8 +209,10 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
   const [shown, setShown] = useState(6);
   const headline = text(brand.tagline) || text(brand.ukema_greeting) || "Writing, ideas, and the work.";
   const deck = text(brand.description) || copy.tagline || "A letter when something is worth your time.";
-  const about = text(brand.description) || "Tell people who you are from the website editor.";
-  const aboutLines = about.split(/\n+/).filter(Boolean);
+  const aboutBody = text(brand.orisis_about) || text(brand.description);
+  const aboutLines = aboutBody ? aboutBody.split(/\n+/).filter(Boolean) : [];
+  const aboutLine = text(brand.orisis_about_line) || aboutLines[0] || "A shop with a point of view.";
+  const story = text(brand.orisis_about) ? aboutLines : aboutLines.slice(1);
   const portrait = text(brand.banner_url) || text(brand.logo_url);
   const firstName = brand.name.trim().split(/\s+/)[0] || brand.name.trim();
 
@@ -298,15 +301,74 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
         <section className="or-block or-about" id="about">
           <p className="or-eye">About me</p>
           <h2>Who is {brand.name.trim()}?</h2>
-          <p className="or-deck">{text(brand.tagline) || aboutLines[0]}</p>
+          <p className="or-deck">{aboutLine}</p>
           {portrait ? <img className="or-portrait" src={portrait} alt="" /> : null}
           <Socials brand={brand} label="about" />
           <div className="or-story">
             <h3>Hey, I&apos;m {firstName}.</h3>
-            {aboutLines.map((paragraph) => (
+            {(story.length ? story : aboutLines).map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
           </div>
+        </section>
+      ) : null}
+    </main>
+  );
+}
+
+export function OrisisProduct({ product, brand }: { product: StoreProduct; brand: StoreBrand }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const href = useStoreHref();
+  const variant = primaryVariant(product);
+  const [adding, setAdding] = useState(false);
+  const media = sortedMedia(product)[0];
+  const plain = stripHtml(product.body_html || "");
+  const parts = plain
+    .split(/(?<=[.!?])\s+/)
+    .map((line) => line.trim())
+    .filter((line) => line && line.toLowerCase() !== product.title.trim().toLowerCase());
+  const headline = parts[0] || product.title;
+  const deck = parts.length > 1 ? parts.slice(1, 3).join(" ") : "";
+  const contents = parts.length > 1 ? parts : [];
+
+  async function addToCart() {
+    if (!variant?.id || adding) return;
+    setAdding(true);
+    await storeFetch(
+      "/api/shop/cart",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ variant_id: variant.id, quantity: 1 }),
+      },
+      pathname,
+    );
+    setAdding(false);
+    router.push(href("/cart"));
+  }
+
+  return (
+    <main className="or-home or-product">
+      <section className="or-product-hero">
+        <p className="or-eye">{headline === product.title ? "The work" : product.title}</p>
+        <h1>{headline}</h1>
+        {deck ? <p className="or-deck">{deck}</p> : null}
+        {media?.src ? <img src={media.src} alt={media.alt || product.title} /> : null}
+        <p className="or-price">{formatMoney(variant?.price ?? 0, brand.currency)}</p>
+        <button type="button" className="or-join" disabled={!variant || adding} onClick={() => void addToCart()}>
+          <JoinIcon />
+          {adding ? "Adding…" : variant ? `Get ${product.title}` : "Unavailable"}
+        </button>
+      </section>
+      {contents.length ? (
+        <section className="or-block or-toc">
+          <h2>Table of contents</h2>
+          <ol>
+            {contents.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ol>
         </section>
       ) : null}
     </main>

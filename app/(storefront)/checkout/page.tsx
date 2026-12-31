@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatMoney } from "@/lib/shop/money";
 import {
   checkoutMethods,
@@ -16,17 +16,7 @@ import { storeFetch } from "@/lib/storefront/client";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
 
 export default function CheckoutPage() {
-  return (
-    <Suspense
-      fallback={
-        <main className="sf-page sf-checkout">
-          <p className="sf-meta">Opening payment…</p>
-        </main>
-      }
-    >
-      <CheckoutBody />
-    </Suspense>
-  );
+  return <CheckoutBody />;
 }
 
 function CheckoutBody() {

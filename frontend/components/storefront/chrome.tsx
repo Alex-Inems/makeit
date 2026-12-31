@@ -135,6 +135,9 @@ function StoreChromeInner({
           payments: cached.shop?.payments || base.payments,
           pay: cached.shop?.pay || base.pay,
           font: cached.shop?.font || base.font || "",
+          orisis_about: cached.shop?.orisis_about || base.orisis_about || "",
+          orisis_about_line: cached.shop?.orisis_about_line || base.orisis_about_line || "",
+          theme_mode: cached.shop?.theme_mode === "light" ? "light" : base.theme_mode || "dark",
           ...(Object.fromEntries(Object.entries(cached.shop || {}).filter(([key]) => key.startsWith("ukema_"))) as Partial<StoreBrand>),
         };
       });
@@ -192,6 +195,9 @@ function StoreChromeInner({
                 payments: json.shop.payments || base.payments,
                 pay: json.shop.pay || base.pay,
                 font: json.shop.font || "",
+                orisis_about: json.shop.orisis_about || "",
+                orisis_about_line: json.shop.orisis_about_line || "",
+                theme_mode: json.shop.theme_mode === "light" ? "light" : "dark",
                 ...(Object.fromEntries(Object.entries(json.shop).filter(([key]) => key.startsWith("ukema_"))) as Partial<StoreBrand>),
               };
             });
@@ -286,7 +292,7 @@ function StoreChromeInner({
 
   return (
     <div
-      className={`store-app is-store-${shop.store_look || "tuntun"}${template2 ? ` is-template-2 is-look-${look}` : ""}`}
+      className={`store-app is-store-${shop.store_look || "tuntun"}${shop.store_look === "orisis" && shop.theme_mode === "light" ? " is-light" : ""}${template2 ? ` is-template-2 is-look-${look}` : ""}`}
       style={{
         ...themeVars(shop.brand_color),
         ...lookThemeVars(shop.store_look),

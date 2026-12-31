@@ -45,6 +45,9 @@ export function WebsiteEditor() {
   const [poster, setPoster] = useState("");
   const [name, setName] = useState("");
   const [font, setFont] = useState("");
+  const [themeMode, setThemeMode] = useState<"dark" | "light">("dark");
+  const [aboutLine, setAboutLine] = useState("");
+  const [aboutBody, setAboutBody] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
@@ -68,6 +71,9 @@ export function WebsiteEditor() {
         setHeroStyle(brand.hero_style === "promo" ? "promo" : "classic");
         setLook(String(brand.store_look || "tuntun"));
         setFont(storeFont(brand.font)?.name || "");
+        setThemeMode(brand.theme_mode === "light" ? "light" : "dark");
+        setAboutLine(brand.orisis_about_line || "");
+        setAboutBody(brand.orisis_about || "");
         setUkema({
           greeting: brand.ukema_greeting || "",
           pill: brand.ukema_pill || "",
@@ -129,6 +135,9 @@ export function WebsiteEditor() {
             ukema_linkedin: ukema.linkedin.trim(),
             ukema_faq: ukema.faq.trim(),
             font: storeFont(font)?.name || "",
+            theme_mode: themeMode,
+            orisis_about_line: aboutLine.trim(),
+            orisis_about: aboutBody.trim(),
           },
         },
       }),
@@ -272,6 +281,22 @@ export function WebsiteEditor() {
             </Field>
           </Card>
         ) : null}
+        <Card className="space-y-3 p-4">
+          <h2 className="text-[15px] font-semibold">Appearance</h2>
+          <p className="text-[13px] text-muted">Light or dark is set here. Shoppers do not see a switch.</p>
+          <Field label="Orisis background">
+            <select className={inputClass} value={themeMode} onChange={(event) => setThemeMode(event.target.value === "light" ? "light" : "dark")}>
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+            </select>
+          </Field>
+          <Field label="About, one line">
+            <input className={inputClass} value={aboutLine} placeholder="The line under Who is…" onChange={(event) => setAboutLine(event.target.value)} />
+          </Field>
+          <Field label="About me">
+            <textarea className={areaClass} value={aboutBody} placeholder="One paragraph per line. This is the full about." onChange={(event) => setAboutBody(event.target.value)} />
+          </Field>
+        </Card>
         <Card className="space-y-3 p-4">
           <h2 className="text-[15px] font-semibold">Social links</h2>
           <p className="text-[13px] text-muted">These show beside your photo and in the footer. Leave a blank one out.</p>
