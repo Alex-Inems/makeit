@@ -379,10 +379,8 @@ export function WaitlistPage({ initialCount }: { initialCount: number }) {
                 </p>
               ) : null}
               <button className="wl-cta" type="submit" disabled={busy}>
-                {busy ? "Saving…" : "Claim Premium Access →"}
+                {busy ? "Saving…" : "Join"}
               </button>
-              <p className="wl-note wl-note-desktop">No credit card required. Early members get priority onboarding.</p>
-              <p className="wl-note wl-note-mobile">No credit card required. Priority onboarding on launch.</p>
             </form>
           )}
         </div>
