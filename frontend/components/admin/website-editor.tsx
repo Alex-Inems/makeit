@@ -73,7 +73,11 @@ export function WebsiteEditor() {
         setFont(storeFont(brand.font)?.name || "");
         setThemeMode(brand.theme_mode === "light" ? "light" : "dark");
         setAboutLine(brand.orisis_about_line || "");
-        setAboutBody(brand.orisis_about || "");
+        setAboutBody(
+          brand.store_look === "orisis"
+            ? [brand.orisis_about_line, brand.orisis_about].map((line) => String(line || "").trim()).filter(Boolean).join("\n\n")
+            : brand.orisis_about || "",
+        );
         setUkema({
           greeting: brand.ukema_greeting || "",
           pill: brand.ukema_pill || "",
@@ -101,6 +105,7 @@ export function WebsiteEditor() {
     setSaving(true);
     setError("");
     setSaved("");
+    const orisis = look === "orisis";
     const res = await fetch("/api/shop/settings", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -136,8 +141,12 @@ export function WebsiteEditor() {
             ukema_faq: ukema.faq.trim(),
             font: storeFont(font)?.name || "",
             theme_mode: themeMode,
-            orisis_about_line: aboutLine.trim(),
-            orisis_about: aboutBody.trim(),
+            ...(orisis
+              ? {}
+              : {
+                  orisis_about_line: aboutLine.trim(),
+                  orisis_about: aboutBody.trim(),
+                }),
           },
         },
       }),
@@ -153,6 +162,7 @@ export function WebsiteEditor() {
   }
 
   const website = shop ? storefrontPath(shop as { shop_domain?: string; primary_domain?: string }) : "";
+  const orisis = look === "orisis";
 
   if (!shop) return <p className="text-sm text-muted">Loading website…</p>;
 
@@ -160,7 +170,7 @@ export function WebsiteEditor() {
     <div className="mx-auto max-w-2xl">
       <PageHeader
         title="Website"
-        subtitle="Logo, shop photo, words, and video. This is what shoppers see."
+        subtitle={orisis ? "Name, the opening lines, about, and the blog." : "Logo, shop photo, words, and video. This is what shoppers see."}
         hideActionsOnMobile
         primary={
           <Button type="button" disabled={saving} onClick={() => void save()}>
@@ -183,6 +193,48 @@ export function WebsiteEditor() {
       {error ? <p className="mb-3 text-sm text-danger">{error}</p> : null}
       {saved ? <p className="mb-3 text-sm text-accent">{saved}</p> : null}
       <div className="space-y-4">
+        {orisis ? (
+          <Card className="space-y-3 p-4">
+            <Field label="Name">
+              <input className={inputClass} value={name} onChange={(event) => setName(event.target.value)} />
+              <p className="mt-1 text-[12px] text-muted">This name fills “Who is …” and “Hey, I’m …”.</p>
+            </Field>
+            <Field label="Title">
+              <input className={inputClass} value={tagline} onChange={(event) => setTagline(event.target.value)} placeholder="Writing, ideas, and the work." />
+            </Field>
+            <Field label="Subtext">
+              <textarea className={areaClass} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="The line under the title." />
+            </Field>
+            <p className="text-[13px] text-muted">About me and the social links are edited in Store design, under Layout, for this template.</p>
+            <Field label="Typography">
+              <select className={inputClass} value={font} onChange={(event) => setFont(event.target.value)} style={fontStack(font) ? { fontFamily: fontStack(font) } : undefined}>
+                <option value="">Store default</option>
+                {(["Sans", "Serif", "Display", "Mono"] as const).map((group) => (
+                  <optgroup key={group} label={group}>
+                    {STORE_FONTS.filter((item) => item.group === group).map((item) => (
+                      <option key={item.name} value={item.name}>{item.name}</option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+              {font ? (
+                <>
+                  <link rel="stylesheet" href={storeFontStylesheet(font)} />
+                  <p className="mt-2 text-[22px] leading-tight" style={{ fontFamily: fontStack(font) }}>{font}</p>
+                </>
+              ) : null}
+            </Field>
+            <Field label="Background">
+              <select className={inputClass} value={themeMode} onChange={(event) => setThemeMode(event.target.value === "light" ? "light" : "dark")}>
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+              </select>
+              <p className="mt-1 text-[12px] text-muted">Shoppers do not see this switch. You can also try it on the preview.</p>
+            </Field>
+            <p className="text-[13px] text-muted">Products you upload show on the page with their own photo, title, and description.</p>
+            <Button href="/dashboard/products" variant="secondary">Edit products</Button>
+          </Card>
+        ) : (
         <Card className="space-y-3 p-4">
           <Field label="Shop name">
             <input className={inputClass} value={name} onChange={(event) => setName(event.target.value)} />
@@ -234,6 +286,7 @@ export function WebsiteEditor() {
             <input className={inputClass} value={cta} onChange={(event) => setCta(event.target.value)} />
           </Field>
         </Card>
+        )}
         {look === "ukema" ? (
           <Card className="space-y-3 p-4">
             <h2 className="text-[15px] font-semibold">Ukema homepage</h2>
@@ -281,6 +334,7 @@ export function WebsiteEditor() {
             </Field>
           </Card>
         ) : null}
+        {orisis ? null : (
         <Card className="space-y-3 p-4">
           <h2 className="text-[15px] font-semibold">Appearance</h2>
           <p className="text-[13px] text-muted">Light or dark is set here. Shoppers do not see a switch.</p>
@@ -297,6 +351,8 @@ export function WebsiteEditor() {
             <textarea className={areaClass} value={aboutBody} placeholder="One paragraph per line. This is the full about." onChange={(event) => setAboutBody(event.target.value)} />
           </Field>
         </Card>
+        )}
+        {orisis ? null : (
         <Card className="space-y-3 p-4">
           <h2 className="text-[15px] font-semibold">Social links</h2>
           <p className="text-[13px] text-muted">These show beside your photo and in the footer. Leave a blank one out.</p>
@@ -314,12 +370,15 @@ export function WebsiteEditor() {
             </Field>
           ))}
         </Card>
+        )}
         <Card className="space-y-3 p-4">
-          <JournalEditor />
+          <JournalEditor variant={orisis ? "orisis" : "default"} />
         </Card>
+        {orisis ? null : (
         <Card className="p-4">
           <VideoField url={video} poster={poster} onChange={(next) => { setVideo(next.url); setPoster(next.poster); }} />
         </Card>
+        )}
         <Card className="p-4">
           <ShareShop url={website} name={name || "my shop"} />
         </Card>

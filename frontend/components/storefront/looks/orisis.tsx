@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { storeFetch } from "@/lib/storefront/client";
-import { brandCopy } from "@/lib/storefront/defaults";
 import { formatMoney } from "@/lib/shop/money";
 import { listableProducts, primaryVariant, sortedMedia, stripHtml, type StoreBrand, type StoreProduct } from "@/lib/storefront/model";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
@@ -190,7 +189,7 @@ function Letters() {
 }
 
 export function OrisisFooter({ name, brand }: { name: string; brand: StoreBrand }) {
-  const line = text(brand.orisis_about_line) || text(brand.description) || text(brand.tagline);
+  const line = text(brand.orisis_about_line);
   return (
     <footer className="or-foot" id="letters">
       {line ? <p className="or-foot-line">{line}</p> : null}
@@ -208,18 +207,16 @@ export function OrisisFooter({ name, brand }: { name: string; brand: StoreBrand 
 
 export function OrisisHome({ products, brand, articles = [] }: Props) {
   const href = useStoreHref();
-  const copy = brandCopy(brand);
   const items = listableProducts(products);
   const posts = articles;
   const [shown, setShown] = useState(6);
-  const headline = text(brand.tagline) || text(brand.ukema_greeting) || "Writing, ideas, and the work.";
-  const deck = text(brand.description) || copy.tagline || "A letter when something is worth your time.";
-  const aboutBody = text(brand.orisis_about) || text(brand.description);
-  const aboutLines = aboutBody ? aboutBody.split(/\n+/).filter(Boolean) : [];
+  const headline = text(brand.tagline) || "Writing, ideas, and the work.";
+  const deck = text(brand.description) || `Shop ${brand.name.trim()}. Pay on delivery or online.`;
+  const aboutLines = text(brand.orisis_about).split(/\n+/).filter(Boolean);
   const aboutLine = text(brand.orisis_about_line) || aboutLines[0] || "A shop with a point of view.";
-  const story = text(brand.orisis_about) ? aboutLines : aboutLines.slice(1);
+  const story = text(brand.orisis_about_line) ? aboutLines : aboutLines.slice(1);
   const portrait = text(brand.banner_url) || text(brand.logo_url);
-  const firstName = brand.name.trim().split(/\s+/)[0] || brand.name.trim();
+  const displayName = brand.name.trim();
 
   return (
     <main className="or-home">
@@ -239,7 +236,7 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
           <h2>The work</h2>
           <p className="or-deck">Tools, files, and courses from {brand.name.trim()}.</p>
           <div className="or-resources">
-            {items.slice(0, 4).map((product) => {
+            {items.map((product) => {
               const blurb = leadCopy(overviewOf(product, "Open the page for the full overview."));
               return (
                 <article key={product.handle}>
@@ -283,7 +280,7 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
                 <h3>
                   <Link href={href(`/blogs/news/${article.handle}`)}>{article.title}</Link>
                 </h3>
-                <p>{stripHtml(article.summary_html || "")}</p>
+                <p>{postExcerpt(article.summary_html, article.body_html)}</p>
                 <Link className="or-read" href={href(`/blogs/news/${article.handle}`)}>
                   Read Full Post
                 </Link>
@@ -305,12 +302,12 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
       {brand.show_bio !== false ? (
         <section className="or-block or-about" id="about">
           <p className="or-eye">About me</p>
-          <h2>Who is {brand.name.trim()}?</h2>
-          <p className="or-deck">{aboutLine}</p>
+          <h2>Who is {displayName}?</h2>
+          <p className="or-who">{aboutLine}</p>
           {portrait ? <img className="or-portrait" src={portrait} alt="" /> : null}
           <Socials brand={brand} label="about" />
           <div className="or-story">
-            <h3>Hey, I&apos;m {firstName}.</h3>
+            <h3>Hey, I&apos;m {displayName}.</h3>
             {(story.length ? story : aboutLines).map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
@@ -400,6 +397,11 @@ export function OrisisProduct({ product, brand }: { product: StoreProduct; brand
       {product.id ? <ProductReviews productId={product.id} /> : null}
     </main>
   );
+}
+
+function postExcerpt(summary?: string | null, body?: string | null) {
+  const raw = stripHtml(summary || body || "").replace(/\s+/g, " ").trim();
+  return raw.length > 180 ? `${raw.slice(0, 177).trim()}…` : raw;
 }
 
 function detailParagraphs(html?: string | null) {

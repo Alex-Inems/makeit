@@ -30,6 +30,8 @@ export default function Page() {
   const [showBio, setShowBio] = useState(true);
   const [color, setColor] = useState("#E87B45");
   const [hideBrand, setHideBrand] = useState(false);
+  const [aboutBody, setAboutBody] = useState("");
+  const [socials, setSocials] = useState({ youtube: "", instagram: "", tiktok: "", x: "", linkedin: "" });
   const [storeUrl, setStoreUrl] = useState("/");
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
@@ -56,6 +58,16 @@ export default function Page() {
         setShowBio(brand.show_bio !== false);
         setColor(String(json.shop?.brand_color || "#E87B45"));
         setHideBrand(Boolean(brand.hide_yangaa_branding));
+        setAboutBody(
+          [brand.orisis_about_line, brand.orisis_about].map((line) => String(line || "").trim()).filter(Boolean).join("\n\n"),
+        );
+        setSocials({
+          youtube: String(brand.ukema_youtube || ""),
+          instagram: String(brand.ukema_instagram || ""),
+          tiktok: String(brand.ukema_tiktok || ""),
+          x: String(brand.ukema_x || ""),
+          linkedin: String(brand.ukema_linkedin || ""),
+        });
         if (json.shop) setStoreUrl(storefrontPath(json.shop));
         setReady(true);
         if (chosen && chosen !== liveLook) {
@@ -312,6 +324,46 @@ export default function Page() {
 
       {tab === "layout" ? (
         <section className="mt-6 space-y-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
+          {look === "orisis" ? (
+            <>
+              <h2 className="text-[20px] font-semibold">Orisis</h2>
+              <p className="text-[14px] text-[#667085]">These fields are only for this template. Who is and Hey, I’m stay tied to the store name.</p>
+              <label className="block text-[14px] font-medium">
+                About me
+                <textarea
+                  className="mt-1 min-h-36 w-full rounded-xl border border-[#ece7f2] px-3 py-2 text-[14px] font-normal"
+                  value={aboutBody}
+                  placeholder="First line sits under Who is. Each following line is a paragraph."
+                  onChange={(event) => setAboutBody(event.target.value)}
+                />
+              </label>
+            </>
+          ) : null}
+          {look === "orisis" || look === "ukema" ? (
+            <>
+              <h2 className="text-[20px] font-semibold">{look === "ukema" ? "Ukema" : "Social links"}</h2>
+              <p className="text-[14px] text-[#667085]">Shown with the photo and again at the bottom. Leave a blank one out.</p>
+              {(
+                [
+                  ["youtube", "YouTube"],
+                  ["instagram", "Instagram"],
+                  ["x", "X"],
+                  ["linkedin", "LinkedIn"],
+                  ["tiktok", "TikTok"],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key} className="block text-[14px] font-medium">
+                  {label}
+                  <input
+                    className="mt-1 h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[14px] font-normal"
+                    value={socials[key]}
+                    placeholder="https://"
+                    onChange={(event) => setSocials({ ...socials, [key]: event.target.value })}
+                  />
+                </label>
+              ))}
+            </>
+          ) : null}
           <h2 className="text-[20px] font-semibold">Section Visibility</h2>
           <p className="text-[14px] text-[#667085]">Show or hide sections on your storefront</p>
           <label className="flex items-start gap-2 text-[14px]">
@@ -328,7 +380,27 @@ export default function Page() {
               <span className="block text-[13px] text-[#667085]">Display your bio / description</span>
             </span>
           </label>
-          <button type="button" className="h-11 rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white" onClick={() => void save()}>
+          <button
+            type="button"
+            className="h-11 rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white"
+            onClick={() => {
+              const parts = aboutBody.split(/\n+/).map((line) => line.trim()).filter(Boolean);
+              const links = {
+                ukema_youtube: socials.youtube.trim(),
+                ukema_instagram: socials.instagram.trim(),
+                ukema_tiktok: socials.tiktok.trim(),
+                ukema_x: socials.x.trim(),
+                ukema_linkedin: socials.linkedin.trim(),
+              };
+              void save(
+                look === "orisis"
+                  ? { ...links, orisis_about_line: parts[0] || "", orisis_about: parts.slice(1).join("\n") }
+                  : look === "ukema"
+                    ? links
+                    : {},
+              );
+            }}
+          >
             Update
           </button>
         </section>

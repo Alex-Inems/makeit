@@ -16,7 +16,13 @@ type Post = {
 
 const empty = { title: "", summary: "", body: "", image: "" };
 
-export function JournalEditor() {
+function plainExcerpt(html: string) {
+  const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  return text.length > 180 ? `${text.slice(0, 177).trim()}…` : text;
+}
+
+export function JournalEditor({ variant = "default" }: { variant?: "default" | "orisis" }) {
+  const orisis = variant === "orisis";
   const [posts, setPosts] = useState<Post[]>([]);
   const [draft, setDraft] = useState(empty);
   const [editing, setEditing] = useState<string | null>(null);
@@ -48,7 +54,7 @@ export function JournalEditor() {
     }
     const row = {
       title,
-      summary_html: draft.summary.trim(),
+      summary_html: orisis ? plainExcerpt(draft.body) || draft.summary.trim() : draft.summary.trim(),
       body_html: draft.body.trim(),
       image_src: draft.image.trim() || null,
     };
@@ -80,8 +86,8 @@ export function JournalEditor() {
 
   return (
     <div className="space-y-3">
-      <h2 className="text-[15px] font-semibold">Journal</h2>
-      <p className="text-[13px] text-muted">Posts you publish show on the shop when there is at least one. An empty journal stays hidden.</p>
+      <h2 className="text-[15px] font-semibold">{orisis ? "Blog" : "Journal"}</h2>
+      <p className="text-[13px] text-muted">{orisis ? "Each post needs a title and the text. The section stays hidden until there is a post." : "Posts you publish show on the shop when there is at least one. An empty journal stays hidden."}</p>
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       {status ? <p className="text-sm text-accent">{status}</p> : null}
       {posts.length ? (
@@ -115,16 +121,20 @@ export function JournalEditor() {
       ) : (
         <p className="text-[13px] text-muted">No posts yet.</p>
       )}
-      <Field label={editing ? "Edit post" : "New post"}>
+      <Field label="Title">
         <input className={inputClass} value={draft.title} placeholder="Title" onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
       </Field>
+      {orisis ? null : (
       <Field label="Short summary">
         <textarea className={areaClass} value={draft.summary} placeholder="The line under the title on the homepage." onChange={(event) => setDraft({ ...draft, summary: event.target.value })} />
       </Field>
+      )}
+      {orisis ? null : (
       <Field label="Cover">
         <ImageUpload label="Cover photo" hint="Shown on the journal card" value={draft.image} kind="banner" onUrl={(url) => setDraft({ ...draft, image: url })} />
       </Field>
-      <Field label="Post">
+      )}
+      <Field label={orisis ? "Text" : "Post"}>
         <RichText key={editing || "new"} value={draft.body} onChange={(body) => setDraft({ ...draft, body })} />
       </Field>
       <div className="flex gap-2">

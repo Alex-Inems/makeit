@@ -15,6 +15,7 @@ export type UkemaArticle = {
   handle: string;
   title: string;
   summary_html?: string | null;
+  body_html?: string | null;
   published_at?: string | null;
   image_src?: string | null;
 };
