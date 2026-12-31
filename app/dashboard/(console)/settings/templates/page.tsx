@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BrandColorPicker } from "@/components/admin/brand-color-picker";
 import { ImageUpload } from "@/components/admin/image-upload";
 import { TemplateThumb } from "@/components/admin/template-thumb";
@@ -15,6 +15,16 @@ function previewHrefFor(storeUrl: string, look: string) {
 }
 
 type Tab = "templates" | "brand" | "layout" | "style";
+
+function Field({ label, help, children }: { label: string; help: string; children: ReactNode }) {
+  return (
+    <label className="block text-[14px] font-medium">
+      {label}
+      <span className="mt-0.5 block text-[13px] font-normal leading-5 text-[#667085]">{help}</span>
+      {children}
+    </label>
+  );
+}
 
 export default function Page() {
   const [tab, setTab] = useState<Tab>("templates");
@@ -39,9 +49,24 @@ export default function Page() {
   const [themeMode, setThemeMode] = useState<"" | "light" | "dark">("");
   const [socials, setSocials] = useState({ youtube: "", instagram: "", tiktok: "", x: "", linkedin: "" });
   const [storeUrl, setStoreUrl] = useState("/");
-  const [saved, setSaved] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const picked = useRef(false);
+  const hideNotice = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (hideNotice.current) window.clearTimeout(hideNotice.current);
+    },
+    [],
+  );
+
+  function flashSaved() {
+    setNotice("Saved");
+    if (hideNotice.current) window.clearTimeout(hideNotice.current);
+    hideNotice.current = window.setTimeout(() => setNotice(""), 1800);
+  }
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -94,10 +119,7 @@ export default function Page() {
               },
             }),
           }).then((res) => {
-            if (res.ok) {
-              setSavedLook(chosen);
-              setSaved("Saved");
-            }
+            if (res.ok) setSavedLook(chosen);
           });
         } else if (chosen) {
           setSavedLook(chosen);
@@ -110,38 +132,46 @@ export default function Page() {
 
   async function save(extra: Record<string, unknown> = {}, lookOverride?: string) {
     const nextLook = lookOverride || look;
+    const started = Date.now();
     setError("");
-    setSaved("");
-    const res = await fetch("/api/shop/settings", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        shop: { logo_url: logo, brand_color: color },
-        settings: {
-          brand: {
-            store_look: nextLook,
-            store_template: layoutForLook(nextLook),
-            banner_url: banner,
-            brand_image_url: brandImage,
-            logo_mode: logoMode,
-            show_featured: showFeatured,
-            show_bio: showBio,
-            hide_yangaa_branding: hideBrand,
-            ...(themeMode === "light" || themeMode === "dark" ? { theme_mode: themeMode } : {}),
-            ...extra,
+    setNotice("");
+    setBusy(true);
+    try {
+      const res = await fetch("/api/shop/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          shop: { logo_url: logo, brand_color: color },
+          settings: {
+            brand: {
+              store_look: nextLook,
+              store_template: layoutForLook(nextLook),
+              banner_url: banner,
+              brand_image_url: brandImage,
+              logo_mode: logoMode,
+              show_featured: showFeatured,
+              show_bio: showBio,
+              hide_yangaa_branding: hideBrand,
+              ...(themeMode === "light" || themeMode === "dark" ? { theme_mode: themeMode } : {}),
+              ...extra,
+            },
           },
-        },
-      }),
-    });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setError(String(json.error || "Could not save"));
-      return false;
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(String(json.error || "Could not save"));
+        return false;
+      }
+      setLook(nextLook);
+      setSavedLook(nextLook);
+      const wait = 700 - (Date.now() - started);
+      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      flashSaved();
+      return true;
+    } finally {
+      setBusy(false);
     }
-    setLook(nextLook);
-    setSavedLook(nextLook);
-    setSaved("Saved");
-    return true;
   }
 
   async function chooseLook(id: string) {
@@ -195,8 +225,12 @@ export default function Page() {
           </button>
         ))}
       </div>
-      {saved ? <p className="mt-3 text-[13px] text-[#1b5e20]">{saved}</p> : null}
       {error ? <p className="mt-3 text-[13px] text-danger">{error}</p> : null}
+      {notice ? (
+        <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center p-6" role="status" aria-live="polite">
+          <p className="rounded-2xl bg-[#1d2433] px-8 py-4 text-[16px] font-semibold text-white shadow-[0_16px_40px_rgba(15,23,42,0.28)]">Saved</p>
+        </div>
+      ) : null}
 
       {tab === "templates" ? (
         <section className="mt-6">
@@ -207,8 +241,8 @@ export default function Page() {
                 Select a template that best suits your store&apos;s style. You can customize colors and sections in the next steps.
               </p>
             </div>
-            <button type="button" className="h-11 rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white" onClick={() => void save()}>
-              Update Template
+            <button type="button" disabled={busy} className="h-11 rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white disabled:opacity-70" onClick={() => void save()}>
+              {busy ? "Updating…" : "Update Template"}
             </button>
           </div>
           <div className="mt-4 flex gap-2">
@@ -327,8 +361,8 @@ export default function Page() {
             Full-width header image that displays at the top of your store page. Only available on store templates that support banners. Recommended size: 1440 x 450 pixels (rectangular).
           </p>
           <ImageUpload label="Store Hero Banner" hint="Click to select file from File Manager Or upload new file" value={banner} kind="banner" onUrl={setBanner} />
-          <button type="button" className="h-11 rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white" onClick={() => void save()}>
-            Update
+          <button type="button" disabled={busy} className="h-11 rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white disabled:opacity-70" onClick={() => void save()}>
+            {busy ? "Updating…" : "Update"}
           </button>
         </section>
       ) : null}
@@ -337,43 +371,41 @@ export default function Page() {
         <section className="mt-6 space-y-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
           {look === "orisis" ? (
             <>
-              <h2 className="text-[20px] font-semibold">Orisis</h2>
-              <p className="text-[14px] text-[#667085]">These fields are only for this template. Empty boxes keep the line already on the page. Who is and Hey, I’m stay tied to the store name.</p>
-              <label className="block text-[14px] font-medium">
-                Title
-                <input className="mt-1 h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[14px] font-normal" value={tagline} placeholder="Writing, ideas, and the work." onChange={(event) => setTagline(event.target.value)} />
-              </label>
-              <label className="block text-[14px] font-medium">
-                Subtext
-                <textarea className="mt-1 min-h-20 w-full rounded-xl border border-[#ece7f2] px-3 py-2 text-[14px] font-normal" value={description} placeholder="The line under the title." onChange={(event) => setDescription(event.target.value)} />
-              </label>
-              <label className="block text-[14px] font-medium">
-                Under The work
-                <textarea className="mt-1 min-h-20 w-full rounded-xl border border-[#ece7f2] px-3 py-2 text-[14px] font-normal" value={workDeck} placeholder="Tools, files, and courses from your store." onChange={(event) => setWorkDeck(event.target.value)} />
-              </label>
-              <label className="block text-[14px] font-medium">
-                Under Explore your curiosity
-                <textarea className="mt-1 min-h-20 w-full rounded-xl border border-[#ece7f2] px-3 py-2 text-[14px] font-normal" value={blogDeck} placeholder="Longer notes from the journal." onChange={(event) => setBlogDeck(event.target.value)} />
-              </label>
-              <label className="block text-[14px] font-medium">
-                Under Who is
-                <input className="mt-1 h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[14px] font-normal" value={aboutLine} placeholder="A shop with a point of view." onChange={(event) => setAboutLine(event.target.value)} />
-              </label>
-              <label className="block text-[14px] font-medium">
-                About me
+              <h2 className="text-[20px] font-semibold">Words on your homepage</h2>
+              <p className="text-[14px] text-[#667085]">
+                Each box changes one line on the page. Leave a box empty and that line stays as it is now. “Who is …” and “Hey, I’m …” always use your store name, so you do not type those.
+              </p>
+              <Field label="Big title at the top" help="The large heading visitors see first, under your store name.">
+                <input className="mt-2 h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[14px] font-normal" value={tagline} placeholder="Writing, ideas, and the work." onChange={(event) => setTagline(event.target.value)} />
+              </Field>
+              <Field label="Line under the big title" help="The sentence right under that heading.">
+                <textarea className="mt-2 min-h-20 w-full rounded-xl border border-[#ece7f2] px-3 py-2 text-[14px] font-normal" value={description} placeholder="Shop your store. Pay on delivery or online." onChange={(event) => setDescription(event.target.value)} />
+              </Field>
+              <Field label="Line under the Work section" help="The short sentence under the heading “The work”, just before your products.">
+                <textarea className="mt-2 min-h-20 w-full rounded-xl border border-[#ece7f2] px-3 py-2 text-[14px] font-normal" value={workDeck} placeholder="Tools, files, and courses from your store." onChange={(event) => setWorkDeck(event.target.value)} />
+              </Field>
+              <Field label="Line under the blog section" help="The sentence under the heading “Explore your curiosity”, just before your posts.">
+                <textarea className="mt-2 min-h-20 w-full rounded-xl border border-[#ece7f2] px-3 py-2 text-[14px] font-normal" value={blogDeck} placeholder="Longer notes from the journal." onChange={(event) => setBlogDeck(event.target.value)} />
+              </Field>
+              <Field label="Line under Who is your store" help="The one sentence under “Who is your store name?” That heading is filled in from your store name.">
+                <input className="mt-2 h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[14px] font-normal" value={aboutLine} placeholder="A shop with a point of view." onChange={(event) => setAboutLine(event.target.value)} />
+              </Field>
+              <Field label="Your story" help="The paragraphs under “Hey, I’m your store name.” Press Enter to start a new paragraph.">
                 <textarea
-                  className="mt-1 min-h-36 w-full rounded-xl border border-[#ece7f2] px-3 py-2 text-[14px] font-normal"
+                  className="mt-2 min-h-36 w-full rounded-xl border border-[#ece7f2] px-3 py-2 text-[14px] font-normal"
                   value={aboutBody}
-                  placeholder="One paragraph per line."
+                  placeholder="Write the first paragraph. Press Enter, then write the next one."
                   onChange={(event) => setAboutBody(event.target.value)}
                 />
-              </label>
+              </Field>
             </>
           ) : null}
           {look === "orisis" || look === "ukema" ? (
             <>
-              <h2 className="text-[20px] font-semibold">{look === "ukema" ? "Ukema" : "Social links"}</h2>
-              <p className="text-[14px] text-[#667085]">Shown with the photo and again at the bottom. Leave a blank one out.</p>
+              <h2 className="text-[20px] font-semibold">Social media links</h2>
+              <p className="text-[14px] text-[#667085]">
+                These show as icons under your photo and again at the bottom of the page. Paste a link to show that icon. Leave it blank to hide it.
+              </p>
               {(
                 [
                   ["youtube", "YouTube"],
@@ -413,7 +445,8 @@ export default function Page() {
           </label>
           <button
             type="button"
-            className="h-11 rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white"
+            disabled={busy}
+            className="h-11 rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white disabled:opacity-70"
             onClick={() => {
               const links = {
                 ukema_youtube: socials.youtube.trim(),
@@ -439,7 +472,7 @@ export default function Page() {
               );
             }}
           >
-            Update
+            {busy ? "Updating…" : "Update"}
           </button>
         </section>
       ) : null}
@@ -469,8 +502,8 @@ export default function Page() {
             <input type="checkbox" checked={hideBrand} onChange={(event) => setHideBrand(event.target.checked)} />
             Yangaa Branding Hide &quot;Powered by Yangaa&quot; branding
           </label>
-          <button type="button" className="h-11 rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white" onClick={() => void save()}>
-            Update
+          <button type="button" disabled={busy} className="h-11 rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white disabled:opacity-70" onClick={() => void save()}>
+            {busy ? "Updating…" : "Update"}
           </button>
         </section>
       ) : null}
