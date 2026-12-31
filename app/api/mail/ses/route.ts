@@ -1,3 +1,4 @@
+import { markClickedBySes, markDelivered } from "@/backend/mail/events";
 import { suppressEmail } from "@/backend/mail/queue";
 
 function tokenOk(request: Request) {
@@ -43,9 +44,18 @@ export async function POST(request: Request) {
     }
   }
   const event = String(message.eventType || message.notificationType || "");
+  const mail = message.mail as { messageId?: string } | undefined;
+  const sesId = String(mail?.messageId || "");
   if (event === "Bounce" || event === "Complaint") {
     const reason = event === "Bounce" ? "bounce" : "complaint";
     for (const email of addressesFrom(message)) await suppressEmail(email, reason);
+  } else if (event === "Delivery") {
+    await markDelivered(sesId);
+  } else if (event === "Click") {
+    const click = message.click as { link?: string } | undefined;
+    await markClickedBySes(sesId, String(click?.link || ""));
+  } else if (event === "Open") {
+    await markDelivered(sesId);
   }
   return Response.json({ ok: true });
 }

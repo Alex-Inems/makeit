@@ -15,6 +15,7 @@ export default function Page() {
   const [rows, setRows] = useState<Campaign[]>([]);
   const [q, setQ] = useState("");
   const [error, setError] = useState("");
+  const [mail, setMail] = useState({ sent: 0, delivered: 0, read: 0, clicks: 0 });
 
   useEffect(() => {
     void fetch("/api/shop/resources?type=marketing_campaigns")
@@ -28,6 +29,12 @@ export default function Page() {
         setError(json.error || "");
       })
       .catch(() => setError("Could not load campaigns"));
+    void fetch("/api/shop/mail/stats")
+      .then(async (res) => {
+        const json = await res.json();
+        if (res.ok) setMail({ sent: json.sent || 0, delivered: json.delivered || 0, read: json.read || 0, clicks: json.clicks || 0 });
+      })
+      .catch(() => undefined);
   }, []);
 
   const visible = useMemo(() => {
@@ -35,8 +42,6 @@ export default function Page() {
     if (!needle) return rows;
     return rows.filter((row) => JSON.stringify(row).toLowerCase().includes(needle));
   }, [q, rows]);
-
-  const live = rows.filter((row) => String(row.status || "").toLowerCase() === "active" || String(row.status || "").toLowerCase() === "sent").length;
 
   return (
     <div className="mkt-page">
@@ -47,9 +52,10 @@ export default function Page() {
       />
       <MarketingStats
         items={[
-          { label: "Campaigns", value: String(rows.length) },
-          { label: "Live or sent", value: String(live) },
-          { label: "Drafts", value: String(rows.filter((row) => String(row.status || "draft") === "draft").length) },
+          { label: "Sent", value: String(mail.sent) },
+          { label: "Delivered", value: String(mail.delivered) },
+          { label: "Read", value: String(mail.read) },
+          { label: "Clicks", value: String(mail.clicks) },
         ]}
       />
       {error ? <p className="mb-3 text-[14px] text-danger">{error}</p> : null}

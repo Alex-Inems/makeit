@@ -2,6 +2,8 @@ import "server-only";
 
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { isMissingRelation } from "@/lib/shop/shop";
+import { mailDocument } from "@/backend/mail/document";
+import { withTracking } from "@/backend/mail/track";
 import { platformFrom, sendSesEmail, sesConfigured, storeFromAddress } from "@/backend/mail/ses";
 
 export type MailDraft = {
@@ -16,24 +18,21 @@ export type MailDraft = {
   text: string;
 };
 
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
+export { mailDocument } from "@/backend/mail/document";
 
-export function mailDocument(title: string, paragraphs: string[]) {
-  const body = paragraphs.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
-  const text = paragraphs.join("\n\n");
-  const html = `<!DOCTYPE html><html><body style="font-family:Georgia,serif;color:#171c27;line-height:1.5"><h1 style="font-size:22px">${escapeHtml(title)}</h1>${body}</body></html>`;
-  return { html, text };
+const TEST_RECIPIENT = "inema9886@gmail.com";
+
+export function mailRecipientAllowed(to: string) {
+  const raw = process.env.MAIL_ONLY_TO?.trim().toLowerCase();
+  if (raw === "*" || raw === "all") return true;
+  const only = raw || TEST_RECIPIENT;
+  return to.trim().toLowerCase() === only;
 }
 
 export async function enqueueEmail(draft: MailDraft) {
   const to = draft.to.trim().toLowerCase();
   if (!to.includes("@")) return { queued: false as const };
+  if (!mailRecipientAllowed(to)) return { queued: false as const, held: true as const };
   const db = supabaseAdmin();
   const { data: blocked } = await db.from("email_suppressions").select("email").eq("email", to).maybeSingle();
   if (blocked) return { queued: false as const, suppressed: true as const };
@@ -126,6 +125,7 @@ export async function processEmailQueue(limit = 20) {
   let suppressed = 0;
   for (const row of data ?? []) {
     const to = String(row.to_email || "").toLowerCase();
+    if (!mailRecipientAllowed(to)) continue;
     const { data: blocked } = await db.from("email_suppressions").select("email").eq("email", to).maybeSingle();
     if (blocked) {
       suppressed += 1;
@@ -133,19 +133,20 @@ export async function processEmailQueue(limit = 20) {
       continue;
     }
     try {
+      const html = withTracking(String(row.html), String(row.id));
       const messageId = await sendSesEmail({
         from: String(row.from_email),
         to,
         replyTo: row.reply_to ? String(row.reply_to) : null,
         subject: String(row.subject),
-        html: String(row.html),
+        html,
         text: String(row.text_body),
         kind: String(row.kind || "mail"),
       });
       sent += 1;
       await db
         .from("email_messages")
-        .update({ status: "sent", ses_message_id: messageId, sent_at: new Date().toISOString(), error: null })
+        .update({ status: "sent", ses_message_id: messageId, sent_at: new Date().toISOString(), error: null, html })
         .eq("id", row.id);
     } catch (error) {
       failed += 1;
