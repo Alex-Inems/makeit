@@ -205,7 +205,7 @@ function DashboardPreview() {
   );
 }
 
-export function WaitlistPage() {
+export function WaitlistPage({ initialCount }: { initialCount: number }) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -214,7 +214,7 @@ export function WaitlistPage() {
   const [fieldErrors, setFieldErrors] = useState<WaitlistFieldErrors>({});
   const [formError, setFormError] = useState("");
   const [done, setDone] = useState(false);
-  const [count, setCount] = useState(30);
+  const [count, setCount] = useState(initialCount);
   const [bumped, setBumped] = useState(false);
 
   useEffect(() => {

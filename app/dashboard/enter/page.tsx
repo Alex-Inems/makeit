@@ -31,9 +31,9 @@ export default function AuthEnterPage() {
           void res
             .json()
             .then((json: { waitlist?: boolean }) => {
-              window.location.replace(json.waitlist ? "/waitlist" : "/dashboard/login");
+              window.location.replace("/waitlist");
             })
-            .catch(() => window.location.replace("/dashboard/login"));
+            .catch(() => window.location.replace("/waitlist"));
           return null;
         }
         setSignedIn(true);
@@ -42,13 +42,13 @@ export default function AuthEnterPage() {
       .then((result) => {
         if (cancelled || !result) return;
         if (!result.signedIn) {
-          window.location.replace("/dashboard/login");
+          window.location.replace("/waitlist");
           return;
         }
         setReady(true);
       })
       .catch(() => {
-        if (!cancelled) window.location.replace("/dashboard/login");
+        if (!cancelled) window.location.replace("/waitlist");
       });
     return () => {
       cancelled = true;
