@@ -8,10 +8,16 @@ const READ_MS = 500;
 const LOGO_MS = 700;
 const LOGO_SRC = "/yangaa-logo.png";
 
+let readyMark = "";
+
 function useMarkOnOrange(src: string) {
-  const [url, setUrl] = useState(src);
+  const [url, setUrl] = useState(readyMark);
 
   useEffect(() => {
+    if (readyMark) {
+      setUrl(readyMark);
+      return;
+    }
     let cancelled = false;
     const image = new Image();
     image.onload = () => {
@@ -23,16 +29,20 @@ function useMarkOnOrange(src: string) {
       context.drawImage(image, 0, 0);
       const frame = context.getImageData(0, 0, canvas.width, canvas.height);
       const pixels = frame.data;
+      const plateRed = pixels[0] ?? 0;
+      const plateGreen = pixels[1] ?? 0;
+      const plateBlue = pixels[2] ?? 0;
       for (let index = 0; index < pixels.length; index += 4) {
-        const red = pixels[index] ?? 0;
-        const green = pixels[index + 1] ?? 0;
-        const blue = pixels[index + 2] ?? 0;
-        const whiteness = (red + green + blue) / 3;
-        if (whiteness >= 228) continue;
-        pixels[index + 3] = whiteness <= 176 ? 0 : Math.round(((whiteness - 176) / 52) * 255);
+        const distance =
+          Math.abs((pixels[index] ?? 0) - plateRed) +
+          Math.abs((pixels[index + 1] ?? 0) - plateGreen) +
+          Math.abs((pixels[index + 2] ?? 0) - plateBlue);
+        if (distance <= 48) pixels[index + 3] = 0;
+        else if (distance < 140) pixels[index + 3] = Math.round(((distance - 48) / 92) * 255);
       }
       context.putImageData(frame, 0, 0);
-      if (!cancelled) setUrl(canvas.toDataURL("image/png"));
+      readyMark = canvas.toDataURL("image/png");
+      if (!cancelled) setUrl(readyMark);
     };
     image.src = src;
     return () => {
@@ -89,7 +99,7 @@ export function AuthEnterScreen({
       <main className="auth-enter" aria-hidden={mode === "hold"}>
         <div className="auth-enter-stage">
           <div className="auth-enter-logo">
-            <img src={mark} alt="Yangaa" />
+            {mark ? <img src={mark} alt="Yangaa" /> : null}
           </div>
         </div>
       </main>

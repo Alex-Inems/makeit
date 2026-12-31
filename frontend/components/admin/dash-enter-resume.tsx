@@ -22,31 +22,7 @@ export function DashEnterResume() {
     if (!isMobileDashboard()) return;
     if (window.location.pathname.startsWith("/dashboard/enter")) return;
 
-    if (!recentlyEntered()) {
-      reopenEnter();
-      return;
-    }
-
-    let hiddenAt = 0;
-    const onVisible = () => {
-      if (document.visibilityState === "hidden") {
-        hiddenAt = Date.now();
-        return;
-      }
-      if (document.visibilityState === "visible" && hiddenAt && Date.now() - hiddenAt > 700) {
-        reopenEnter();
-      }
-    };
-    const onShow = (event: PageTransitionEvent) => {
-      if (event.persisted) reopenEnter();
-    };
-
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("pageshow", onShow);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("pageshow", onShow);
-    };
+    if (!recentlyEntered()) reopenEnter();
   }, []);
 
   return null;

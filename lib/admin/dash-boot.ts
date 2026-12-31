@@ -1,7 +1,6 @@
 const CACHE_KEY = "yangaa_dash_boot";
 const ENTER_KEY = "yangaa_enter_at";
 const CACHE_MS = 120000;
-const ENTER_MS = 20000;
 
 export type DashBootCache = {
   at: number;
@@ -38,9 +37,7 @@ export function markEnterReady() {
 }
 
 export function recentlyEntered() {
-  const at = Number(window.sessionStorage.getItem(ENTER_KEY) || 0);
-  const cookie = document.cookie.split(";").some((part) => part.trim() === "yangaa_entered=1");
-  return Boolean(cookie || (at && Date.now() - at < ENTER_MS));
+  return Boolean(window.sessionStorage.getItem(ENTER_KEY));
 }
 
 export function clearEnterReady() {
