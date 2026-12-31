@@ -2210,6 +2210,103 @@ body:has(.store-app) {
   -webkit-line-clamp: 4;
 }
 
+.sf-desc-open {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sf-desc-open > span:first-child {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.sf-desc-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.sf-desc-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+}
+
+.sf-desc-scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(20, 16, 12, 0.28);
+  pointer-events: auto;
+}
+
+.sf-desc-sheet {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  max-height: min(68vh, 34rem);
+  flex-direction: column;
+  padding: 1rem 1.2rem calc(1.15rem + env(safe-area-inset-bottom));
+  border-radius: 3rem 3rem 0 0;
+  background: var(--surface, #fff);
+  box-shadow: 0 -16px 40px rgba(20, 16, 12, 0.18);
+  pointer-events: auto;
+  animation: sf-desc-rise 280ms ease-out;
+}
+
+.sf-desc-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.sf-desc-sheet-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.sf-desc-close {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.sf-desc-sheet-body {
+  margin: 0.8rem 0 0;
+  overflow: auto;
+  color: var(--text-secondary);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+@keyframes sf-desc-rise {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
 .sf-related {
   display: flex;
   gap: 12px;
