@@ -2,7 +2,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
 import { parsePayments, redactPaymentsForClient } from "@/lib/shop/payments";
 import { bachsDashboardUrls, bachsWebhookSecrets, marketplaceBachsReady } from "@/lib/shop/bachs";
-import { connectReady, ensureInstantPayoutSchedule, ensureShopConnectedAccount, isMerchantEmail, loadShopConnect } from "@/lib/shop/bachs-accounts";
+import { applyPayoutSchedule, connectReady, ensureShopConnectedAccount, isMerchantEmail, loadShopConnect, shopPayoutMode } from "@/lib/shop/bachs-accounts";
 import { platformFeePercent } from "@/lib/shop/platform-fee";
 import { getShop } from "@/lib/shop/shop";
 import { getAccount } from "@/lib/auth/account";
@@ -39,7 +39,7 @@ export async function GET() {
     }
     let connect = await loadShopConnect(shop.id);
     if (connect.accountId && connect.destinationStatus === "approved") {
-      await ensureInstantPayoutSchedule(shop.id, connect.accountId);
+      await applyPayoutSchedule(shop.id, connect.accountId, await shopPayoutMode(shop.id));
       connect = await loadShopConnect(shop.id);
     }
     const db = supabaseAdmin();
@@ -129,7 +129,7 @@ export async function PATCH(request: Request) {
     const { data: settings } = await db.from("shop_settings").select("*").eq("shop_id", shop.id).maybeSingle();
     let connect = await loadShopConnect(shop.id);
     if (connect.accountId && connect.destinationStatus === "approved") {
-      await ensureInstantPayoutSchedule(shop.id, connect.accountId);
+      await applyPayoutSchedule(shop.id, connect.accountId, await shopPayoutMode(shop.id));
       connect = await loadShopConnect(shop.id);
     }
     const ms = Date.now() - started;

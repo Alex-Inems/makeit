@@ -61,15 +61,18 @@ function ConfirmationBody() {
       return;
     }
 
+    const token = new URLSearchParams(window.location.search).get("t") || "";
     function loadOrder() {
-      return storeFetch(`/api/shop/orders/${id}`, undefined, pathname)
+      const ticket = token ? `?t=${encodeURIComponent(token)}` : "";
+      return storeFetch(`/api/shop/orders/${id}${ticket}`, undefined, pathname)
         .then(async (res) => {
-          if (!res.ok) throw new Error("offline");
+          if (!res.ok) throw new Error(res.status === 404 ? "missing" : "offline");
           return res.json();
         })
         .then((json) => {
-          if (!json.order) throw new Error("offline");
+          if (!json.order) throw new Error("missing");
           setOrder(json.order);
+          setError("");
           return json.order as Order;
         });
     }
@@ -87,7 +90,14 @@ function ConfirmationBody() {
     }
 
     void pollPaid().finally(() => {
-      void loadOrder().catch(() => setError("Could not load this order. Check your connection and try again."));
+      void loadOrder().catch((error: unknown) => {
+        const missing = error instanceof Error && error.message === "missing";
+        setError(
+          missing
+            ? "We could not open this order on this page. Go back to the store and open it from your account, or use the receipt in your email."
+            : "Could not load this order. Check your connection and try again.",
+        );
+      });
     });
 
     // Webhook marks paid. This poll only reads stored order state.
@@ -183,13 +193,14 @@ function ConfirmationBody() {
   }
 
   return (
-    <main className="sf-page" style={{ textAlign: "center" }}>
+    <main className="sf-page sf-checkout-pay">
+      <section className="sf-pay-card">
       <div className="sf-success" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2">
           <path d="M5 12.5l4.2 4.2L19 7" />
         </svg>
       </div>
-      <h1 className="sf-title">Order placed</h1>
+      <h1 className="sf-title">{paid ? "Payment received" : "Order placed"}</h1>
       <p className="sf-meta">Order number {order.name}</p>
       <ul style={{ marginTop: 24, textAlign: "left" }}>
         {(order.order_line_items ?? []).map((line, index) => (
@@ -295,6 +306,7 @@ function ConfirmationBody() {
           </a>
         ) : null}
       </div>
+      </section>
     </main>
   );
 }

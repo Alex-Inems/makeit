@@ -203,7 +203,7 @@ export async function markPayoutDestinationApproved(accountId: string) {
     .eq("id", shop.id);
   const connect = await loadShopConnect(shop.id);
   await mirrorConnectOnPayments(shop.id, { ...connect, destinationStatus: "approved" });
-  await ensureInstantPayoutSchedule(shop.id, accountId);
+  await applyPayoutSchedule(shop.id, accountId, await shopPayoutMode(shop.id));
 }
 
 type BalanceSettings = {
@@ -212,8 +212,15 @@ type BalanceSettings = {
   } | null;
 };
 
-export async function ensureInstantPayoutSchedule(shopId: string, accountId: string) {
+export async function shopPayoutMode(shopId: string) {
+  const { data } = await supabaseAdmin().from("shop_settings").select("payments").eq("shop_id", shopId).maybeSingle();
+  const payments = data?.payments && typeof data.payments === "object" ? (data.payments as Record<string, unknown>) : {};
+  return payments.bachs_auto_payout === true ? "daily" : "manual";
+}
+
+export async function applyPayoutSchedule(shopId: string, accountId: string, mode: "manual" | "daily") {
   if (!shopId || !accountId) return;
+  const want = mode === "daily" ? "daily" : "manual";
   try {
     let interval = "";
     try {
@@ -226,14 +233,14 @@ export async function ensureInstantPayoutSchedule(shopId: string, accountId: str
     } catch {
       interval = "";
     }
-    if (interval !== "instant") {
+    if (interval !== want) {
       await bachsRequest({
         method: "POST",
         path: "/v1/balance_settings",
         accountId,
         body: {
           schedule_by_currency: {
-            NGN: { interval: "instant" },
+            NGN: want === "daily" ? { interval: "daily", anchor_hour_utc: 16 } : { interval: "manual" },
           },
         },
       });

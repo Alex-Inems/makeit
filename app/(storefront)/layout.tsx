@@ -46,12 +46,15 @@ export default function StorefrontLayout({ children }: { children: React.ReactNo
 async function Chrome({ children }: { children: React.ReactNode }) {
   const shop = await storefrontReady();
   const loaded = shop ? await getStorefrontBrand(shop) : null;
-  const previewLook = (await headers()).get("x-makeit-preview-template");
+  const requestHeaders = await headers();
+  const previewLook = requestHeaders.get("x-makeit-preview-template");
+  const requestPath = requestHeaders.get("x-makeit-path") || "";
+  const hideFooter = /\/checkout(?:\/|$)/.test(requestPath) || /\/cart(?:\/|$)/.test(requestPath);
   const brand = loaded ? applyPreviewLook(loaded, previewLook) : null;
   const template = parseStoreTemplate(layoutForLook(brand?.store_look, brand?.store_template));
   return (
     <StoreTemplateProvider initial={template}>
-      <StoreChrome brand={brand} template={template} previewLook={previewLook} savedLook={loaded?.store_look}>
+      <StoreChrome brand={brand} template={template} previewLook={previewLook} savedLook={loaded?.store_look} hideFooter={hideFooter}>
         {children}
       </StoreChrome>
     </StoreTemplateProvider>

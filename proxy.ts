@@ -39,6 +39,7 @@ function storeHost(request: NextRequest, slug: string) {
 }
 
 function withPreviewHeader(request: NextRequest, headers = new Headers(request.headers)) {
+  headers.set("x-makeit-path", request.nextUrl.pathname);
   const preview = request.nextUrl.searchParams.get("preview_theme_id");
   if (preview) headers.set("x-makeit-preview-theme", preview);
   const look = request.nextUrl.searchParams.get("preview_template");

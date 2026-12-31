@@ -27,16 +27,18 @@ export function StoreChrome({
   template = "1",
   previewLook,
   savedLook,
+  hideFooter = false,
 }: {
   children: React.ReactNode;
   brand?: StoreBrand | null;
   template?: StoreTemplateId;
   previewLook?: string | null;
   savedLook?: string | null;
+  hideFooter?: boolean;
 }) {
   return (
     <Suspense fallback={<div className="sf-shell">{children}</div>}>
-      <StoreChromeInner brand={brand} template={template} previewLook={previewLook} savedLook={savedLook}>
+      <StoreChromeInner brand={brand} template={template} previewLook={previewLook} savedLook={savedLook} hideFooter={hideFooter}>
         {children}
       </StoreChromeInner>
     </Suspense>
@@ -49,12 +51,14 @@ function StoreChromeInner({
   template: initialTemplate = "1",
   previewLook,
   savedLook,
+  hideFooter = false,
 }: {
   children: React.ReactNode;
   brand?: StoreBrand | null;
   template?: StoreTemplateId;
   previewLook?: string | null;
   savedLook?: string | null;
+  hideFooter?: boolean;
 }) {
   const pathname = usePathname();
   const look = storeLook(pathname || "/");
@@ -375,7 +379,7 @@ function StoreChromeInner({
         </p>
       ) : null}
       <div className="sf-main">{children}</div>
-      {editorial ? (
+      {hideFooter ? null : editorial ? (
         <footer className="sf-footer">
           <div className="fr-footer-panel">
             {shop.banner_url ? <img src={shop.banner_url} alt="" className="fr-footer-media" /> : null}

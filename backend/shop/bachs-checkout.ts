@@ -10,6 +10,7 @@ import {
 } from "@/lib/shop/bachs";
 import { koboToBachsAmount, marketplaceSplit } from "@/lib/shop/bachs-money";
 import { platformFeePercent } from "@/lib/shop/platform-fee";
+import { orderReturnToken } from "@/lib/shop/order-return";
 import { isOnlineCheckoutMethod, normalizeMethod, parsePayments, publicPay } from "@/lib/shop/payments";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -59,9 +60,11 @@ function checkoutUrls(origin: string, orderId: string, shopPath: string) {
   if (!isPublicCheckoutOrigin(origin)) return {};
   const base = origin.replace(/\/$/, "");
   const prefix = shopPath && shopPath !== "/" ? shopPath.replace(/\/$/, "") : "";
+  const token = orderReturnToken(orderId);
+  const query = `order=${encodeURIComponent(orderId)}&t=${encodeURIComponent(token)}`;
   return {
-    success_url: `${base}${prefix}/checkout/confirmation?order=${encodeURIComponent(orderId)}`,
-    cancel_url: `${base}${prefix}/checkout/confirmation?order=${encodeURIComponent(orderId)}`,
+    success_url: `${base}${prefix}/checkout/confirmation?${query}`,
+    cancel_url: `${base}${prefix}/checkout/confirmation?${query}`,
   };
 }
 

@@ -4,6 +4,7 @@ import { unauthorized } from "@/lib/auth/admin";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
 import { defaultLocationId } from "@/lib/shop/catalog";
 import { canAccessStorefrontOrder } from "@/lib/shop/order-access";
+import { orderReturnTokenMatches } from "@/lib/shop/order-return";
 import { getShop, peekStorefrontShop } from "@/lib/shop/shop";
 import { saleBreakdown } from "@/lib/shop/payment-breakdown";
 import { orderProfit } from "@/lib/shop/profit";
@@ -26,7 +27,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       .maybeSingle();
     if (error) return shopError(error);
     if (!data) return Response.json({ error: "Not found" }, { status: 404 });
-    if (store && !(await canAccessStorefrontOrder(shop.id, data.email))) {
+    const returnToken = new URL(request.url).searchParams.get("t") || "";
+    const openedByReturn = orderReturnTokenMatches(String(data.id), returnToken);
+    if (store && !openedByReturn && !(await canAccessStorefrontOrder(shop.id, data.email))) {
       return Response.json({ error: "Not found" }, { status: 404 });
     }
     if (!store) {

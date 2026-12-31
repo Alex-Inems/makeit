@@ -142,32 +142,28 @@ function CheckoutBody() {
 
   return (
     <main className="sf-page sf-checkout sf-checkout-pay">
-      <h1 className="sf-title">Checkout</h1>
-      {totalLabel ? (
-        <div className="sf-subtotal">
-          <span>Total</span>
-          <span>{totalLabel}</span>
-        </div>
-      ) : null}
-      {submitError ? (
-        <p className="sf-field-error">
-          {submitError}{" "}
-          {submitError.toLowerCase().includes("phone") || submitError.toLowerCase().includes("account") ? (
-            <Link href={storeHref("/account", pathname)}>Update account</Link>
-          ) : null}
-          {submitError.toLowerCase().includes("empty") ? (
-            <Link href={storeHref("/cart", pathname)}>Back to cart</Link>
-          ) : null}
+      <section className="sf-pay-card">
+        <p className="sf-meta">Checkout</p>
+        <h1 className="sf-title">Paying the store</h1>
+        {totalLabel ? <p className="sf-pay-total">{totalLabel}</p> : null}
+        {submitError ? (
+          <p className="sf-field-error">
+            {submitError}{" "}
+            {submitError.toLowerCase().includes("empty") ? (
+              <Link href={storeHref("/cart", pathname)}>Back to cart</Link>
+            ) : (
+              <Link href={storeHref("/account", pathname)}>Account</Link>
+            )}
+          </p>
+        ) : (
+          <p className="sf-meta">Opening the payment page. You will pay there, then come back here to see the order.</p>
+        )}
+        <p className="sf-fine">
+          You pay {totalLabel || "the total in your cart"}. That price already includes the store’s price, Yangaa’s fee, and the payment fee. Yangaa collects this payment for the store. By continuing you agree to this store’s{" "}
+          <Link href={storeHref("/policies/terms-of-service", pathname)}>terms</Link> and{" "}
+          <Link href={storeHref("/policies/privacy-policy", pathname)}>privacy notice</Link>.
         </p>
-      ) : (
-        <p className="sf-meta">Opening payment…</p>
-      )}
-      <p className="sf-fine">
-        You pay {totalLabel || "the total in your cart"}. That price already includes the store’s price, Yangaa’s fee, and the payment fee. Yangaa collects this payment for the store.
-        The payment page shows the provider. By continuing you agree to this store’s{" "}
-        <Link href={storeHref("/policies/terms-of-service", pathname)}>terms</Link> and{" "}
-        <Link href={storeHref("/policies/privacy-policy", pathname)}>privacy notice</Link>.
-      </p>
+      </section>
     </main>
   );
 }
