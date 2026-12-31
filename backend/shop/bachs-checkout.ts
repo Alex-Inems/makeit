@@ -8,7 +8,7 @@ import {
   persistIdempotencyKey,
   publicAppOrigin,
 } from "@/lib/shop/bachs";
-import { marketplaceSplit } from "@/lib/shop/bachs-money";
+import { koboToBachsAmount, marketplaceSplit } from "@/lib/shop/bachs-money";
 import { platformFeePercent } from "@/lib/shop/platform-fee";
 import { isOnlineCheckoutMethod, normalizeMethod, parsePayments, publicPay } from "@/lib/shop/payments";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -32,6 +32,29 @@ export async function retrieveBachsCheckout(checkoutId: string) {
   });
 }
 
+async function sellerCatalogShare(
+  db: ReturnType<typeof supabaseAdmin>,
+  orderId: string,
+  shipping: number,
+  tax: number,
+) {
+  const { data: lines } = await db.from("order_line_items").select("variant_id, quantity").eq("order_id", orderId);
+  const ids = [...new Set((lines ?? []).map((line) => line.variant_id).filter(Boolean))] as string[];
+  if (!ids.length) return 0;
+  const { data: variants } = await db.from("product_variants").select("id, price").in("id", ids);
+  const prices = new Map((variants ?? []).map((row) => [String(row.id), Math.max(0, Math.round(Number(row.price) || 0))]));
+  let goods = 0;
+  let known = 0;
+  for (const line of lines ?? []) {
+    const price = line.variant_id ? prices.get(String(line.variant_id)) : undefined;
+    if (price == null) continue;
+    goods += price * Math.max(0, Number(line.quantity || 0));
+    known += 1;
+  }
+  if (!known) return 0;
+  return goods + Math.max(0, Math.round(shipping)) + Math.max(0, Math.round(tax));
+}
+
 function checkoutUrls(origin: string, orderId: string, shopPath: string) {
   if (!isPublicCheckoutOrigin(origin)) return {};
   const base = origin.replace(/\/$/, "");
@@ -52,7 +75,7 @@ export async function startOrderBachsCheckout(input: {
   const { data: order, error: orderError } = await db
     .from("orders")
     .select(
-      "id, email, phone, total_price, financial_status, note, name, currency, bachs_checkout_id, bachs_reference, bachs_checkout_idempotency_key",
+      "id, email, phone, total_price, total_shipping, total_tax, financial_status, note, name, currency, bachs_checkout_id, bachs_reference, bachs_checkout_idempotency_key",
     )
     .eq("id", input.orderId)
     .eq("shop_id", input.shopId)
@@ -93,7 +116,17 @@ export async function startOrderBachsCheckout(input: {
     }
   }
 
-  const split = marketplaceSplit(Number(order.total_price || 0), platformFeePercent());
+  const gross = Math.max(0, Math.round(Number(order.total_price || 0)));
+  const catalogSeller = await sellerCatalogShare(db, order.id, Number(order.total_shipping || 0), Number(order.total_tax || 0));
+  const split =
+    catalogSeller > 0 && catalogSeller < gross
+      ? {
+          ok: true as const,
+          gross: koboToBachsAmount(gross),
+          seller: koboToBachsAmount(catalogSeller),
+          fee: koboToBachsAmount(gross - catalogSeller),
+        }
+      : marketplaceSplit(gross, platformFeePercent());
   if (!split.ok) {
     return { ok: false as const, status: 400, error: "This order total cannot be split for payout." };
   }

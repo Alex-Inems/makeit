@@ -299,8 +299,10 @@ function ProductEditor() {
           </Field>
           {current.product_type === "Physical Product" || (!current.is_digital && !current.product_type) ? (
             <div className="sm:col-span-2 rounded-xl border border-line bg-[#f8fafc] px-3 py-3 text-[14px]">
-              <p className="font-medium">Earnings on one sale</p>
-              <p className="mt-1 text-[12px] text-muted">Yangaa fee is 4% of the selling price. Payment fee will be added later.</p>
+              <p className="font-medium">What the customer pays</p>
+              <p className="mt-1 text-[12px] leading-5 text-muted">
+                Customers see one price: your selling price plus Yangaa’s 4% fee and the payment fee (2% on card, capped at ₦2,000). You receive the selling price you enter.
+              </p>
               {(() => {
                 const money = unitProfit(
                   nairaToKobo(Number.isFinite(parseNaira(sellingPrice)) ? parseNaira(sellingPrice) : 0),
@@ -308,14 +310,21 @@ function ProductEditor() {
                 );
                 return (
                   <div className="mt-2 space-y-1">
-                    <p className="flex justify-between"><span className="text-muted">Selling price</span><span>{formatMoney(money.selling)}</span></p>
-                    <p className="flex justify-between"><span className="text-muted">Supplier cost</span><span>{formatMoney(money.cost)}</span></p>
+                    <p className="flex justify-between"><span className="text-muted">You receive</span><span>{formatMoney(money.selling)}</span></p>
                     <p className="flex justify-between"><span className="text-muted">Yangaa fee (4%)</span><span>{formatMoney(money.fee)}</span></p>
+                    <p className="flex justify-between"><span className="text-muted">Payment fee</span><span>{formatMoney(money.bachs)}</span></p>
+                    <p className="flex justify-between font-semibold"><span>Customer pays</span><span>{formatMoney(money.customer)}</span></p>
+                    <p className="flex justify-between"><span className="text-muted">Supplier cost</span><span>{formatMoney(money.cost)}</span></p>
                     <p className="flex justify-between font-semibold"><span>Your profit</span><span>{formatMoney(money.profit)}</span></p>
                   </div>
                 );
               })()}
             </div>
+          ) : null}
+          {current.is_digital ? (
+            <p className="sm:col-span-2 text-[12px] leading-5 text-muted">
+              Customers see this price plus Yangaa’s 4% fee and the payment fee, as one price. You receive the amount you enter.
+            </p>
           ) : null}
           {!current.is_digital ? (
             <Field label="How many in stock">

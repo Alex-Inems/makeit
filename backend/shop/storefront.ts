@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { listableProducts, productHasImage, PRODUCT_SELECT } from "@/lib/storefront/model";
+import { customerProductPrices } from "@/lib/shop/price-fees";
 import { listStoreProducts } from "./catalog-grid";
 import type { GridSort } from "./catalog-page";
 import { ensureStorePolicies, policyByHandle, policyShopFrom } from "./policies";
@@ -38,13 +39,14 @@ export async function getPublishedProduct(handle: string) {
     .eq("status", "active")
     .maybeSingle();
   if (!data || !productHasImage(data)) return null;
+  const priced = customerProductPrices(data);
   // Optional digital meta (migration 0013). Ignore if columns are missing.
   const { data: digital } = await supabaseAdmin()
     .from("products")
     .select("is_digital, digital_filename, digital_content_type, digital_size_bytes")
     .eq("id", data.id)
     .maybeSingle();
-  return digital ? { ...data, ...digital } : data;
+  return digital ? { ...priced, ...digital } : priced;
 }
 
 export async function getCollection(handle: string) {
@@ -57,7 +59,7 @@ export async function getCollection(handle: string) {
       .eq("shop_id", shop.id)
       .eq("status", "active")
       .order("title");
-    const visible = listableProducts(products);
+    const visible = listableProducts(products).map((product) => customerProductPrices(product));
     return {
       title: "Products",
       handle: "all",
@@ -71,7 +73,12 @@ export async function getCollection(handle: string) {
     .eq("handle", handle)
     .maybeSingle();
   if (!data) return data;
-  const rows = (data.collection_products ?? []).filter((row: { products?: unknown }) => productHasImage(unwrapProduct(row.products)));
+  const rows = (data.collection_products ?? [])
+    .filter((row: { products?: unknown }) => productHasImage(unwrapProduct(row.products)))
+    .map((row: { products?: unknown }) => {
+      const product = unwrapProduct(row.products);
+      return product ? { ...row, products: customerProductPrices(product) } : row;
+    });
   return { ...data, collection_products: rows };
 }
 
@@ -131,7 +138,7 @@ export async function getRelatedProducts(shopId: string, handle: string) {
     .eq("status", "active")
     .neq("handle", handle)
     .limit(8);
-  return listableProducts(data).slice(0, 4);
+  return listableProducts(data).slice(0, 4).map((product) => customerProductPrices(product));
 }
 
 export async function getArticle(blog: string, article: string) {

@@ -121,9 +121,9 @@ export function AdminDashboard({ data }: { data: PlatformAnalytics }) {
         ) : null}
         {data.earnings.paidOrdersWithoutLedger ? (
           <p className="rounded-2xl border border-[#e6e0d8] bg-white px-4 py-3 text-[13px] leading-5 text-[#667085] sm:text-[14px]">
-            Yangaa earnings are the recorded payout-ledger fees only. {data.earnings.paidOrdersWithoutLedger} paid{" "}
-            {data.earnings.paidOrdersWithoutLedger === 1 ? "order has" : "orders have"} no ledger row, so those sales are in total sales
-            and not in Yangaa earnings.
+            {data.earnings.paidOrdersWithoutLedger} paid{" "}
+            {data.earnings.paidOrdersWithoutLedger === 1 ? "order has" : "orders have"} no payout-ledger row. Those sales are included in
+            Yangaa earnings as an estimate: 4% of the amount paid, after the Bachs card fee.
           </p>
         ) : null}
 
@@ -136,7 +136,7 @@ export function AdminDashboard({ data }: { data: PlatformAnalytics }) {
           <Metric
             label="Yangaa earnings"
             value={data.earnings.totalLabel}
-            hint={`Recorded ledger fees · ${data.earnings.weekLabel} this week`}
+            hint={`After Bachs fees · ${data.earnings.weekLabel} this week`}
           />
           <Metric
             label="Merchant share"
@@ -144,6 +144,7 @@ export function AdminDashboard({ data }: { data: PlatformAnalytics }) {
             hint={`${data.earnings.availablePayoutsLabel} available · ${data.earnings.pendingPayoutsLabel} pending`}
           />
           <Metric label="Paid orders" value={data.orders.paid} hint={`${data.orders.total} orders · ${data.orders.pending} pending`} />
+          <Metric label="Bachs fees" value={data.earnings.bachsFeesLabel} hint="Card rate, 2% of the charge, capped at ₦2,000" />
         </section>
 
         <section className="grid grid-cols-1 gap-3 min-[520px]:grid-cols-2 2xl:grid-cols-4">

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { customerProductPrices } from "@/lib/shop/price-fees";
 import { listableProducts } from "@/lib/storefront/model";
 import { GRID_PAGE, catalogPageRange, catalogSearch, pageFromRows, type GridSort } from "./catalog-page";
 
@@ -50,5 +51,5 @@ export async function listStoreProducts(
     return true;
   });
   const page = pageFromRows(listableProducts((unique as Array<{ product_media?: Array<{ src?: string | null }> | null }>) ?? []));
-  return { products: page.items, hasMore: page.hasMore };
+  return { products: page.items.map((product) => customerProductPrices(product)), hasMore: page.hasMore };
 }

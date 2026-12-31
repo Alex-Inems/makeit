@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getStorefrontShop, type Shop } from "./shop";
 import { nextOrderNumber } from "./catalog";
+import { pricedForCustomer } from "@/lib/shop/price-fees";
 
 export function cartCookieName(shopId: string) {
   return `makeit_cart_${shopId}`;
@@ -49,7 +50,8 @@ export async function totalsForLines(
 ) {
   const current = shop ?? (await getStorefrontShop());
   const db = supabaseAdmin();
-  const subtotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
+  const priced = await customerLinePrices(lines);
+  const subtotal = priced.reduce((sum, line) => sum + line.price * line.quantity, 0);
   // Only this shop's rates — never pick another store's ₦2,500 demo shipping.
   const { data: rate } = await db
     .from("shipping_rates")
@@ -72,6 +74,18 @@ export async function totalsForLines(
   const shipping = lines.length && !digitalOnly ? Number(rate?.price ?? 0) : 0;
   const taxAmount = current.taxes_included ? 0 : Math.round(subtotal * Number(tax?.rate ?? 0));
   return { subtotal, shipping, tax: taxAmount, total: subtotal + shipping + taxAmount, digitalOnly: Boolean(digitalOnly) };
+}
+
+export async function customerLinePrices<T extends { price: number; variant_id?: string | null }>(lines: T[]) {
+  const ids = [...new Set(lines.map((line) => line.variant_id).filter(Boolean))] as string[];
+  if (!ids.length) return lines;
+  const db = supabaseAdmin();
+  const { data } = await db.from("product_variants").select("id, price").in("id", ids);
+  const merchant = new Map((data ?? []).map((row) => [String(row.id), Number(row.price) || 0]));
+  return lines.map((line) => {
+    if (!line.variant_id || !merchant.has(line.variant_id)) return line;
+    return { ...line, price: pricedForCustomer(merchant.get(line.variant_id) || 0).customer };
+  });
 }
 
 export async function addToCart(variantId: string, quantity: number, shop?: Shop) {
@@ -105,7 +119,7 @@ export async function addToCart(variantId: string, quantity: number, shop?: Shop
       variant_id: variantId,
       title,
       quantity,
-      price: variant.price,
+      price: pricedForCustomer(Number(variant.price) || 0).customer,
     });
   }
   const { data: lines } = await db.from("checkout_line_items").select("*").eq("checkout_id", checkout.id);
@@ -191,13 +205,14 @@ export async function completeCheckout(input: {
   const shop = input.shop ?? (await getStorefrontShop());
   const db = supabaseAdmin();
   const checkout = await getOrCreateCheckout(shop);
-  const lines = (checkout.checkout_line_items ?? []) as Array<{
+  const stored = (checkout.checkout_line_items ?? []) as Array<{
     variant_id: string | null;
     title: string;
     quantity: number;
     price: number;
   }>;
-  if (!lines.length) throw new Error("Cart is empty");
+  if (!stored.length) throw new Error("Cart is empty");
+  const lines = await customerLinePrices(stored);
   const totals = await totalsForLines(lines, shop);
   const orderNumber = await nextOrderNumber(shop.id);
 

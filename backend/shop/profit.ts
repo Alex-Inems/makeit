@@ -1,4 +1,6 @@
-export const YANGAA_FEE_RATE = 0.04;
+import { pricedForCustomer, YANGAA_FEE_RATE } from "@/lib/shop/price-fees";
+
+export { YANGAA_FEE_RATE };
 
 export function yangaaFee(amountKobo: number) {
   const amount = Number.isFinite(amountKobo) ? Math.max(0, amountKobo) : 0;
@@ -6,10 +8,17 @@ export function yangaaFee(amountKobo: number) {
 }
 
 export function unitProfit(sellingKobo: number, costKobo: number) {
-  const selling = Number.isFinite(sellingKobo) ? sellingKobo : 0;
+  const selling = Number.isFinite(sellingKobo) ? Math.max(0, sellingKobo) : 0;
   const cost = Number.isFinite(costKobo) ? Math.max(0, costKobo) : 0;
-  const fee = yangaaFee(selling);
-  return { selling, cost, fee, profit: selling - cost - fee };
+  const quote = pricedForCustomer(selling);
+  return {
+    selling,
+    cost,
+    fee: quote.yangaa,
+    bachs: quote.bachs,
+    customer: quote.customer,
+    profit: selling - cost,
+  };
 }
 
 export type ProfitLine = {

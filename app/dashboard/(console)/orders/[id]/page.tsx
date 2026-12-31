@@ -177,7 +177,7 @@ function OrderDetail() {
           <div className="space-y-2 px-3 py-2.5 text-[14px] md:px-4 md:py-3 md:text-[15px]">
             <Row label="Revenue" value={formatMoney(order.revenue ?? order.total_price)} />
             <Row label="Supplier cost" value={formatMoney(order.supplier_cost ?? 0)} />
-            <Row label="Yangaa fee (4%)" value={formatMoney(order.yangaa_fee ?? 0)} />
+            <Row label="Yangaa fee, included in the price" value={formatMoney(order.yangaa_fee ?? 0)} />
             <Row label="Your profit" value={formatMoney(order.profit ?? 0)} />
           </div>
         </Card>

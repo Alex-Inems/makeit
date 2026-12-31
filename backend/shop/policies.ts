@@ -109,7 +109,7 @@ ${name} operates this store from ${city} and is the seller for every product, pr
 When you check out, you offer to buy from ${name}. ${name} may accept, refuse, or cancel an order if stock is unavailable, details look fraudulent, or payment cannot be confirmed. A cancelled order is a matter between you and ${name}.
 
 3. Prices and payment
-Prices are in the currency shown. You must pay using a method ${name} offers. Online checkout is collected by ${platform} for ${name}. Pay on delivery goes to ${name} directly. ${name} remains the seller of the goods.
+Prices are in the currency shown. The price already includes Yangaa’s fee and the payment fee, and ${name} receives the price it set. You pay with a method ${name} offers. ${platform} collects online checkout for ${name}. Pay on delivery goes to ${name} directly. ${name} remains the seller of the goods.
 
 4. Accuracy
 You confirm that your name, phone, and address are complete and that you are allowed to place the order. Failed delivery caused by wrong details may incur extra fees charged by ${name}.
@@ -270,7 +270,7 @@ export async function ensureStorePolicies(shop: Shop) {
       }
       const body = existing.body || "";
       const stalePaymentCopy = /Paystack|not your payment counterparty/.test(body);
-      const staleCopy = /Nigeria Data Protection Act 2023|Amazon SES|a product of|Supabase to store|Payment pages on Bachs|Bank transfer \(OPay/.test(body);
+      const staleCopy = /Nigeria Data Protection Act 2023|Amazon SES|a product of|Supabase to store|Payment pages on Bachs|Bank transfer \(OPay|Online checkout is collected by/.test(body);
       if (body.length < SHORT_BODY || stalePaymentCopy || staleCopy) {
         return db.from("policies").update({ title: policy.title, body: policy.body }).eq("id", existing.id);
       }

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { shopError } from "@/lib/shop/guard";
-import { addToCart, cartCookieName, CART_COOKIE, enrichCartLines, getCartToken, getOrCreateCheckout, totalsForLines } from "@/lib/shop/cart";
+import { addToCart, cartCookieName, CART_COOKIE, customerLinePrices, enrichCartLines, getCartToken, getOrCreateCheckout, totalsForLines } from "@/lib/shop/cart";
 import { peekStorefrontShop } from "@/lib/shop/shop";
 
 const empty = { token: null, lines: [], subtotal: 0, shipping: 0, tax: 0, total: 0 };
@@ -21,8 +21,9 @@ export async function GET(request: Request) {
       .eq("status", "open")
       .maybeSingle();
     if (!data) return Response.json(empty);
-    const lines = await enrichCartLines(data.checkout_line_items ?? []);
-    const totals = await totalsForLines(lines, shop);
+    const priced = await customerLinePrices(data.checkout_line_items ?? []);
+    const lines = await enrichCartLines(priced);
+    const totals = await totalsForLines(priced, shop);
     return Response.json({ token: data.token, checkout_id: data.id, lines, ...totals });
   } catch (error) {
     return shopError(error as { message?: string });
@@ -56,12 +57,13 @@ export async function PATCH(request: Request) {
     }
     const checkout = await getOrCreateCheckout(shop);
     const { data: lines } = await db.from("checkout_line_items").select("*").eq("checkout_id", checkout.id);
-    const totals = await totalsForLines(lines ?? [], shop);
+    const priced = await customerLinePrices(lines ?? []);
+    const totals = await totalsForLines(priced, shop);
     await db
       .from("checkouts")
       .update({ subtotal_price: totals.subtotal, total_tax: totals.tax, total_price: totals.total })
       .eq("id", checkout.id);
-    return Response.json({ token: checkout.token, lines: await enrichCartLines(lines ?? []), ...totals });
+    return Response.json({ token: checkout.token, lines: await enrichCartLines(priced), ...totals });
   } catch (error) {
     return shopError(error as { message?: string });
   }

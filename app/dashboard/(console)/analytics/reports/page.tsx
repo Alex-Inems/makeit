@@ -101,7 +101,7 @@ export default function Page() {
         items={[
           { label: "Revenue", value: stats?.salesLabel ?? "—" },
           { label: "Supplier cost", value: stats?.costLabel ?? "—" },
-          { label: "Yangaa fee (4%)", value: stats?.feeLabel ?? "—" },
+          { label: "Yangaa fee, included in the price", value: stats?.feeLabel ?? "—" },
           { label: "Profit", value: stats?.profitLabel ?? "—" },
           { label: "This week", value: stats?.weekSalesLabel ?? "—" },
           { label: "Orders", value: stats ? String(stats.orders) : "—" },

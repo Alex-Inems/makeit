@@ -163,7 +163,7 @@ function CheckoutBody() {
         <p className="sf-meta">Opening payment…</p>
       )}
       <p className="sf-fine">
-        You pay {totalLabel || "the total in your cart"}. That is the full amount. Yangaa collects this payment for the store.
+        You pay {totalLabel || "the total in your cart"}. That price already includes the store’s price, Yangaa’s fee, and the payment fee. Yangaa collects this payment for the store.
         The payment page shows the provider. By continuing you agree to this store’s{" "}
         <Link href={storeHref("/policies/terms-of-service", pathname)}>terms</Link> and{" "}
         <Link href={storeHref("/policies/privacy-policy", pathname)}>privacy notice</Link>.

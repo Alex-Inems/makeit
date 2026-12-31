@@ -4,6 +4,7 @@ import { peekStorefrontShop, publicShop, isMissingRelation } from "@/lib/shop/sh
 import { storeBrandFrom } from "@/lib/storefront/brand";
 import { applyPreviewLook } from "@/lib/storefront/templates";
 import { productHasImage, PRODUCT_SELECT } from "@/lib/storefront/model";
+import { customerProductPrices } from "@/lib/shop/price-fees";
 import { listStoreProducts } from "@/lib/shop/catalog-grid";
 import { gridSort } from "@/lib/shop/catalog-page";
 
@@ -33,7 +34,7 @@ export async function GET(request: Request) {
         .eq("status", "active")
         .maybeSingle();
       if (error) return shopError(error);
-      let product = data && productHasImage(data) ? data : null;
+      let product = data && productHasImage(data) ? customerProductPrices(data) : null;
       if (product?.id) {
         const { data: digital } = await db
           .from("products")
@@ -52,9 +53,10 @@ export async function GET(request: Request) {
         .eq("handle", collection)
         .maybeSingle();
       if (col?.collection_products) {
-        col.collection_products = col.collection_products.filter((row: { products?: unknown }) => {
+        col.collection_products = col.collection_products.flatMap((row: { products?: unknown }) => {
           const product = Array.isArray(row.products) ? row.products[0] : row.products;
-          return productHasImage(product as { product_media?: Array<{ src?: string | null }> } | null);
+          if (!productHasImage(product as { product_media?: Array<{ src?: string | null }> } | null)) return [];
+          return [{ ...row, products: customerProductPrices(product) }];
         });
       }
       return Response.json({ collection: col, shop: shopPayload });

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { connection } from "next/server";
+import { bachsFeeKobo, YANGAA_FEE_RATE } from "@/lib/shop/price-fees";
 import { formatMoney } from "@/lib/shop/money";
 import { isMissingRelation } from "@/lib/shop/shop";
 import { shopDomainColumn, normalizeShopRows } from "@/lib/shop/domain-column";
@@ -68,6 +69,8 @@ export type PlatformAnalytics = {
     recordedGross: number;
     recordedGrossLabel: string;
     paidOrdersWithoutLedger: number;
+    bachsFees: number;
+    bachsFeesLabel: string;
   };
   products: { total: number; active: number };
   customers: { total: number };
@@ -104,6 +107,12 @@ export type PlatformAnalytics = {
   visitTrend: Array<{ day: string; label: string; count: number }>;
   salesTrend: Array<{ day: string; label: string; sales: number; salesLabel: string; earnings: number }>;
 };
+
+function keptAfterBachs(gross: number, fee: number) {
+  const recorded = Math.max(0, Math.round(fee));
+  const bachs = Math.min(recorded, bachsFeeKobo(gross));
+  return { bachs, yangaa: recorded - bachs };
+}
 
 function startOfUtcDay(d = new Date()) {
   const next = new Date(d);
@@ -268,27 +277,30 @@ export async function loadPlatformAnalytics(host?: string | null): Promise<Platf
   let earningsMonth = 0;
   let merchantTotal = 0;
   let recordedGross = 0;
+  let bachsFees = 0;
   const ordersByShop = new Map<string, { orders: number; sales: number; earnings: number }>();
 
   for (const entry of ledgerRows) {
     if (entry.status === "reversed") continue;
     const fee = entry.amount_fee ?? 0;
     const net = entry.amount_net ?? 0;
-    earningsTotal += fee;
+    const parts = keptAfterBachs(entry.amount_gross ?? 0, fee);
+    earningsTotal += parts.yangaa;
+    bachsFees += parts.bachs;
     merchantTotal += net;
     recordedGross += entry.amount_gross ?? 0;
     if (entry.status === "pending") pendingPayouts += net;
     if (entry.status === "available") availablePayouts += net;
-    if (inWindow(entry.created_at, today)) earningsToday += fee;
-    if (inWindow(entry.created_at, week)) earningsWeek += fee;
-    if (inWindow(entry.created_at, month)) earningsMonth += fee;
+    if (inWindow(entry.created_at, today)) earningsToday += parts.yangaa;
+    if (inWindow(entry.created_at, week)) earningsWeek += parts.yangaa;
+    if (inWindow(entry.created_at, month)) earningsMonth += parts.yangaa;
     if (entry.order_id) ledgerOrderIds.add(entry.order_id);
     const current = ordersByShop.get(entry.shop_id) ?? { orders: 0, sales: 0, earnings: 0 };
-    current.earnings += fee;
+    current.earnings += parts.yangaa;
     ordersByShop.set(entry.shop_id, current);
     const key = entry.created_at.slice(0, 10);
     const trend = salesTrendMap.get(key);
-    if (trend) trend.earnings += fee;
+    if (trend) trend.earnings += parts.yangaa;
   }
 
   let paidOrders = 0;
@@ -308,7 +320,20 @@ export async function loadPlatformAnalytics(host?: string | null): Promise<Platf
       current.sales += total;
       paidOrders += 1;
       sales += total;
-      if (!ledgerOrderIds.has(order.id)) paidOrdersWithoutLedger += 1;
+      if (!ledgerOrderIds.has(order.id)) {
+        paidOrdersWithoutLedger += 1;
+        const estimated = Math.round(total * YANGAA_FEE_RATE);
+        const parts = keptAfterBachs(total, estimated);
+        earningsTotal += parts.yangaa;
+        bachsFees += parts.bachs;
+        current.earnings += parts.yangaa;
+        if (inWindow(order.created_at, today)) earningsToday += parts.yangaa;
+        if (inWindow(order.created_at, week)) earningsWeek += parts.yangaa;
+        if (inWindow(order.created_at, month)) earningsMonth += parts.yangaa;
+        const earnKey = order.created_at.slice(0, 10);
+        const earnTrend = salesTrendMap.get(earnKey);
+        if (earnTrend) earnTrend.earnings += parts.yangaa;
+      }
       if (inWindow(order.created_at, today)) salesToday += total;
       if (inWindow(order.created_at, week)) salesWeek += total;
       if (inWindow(order.created_at, month)) salesMonth += total;
@@ -421,6 +446,8 @@ export async function loadPlatformAnalytics(host?: string | null): Promise<Platf
       recordedGross,
       recordedGrossLabel: money(recordedGross),
       paidOrdersWithoutLedger,
+      bachsFees,
+      bachsFeesLabel: money(bachsFees),
     },
     products: { total: productCount, active: activeProductCount },
     customers: { total: customerCount },
@@ -493,7 +520,7 @@ export async function loadPlatformStore(id: string, host?: string | null): Promi
     db.from("shop_visits").select("id", { count: "exact", head: true }).eq("shop_id", id),
     db
       .from("shop_balance_entries")
-      .select("amount_fee, amount_net, status")
+      .select("order_id, amount_gross, amount_fee, amount_net, status")
       .eq("shop_id", id),
   ]);
   if (productRows.error) throw productRows.error;
@@ -515,10 +542,18 @@ export async function loadPlatformStore(id: string, host?: string | null): Promi
 
   let earnings = 0;
   let merchantShare = 0;
+  const ledgerOrders = new Set<string>();
   for (const entry of ledgerRows.data ?? []) {
     if (entry.status === "reversed") continue;
-    earnings += entry.amount_fee ?? 0;
+    const parts = keptAfterBachs(Number(entry.amount_gross) || 0, Number(entry.amount_fee) || 0);
+    earnings += parts.yangaa;
     merchantShare += entry.amount_net ?? 0;
+    if (entry.order_id) ledgerOrders.add(String(entry.order_id));
+  }
+  for (const order of orders) {
+    if (order.financial_status !== "paid" || ledgerOrders.has(order.id)) continue;
+    const total = Number(order.total_price) || 0;
+    earnings += keptAfterBachs(total, Math.round(total * YANGAA_FEE_RATE)).yangaa;
   }
 
   return {
