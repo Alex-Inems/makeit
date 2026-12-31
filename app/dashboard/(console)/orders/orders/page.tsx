@@ -37,7 +37,7 @@ export default function Page() {
     <div>
       <h1 className="text-[28px] font-semibold tracking-tight text-[#1d2433]">Orders</h1>
       <p className="mt-1 max-w-2xl text-[14px] leading-6 text-[#667085]">
-        The same payments as Sales, with packing status. Open an order to mark it packed.
+        The same payments as Sales, with packing status. The wallet amount is this store’s share. Open an order to mark it packed.
       </p>
       <div className="mt-4 flex gap-2">
         {TABS.map((item) => (

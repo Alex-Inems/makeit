@@ -53,13 +53,11 @@ export function PaymentList({ rows, empty }: { rows: PaymentRow[]; empty: string
                 {row.financial_status || "open"}
               </span>
             </div>
-            <dl className="mt-3 grid grid-cols-2 gap-2 text-[13px] sm:grid-cols-3">
+            <dl className="mt-3 grid grid-cols-2 gap-2 text-[13px]">
               <Money label="Price" value={row.total_price} />
               <Money label="Customer paid" value={row.customer_paid} />
               <Money label="Yangaa fee" value={row.payment_recorded ? row.yangaa_fee : null} />
-              <Money label="Sent to you" value={row.payment_recorded ? row.store_share : null} />
-              <Money label="Bank fee" value={row.payout_paid ? row.bank_fee : null} />
-              <Money label="In your bank" value={row.payout_paid ? row.bank_amount : null} strong />
+              <Money label="In your wallet" value={row.payment_recorded ? row.store_share : null} strong />
             </dl>
             {row.processing_fee ? (
               <p className="mt-2 text-[12px] leading-5 text-[#667085]">

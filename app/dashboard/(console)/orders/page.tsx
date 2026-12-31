@@ -35,7 +35,7 @@ export default function OrdersPage() {
     <div>
       <h1 className="text-[28px] font-semibold tracking-tight text-[#1d2433]">Sales</h1>
       <p className="mt-1 max-w-2xl text-[14px] leading-6 text-[#667085]">
-        Each card is one payment. It shows the product price, what the customer paid, Yangaa’s fee, the amount Bachs sent you, and what reached your bank after the ₦50 transfer fee.
+        Each card is one payment. The price is the order total. Your share is what Bachs added to this store’s wallet. A bank withdrawal, and its ₦50 fee, is on the wallet page.
       </p>
       {syncNote ? <p className="mt-3 rounded-xl bg-[#e8f5e9] px-3 py-2 text-[13px] text-[#1b5e20]">{syncNote}</p> : null}
       <label className="mt-4 block text-[14px] font-medium text-[#344054]">

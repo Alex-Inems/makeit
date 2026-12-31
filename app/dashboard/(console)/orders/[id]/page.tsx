@@ -186,9 +186,7 @@ function OrderDetail() {
             <Row label="Customer paid" value={order.customer_paid ? formatMoney(order.customer_paid) : "—"} />
             <Row label="Payment fee, paid by the customer" value={order.processing_fee ? formatMoney(order.processing_fee) : "—"} />
             <Row label="Yangaa fee" value={order.payment_recorded ? formatMoney(order.yangaa_fee ?? 0) : "—"} />
-            <Row label="Sent to you" value={order.payment_recorded ? formatMoney(order.store_share ?? 0) : "—"} />
-            <Row label="Bank transfer fee" value={order.payout_paid ? formatMoney(order.bank_fee ?? 0) : "—"} />
-            <Row label="In your bank" value={order.payout_paid ? formatMoney(order.bank_amount ?? 0) : "—"} />
+            <Row label="In your wallet" value={order.payment_recorded ? formatMoney(order.store_share ?? 0) : "—"} />
             <Row label="Supplier cost" value={formatMoney(order.supplier_cost ?? 0)} />
             <Row
               label="Your profit"

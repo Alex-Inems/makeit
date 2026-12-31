@@ -24,8 +24,6 @@ export function saleBreakdown(input: {
   const recorded = input.ledgerNet != null;
   const yangaa = recorded ? Math.max(0, Math.round(Number(input.ledgerFee) || 0)) : 0;
   const share = recorded ? Math.max(0, Math.round(Number(input.ledgerNet) || 0)) : 0;
-  const paidOut = input.payoutStatus === "paid" && share > 0;
-  const bankFee = paidOut ? Math.min(BANK_PAYOUT_FEE_KOBO, share) : 0;
   const customerRaw = Math.round(Number(input.customerPaidKobo) || 0);
   const customerPaid = customerRaw > price ? customerRaw : null;
   return {
@@ -34,9 +32,9 @@ export function saleBreakdown(input: {
     processing: customerPaid ? customerPaid - price : 0,
     yangaa,
     share,
-    bankFee,
-    bank: paidOut ? share - bankFee : 0,
-    paidOut,
+    bankFee: 0,
+    bank: 0,
+    paidOut: false,
     recorded,
   };
 }
