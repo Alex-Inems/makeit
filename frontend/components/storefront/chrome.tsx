@@ -478,7 +478,7 @@ function StoreChromeInner({
                 <p>{shownPay.map((id) => paymentLabel(id)).join(" · ")}</p>
                 <a className="sf-footer-yangaa" href={yangaaHome}>
                   <MakeitMark />
-                  Yangaa
+                  Made with Yangaa
                 </a>
               </div>
             </div>
@@ -526,7 +526,7 @@ function StoreChromeInner({
           <p>© {new Date().getFullYear()} {shop.name}</p>
           <a className="sf-footer-yangaa" href={yangaaHome}>
             <MakeitMark />
-            Yangaa
+            Made with Yangaa
           </a>
         </div>
       </footer>

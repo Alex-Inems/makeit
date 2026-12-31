@@ -154,6 +154,9 @@ export function UkemaFooter({ name, brand }: { name: string; brand: StoreBrand }
         </nav>
       </div>
       <p className="uk-copy">© {name.trim()} {new Date().getFullYear()}. All rights reserved.</p>
+      <p className="uk-made">
+        <a href="https://www.yangaa.store">Made with Yangaa</a>
+      </p>
     </footer>
   );
 }

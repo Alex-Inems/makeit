@@ -199,6 +199,9 @@ export function OrisisFooter({ name, brand }: { name: string; brand: StoreBrand 
       <p className="or-deck">{text(brand.ukema_news_body) || "A short note when there is something new."}</p>
       <Letters />
       <p className="or-copy">© {name.trim()}. All rights reserved.</p>
+      <p className="or-made">
+        <a href="https://www.yangaa.store">Made with Yangaa</a>
+      </p>
     </footer>
   );
 }
