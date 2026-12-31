@@ -14,14 +14,7 @@ export function pricedForCustomer(merchantKobo: number, yangaaRate = YANGAA_FEE_
   const merchant = Math.max(0, Math.round(Number(merchantKobo) || 0));
   const rate = Number.isFinite(yangaaRate) ? Math.max(0, yangaaRate) : YANGAA_FEE_RATE;
   const yangaa = Math.round(merchant * rate);
-  const beforePayment = merchant + yangaa;
-  if (!beforePayment) return { merchant, yangaa: 0, bachs: 0, customer: 0 };
-  const uncapped = Math.round(beforePayment / (1 - BACHS_CARD_RATE));
-  const bachsTry = Math.max(0, uncapped - beforePayment);
-  if (bachsTry <= BACHS_FEE_CAP_KOBO) {
-    return { merchant, yangaa, bachs: bachsTry, customer: uncapped };
-  }
-  return { merchant, yangaa, bachs: BACHS_FEE_CAP_KOBO, customer: beforePayment + BACHS_FEE_CAP_KOBO };
+  return { merchant, yangaa, bachs: 0, customer: merchant + yangaa };
 }
 
 type VariantPrice = { price?: number | null; compare_at_price?: number | null };

@@ -33,7 +33,7 @@ function when(iso?: string) {
   return date.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-export function PaymentList({ rows, empty }: { rows: PaymentRow[]; empty: string }) {
+export function PaymentList({ rows, empty, pack }: { rows: PaymentRow[]; empty: string; pack?: boolean }) {
   if (!rows.length) {
     return <p className="rounded-2xl border border-[#ece7f2] bg-white px-4 py-12 text-center text-[15px] text-[#667085]">{empty}</p>;
   }
@@ -50,7 +50,7 @@ export function PaymentList({ rows, empty }: { rows: PaymentRow[]; empty: string
                 </p>
               </div>
               <span className="shrink-0 rounded-full bg-[#f2f4f7] px-2 py-1 text-[12px] font-semibold capitalize text-[#344054]">
-                {row.financial_status || "open"}
+                {pack ? (row.fulfillment_status === "fulfilled" ? "Packed" : "To pack") : row.financial_status || "open"}
               </span>
             </div>
             <dl className="mt-3 grid grid-cols-2 gap-2 text-[13px]">

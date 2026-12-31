@@ -1,6 +1,6 @@
 import { requireAdmin, shopError } from "@/lib/shop/guard";
-import { getShopBalanceSummary } from "@/lib/shop/balance";
 import { getShop } from "@/lib/shop/shop";
+import { readShopNgnBalance } from "@/lib/shop/bachs-accounts";
 import { platformFeePercent } from "@/lib/shop/platform-fee";
 
 export async function GET() {
@@ -8,13 +8,18 @@ export async function GET() {
   if (denied) return denied;
   try {
     const shop = await getShop();
-    const balance = await getShopBalanceSummary(shop.id);
+    const live = await readShopNgnBalance(shop.id).catch(() => null);
     return Response.json({
-      balance,
+      balance: {
+        pending: live?.pending ?? 0,
+        available: live?.available ?? 0,
+        unavailable: !live,
+        source: "bachs",
+      },
       platform_fee_percent: platformFeePercent(),
       copy: {
-        pending: "Paid sales waiting for the seller share to land.",
-        available: "Share received. Instant payouts send available naira to your bank, minus the ₦50 payout fee.",
+        pending: "Money Bachs still has as pending for this store.",
+        available: "What Bachs can pay out now. This is the wallet, not the total of sales.",
       },
     });
   } catch (error) {

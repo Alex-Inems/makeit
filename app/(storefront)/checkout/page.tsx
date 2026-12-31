@@ -36,6 +36,7 @@ function CheckoutBody() {
   const hrefRef = useRef(storeHref);
   hrefRef.current = storeHref;
   const [total, setTotal] = useState<number | null>(null);
+  const [lines, setLines] = useState<Array<{ id?: string; title?: string; quantity?: number; price?: number }>>([]);
   const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
@@ -59,6 +60,7 @@ function CheckoutBody() {
         return;
       }
       setTotal(Number(cart.total) || 0);
+      setLines(Array.isArray(cart.lines) ? cart.lines : []);
 
       const catalogRes = await storeFetch("/api/shop/catalog", undefined, pathname);
       const catalog = await catalogRes.json().catch(() => ({}));
@@ -141,29 +143,46 @@ function CheckoutBody() {
   const totalLabel = total === null ? "" : formatMoney(total);
 
   return (
-    <main className="sf-page sf-checkout sf-checkout-pay">
-      <section className="sf-pay-card">
-        <p className="sf-meta">Checkout</p>
-        <h1 className="sf-title">Paying the store</h1>
-        {totalLabel ? <p className="sf-pay-total">{totalLabel}</p> : null}
-        {submitError ? (
-          <p className="sf-field-error">
-            {submitError}{" "}
-            {submitError.toLowerCase().includes("empty") ? (
-              <Link href={storeHref("/cart", pathname)}>Back to cart</Link>
-            ) : (
-              <Link href={storeHref("/account", pathname)}>Account</Link>
-            )}
-          </p>
-        ) : (
-          <p className="sf-meta">Opening the payment page. You will pay there, then come back here to see the order.</p>
-        )}
-        <p className="sf-fine">
-          You pay {totalLabel || "the total in your cart"}. That price already includes the store’s price, Yangaa’s fee, and the payment fee. Yangaa collects this payment for the store. By continuing you agree to this store’s{" "}
-          <Link href={storeHref("/policies/terms-of-service", pathname)}>terms</Link> and{" "}
-          <Link href={storeHref("/policies/privacy-policy", pathname)}>privacy notice</Link>.
+    <main className="sf-page sf-checkout">
+      <p className="sf-meta">Checkout</p>
+      <h1 className="sf-title">Pay</h1>
+      {lines.length ? (
+        <ul>
+          {lines.map((line) => (
+            <li key={line.id || line.title} className="sf-line">
+              <div className="sf-line-body">
+                <p className="sf-line-name">
+                  {line.title} × {line.quantity || 1}
+                </p>
+                <p className="sf-price" style={{ margin: 0 }}>
+                  {formatMoney((line.price || 0) * (line.quantity || 1))}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className="sf-subtotal">
+        <span>Total</span>
+        <span>{totalLabel || "—"}</span>
+      </div>
+      {submitError ? (
+        <p className="sf-field-error">
+          {submitError}{" "}
+          {submitError.toLowerCase().includes("empty") ? (
+            <Link href={storeHref("/cart", pathname)}>Back to cart</Link>
+          ) : (
+            <Link href={storeHref("/account", pathname)}>Account</Link>
+          )}
         </p>
-      </section>
+      ) : (
+        <p className="sf-pay-status">Opening the payment page</p>
+      )}
+      <p className="sf-fine">
+        This total is the store price plus Yangaa’s fee. The next page adds the payment fee and shows it before you pay. By continuing you agree to this store’s{" "}
+        <Link href={storeHref("/policies/terms-of-service", pathname)}>terms</Link> and{" "}
+        <Link href={storeHref("/policies/privacy-policy", pathname)}>privacy notice</Link>.
+      </p>
     </main>
   );
 }

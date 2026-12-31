@@ -255,13 +255,12 @@ function ProfitPreview({ supplier, selling }: { supplier: string; selling: strin
     <div className="rounded-xl border border-[#ece7f2] bg-[#f8fafc] px-3 py-3 text-[14px]">
       <p className="font-medium text-[#1d2433]">What the customer pays</p>
       <p className="mt-1 text-[13px] leading-5 text-[#667085]">
-        Customers see one price. It is your selling price plus Yangaa’s 4% fee and the payment fee (2% on card, capped at ₦2,000). You still receive the selling price you enter. Your profit is that price minus your supplier cost.
+        Customers see your selling price plus Yangaa’s 4% fee. Bachs adds its own payment fee on the payment page and tells the customer there. You still receive the selling price you enter. Your profit is that price minus your supplier cost.
       </p>
       <div className="mt-3 space-y-1.5">
         <PreviewRow label="You receive" value={ready ? formatMoney(money.selling) : "—"} />
         <PreviewRow label="Yangaa fee (4%)" value={ready ? formatMoney(money.fee) : "—"} />
-        <PreviewRow label="Payment fee" value={ready ? formatMoney(money.bachs) : "—"} />
-        <PreviewRow label="Customer pays" value={ready ? formatMoney(money.customer) : "—"} strong />
+        <PreviewRow label="Customer sees" value={ready ? formatMoney(money.customer) : "—"} strong />
         <PreviewRow label="Supplier cost" value={ready ? formatMoney(money.cost) : "—"} />
         <PreviewRow label="Your profit" value={ready ? formatMoney(money.profit) : "—"} strong />
       </div>
@@ -711,7 +710,7 @@ function CreateProductForm() {
           <ProfitPreview supplier={supplierPrice} selling={sellingPrice} />
         ) : (
           <p className="text-[15px] leading-5 text-[#344054] sm:text-[13px] sm:text-[#667085]">
-            Customers see this price plus Yangaa’s 4% fee and the payment fee, as one price. You receive the amount you enter. Enter 0 to make it free.
+            Customers see this price plus Yangaa’s 4% fee. Bachs adds its payment fee on the payment page. You receive the amount you enter. Enter 0 to make it free.
           </p>
         )}
         {type === "flexible_subscription" ? (

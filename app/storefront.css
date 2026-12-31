@@ -2436,6 +2436,14 @@ body:has(.store-app) {
   letter-spacing: -0.03em;
 }
 
+.sf-pay-status {
+  margin: 1rem 0 0;
+  padding: 0.85rem 0.2rem;
+  border-top: 1px solid var(--border-strong, #e7e5e4);
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
 .sf-pay-methods {
   margin: 0;
   padding: 0;

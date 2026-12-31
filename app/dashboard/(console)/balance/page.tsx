@@ -123,7 +123,7 @@ export default function BalancePage() {
       {error ? <p className="mt-3 text-[14px] text-[#b42318]">{error}</p> : null}
       {note ? <p className="mt-3 text-[14px] text-[#027a48]">{note}</p> : null}
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <Figure label="Ready to pay out" value={available} />
+        <Figure label="Available" value={available} hint="What Bachs can pay out now. This is not your sales total." />
         <Figure label="Upcoming" value={pending} />
         {reserve > 0 ? <Figure label="Held in reserve" value={reserve} /> : null}
       </div>
@@ -162,7 +162,7 @@ export default function BalancePage() {
         type="button"
         disabled={busy === "payout" || available <= 5000}
         onClick={() => void payOut()}
-        className="mt-4 inline-flex h-11 items-center rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white disabled:opacity-50"
+        className="mt-4 inline-flex h-12 items-center rounded-md bg-[#d92d20] px-5 text-[15px] font-semibold text-white disabled:opacity-50"
       >
         {busy === "payout" ? "Paying out…" : "Pay out to bank"}
       </button>
@@ -224,11 +224,12 @@ export default function BalancePage() {
   );
 }
 
-function Figure({ label, value }: { label: string; value: number }) {
+function Figure({ label, value, hint }: { label: string; value: number; hint?: string }) {
   return (
     <section className="rounded-2xl border border-[#ece7f2] bg-white px-4 py-4">
       <p className="text-[13px] text-[#667085]">{label}</p>
       <p className="mt-1 text-[24px] font-semibold text-[#1d2433]">{formatMoney(value)}</p>
+      {hint ? <p className="mt-1 text-[12px] leading-5 text-[#667085]">{hint}</p> : null}
     </section>
   );
 }

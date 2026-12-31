@@ -11,7 +11,7 @@ export default function TermsPage() {
         These terms are between you and {LEGAL_ENTITY} for use of Yangaa. A purchase on a store is a contract with that
         store, not with {LEGAL_ENTITY}. The store sets the goods, the price, delivery, and returns. Yangaa provides the
         software. For online checkout, {LEGAL_ENTITY} collects the payment for the store. The price a customer sees
-        includes the store’s price, Yangaa’s fee, and the payment company’s fee. The store receives the price it entered.
+        is the store’s price plus Yangaa’s fee. The payment company adds its own fee on the payment page and shows it there. The store receives the price it entered.
       </p>
       <h2 className="text-xl font-semibold text-ink">Accounts</h2>
       <p>
@@ -27,9 +27,8 @@ export default function TermsPage() {
       </p>
       <h2 className="text-xl font-semibold text-ink">Payments</h2>
       <p>
-        Online payments are in naira. The customer pays the total shown at checkout. That total already includes Yangaa’s
-        fee and the card or transfer fee charged by the payment company. The payment company deducts its fee from the amount
-        Yangaa collects. The store is paid the price it entered, plus shipping and tax. Payouts go to the bank the store adds.
+        Online payments are in naira. The price on the store is the store’s price plus Yangaa’s fee. The payment company
+        adds its own fee on the payment page and shows it to the customer there. The store is paid the price it entered, plus shipping and tax. Payouts go to the bank the store adds.
         Refunds of an online payment come from the platform balance after the store approves the refund. Pay on delivery is
         arranged by the store.
       </p>

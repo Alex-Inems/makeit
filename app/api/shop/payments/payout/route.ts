@@ -209,7 +209,9 @@ export async function POST(request: Request) {
     if (!destination?.id) {
       return Response.json({ error: "Add a payout bank before paying out." }, { status: 400 });
     }
-    const bucket = new Date().toISOString().slice(0, 16);
+    const bucket = new Date().toISOString().slice(0, 16).replace(/[^0-9]/g, "");
+    const shopKey = shop.id.replace(/[^A-Za-z0-9]/g, "").slice(0, 24);
+    const reference = `wallet_${shopKey}_${bucket}`.slice(0, 128);
     const idempotencyKey = await persistIdempotencyKey("payout", `${shop.id}:${bucket}`, `payout-${shop.id}-${bucket}`);
     const created = await bachsRequest<{ id?: string; status?: string; amount?: string }>({
       method: "POST",
@@ -219,7 +221,7 @@ export async function POST(request: Request) {
       body: {
         destination: destination.id,
         amount: koboToBachsAmount(receive),
-        reference: `wallet-${shop.id}-${bucket}`,
+        reference,
         narration: "Yangaa wallet payout",
       },
     });

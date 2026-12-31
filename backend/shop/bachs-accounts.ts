@@ -7,6 +7,7 @@ import {
   marketplaceBachsReady,
   persistIdempotencyKey,
 } from "@/lib/shop/bachs";
+import { bachsAmountToKobo } from "@/lib/shop/bachs-money";
 import { parsePayments } from "@/lib/shop/payments";
 import { isMissingRelation, type Shop } from "@/lib/shop/shop";
 import { configuredAppDomain } from "@/lib/shop/url";
@@ -249,4 +250,18 @@ export async function applyPayoutSchedule(shopId: string, accountId: string, mod
   } catch (error) {
     console.error("[bachs] payout schedule", error instanceof Error ? error.message : "failed");
   }
+}
+
+/** Live NGN balance on this store’s Bachs account. This is not the sum of sales. */
+export async function readShopNgnBalance(shopId: string) {
+  const connect = await loadShopConnect(shopId);
+  if (!connect.accountId) return null;
+  const body = await bachsRequest<{
+    balances?: Array<{ currency?: string; available_balance?: string; pending_balance?: string }>;
+  }>({ method: "GET", path: "/v1/balances", accountId: connect.accountId });
+  const row = (body.balances || []).find((item) => String(item.currency || "").toUpperCase() === "NGN");
+  return {
+    available: bachsAmountToKobo(row?.available_balance),
+    pending: bachsAmountToKobo(row?.pending_balance),
+  };
 }

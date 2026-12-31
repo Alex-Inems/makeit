@@ -167,8 +167,8 @@ export default function AdminHome() {
           <p className="dash-balance-eyebrow">Balance</p>
           <p className="dash-balance-hint">
             {balance?.unavailable
-              ? "Ledger not ready yet — amounts show as ₦0 until migration is applied."
-              : "Paid, then transferred, then paid out to your bank."}
+              ? "Bachs balance is not available yet."
+              : "Available is what Bachs can pay out now. Sold, below, is the total of sales."}
           </p>
         </div>
         <div className="dash-balance-figures">
@@ -223,7 +223,7 @@ export default function AdminHome() {
       <div className="dash-actions">
         <Link href="/dashboard/balance" className="dash-action">
           <strong>Balance</strong>
-          <span>Pending 24h for payment issues, then available.</span>
+          <span>Available is the Bachs wallet, not your sales total.</span>
         </Link>
         <Link href="/dashboard/orders" className="dash-action">
           <strong>Orders</strong>

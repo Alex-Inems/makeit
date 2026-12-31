@@ -24,7 +24,8 @@ export default function Page() {
   const visible = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return rows.filter((row) => {
-      if (tab === "pending" && row.fulfillment_status === "fulfilled") return false;
+      const paid = String(row.financial_status || "").toLowerCase() === "paid";
+      if (tab === "pending" && !(paid && row.fulfillment_status !== "fulfilled")) return false;
       if (tab === "fulfilled" && row.fulfillment_status !== "fulfilled") return false;
       if (!needle) return true;
       return [row.name, row.email, row.product_title, row.customers?.first_name, row.customers?.last_name]
@@ -61,7 +62,7 @@ export default function Page() {
         />
       </label>
       <div className="mt-4">
-        <PaymentList rows={visible} empty="No orders match." />
+        <PaymentList rows={visible} empty="No orders match." pack={tab !== "all"} />
       </div>
     </div>
   );
