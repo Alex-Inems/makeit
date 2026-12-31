@@ -58,7 +58,6 @@ function ClassicProductView({
   const [qty, setQty] = useState(1);
   const [adding, setAdding] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [descOpen, setDescOpen] = useState(false);
   const [shareLabel, setShareLabel] = useState("Share");
   const [sticky, setSticky] = useState(false);
   const [liked, setLiked] = useState(false);
@@ -84,16 +83,6 @@ function ClassicProductView({
   const percent = discountPercent(price, compare);
   const description = stripHtml(product.body_html);
   const longDescription = description.length > 180;
-  const tuntun = (brand.store_look || "tuntun") === "tuntun";
-
-  useEffect(() => {
-    if (!descOpen) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setDescOpen(false);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [descOpen]);
   const maxQty = digital || stock == null ? undefined : Math.max(0, stock);
 
   useEffect(() => {
@@ -281,12 +270,7 @@ function ClassicProductView({
         </button>
       </div>
       {reactError ? <p className="sf-notice" role="status">{reactError}</p> : null}
-      {description && tuntun ? (
-        <button type="button" className="sf-desc-open" onClick={() => setDescOpen(true)}>
-          <span>Description</span>
-          <span className="sf-desc-preview">{description}</span>
-        </button>
-      ) : description ? (
+      {description ? (
         <div>
           <p className={`sf-desc${expanded || !longDescription ? "" : " is-collapsed"}`}>{description}</p>
           {longDescription ? (
@@ -294,20 +278,6 @@ function ClassicProductView({
               {expanded ? "Read less" : "Read more"}
             </button>
           ) : null}
-        </div>
-      ) : null}
-      {descOpen && description ? (
-        <div className="sf-desc-layer">
-          <button type="button" className="sf-desc-scrim" aria-label="Close description" onClick={() => setDescOpen(false)} />
-          <section className="sf-desc-sheet" role="dialog" aria-modal="true" aria-label="Description">
-            <div className="sf-desc-sheet-head">
-              <h2>Description</h2>
-              <button type="button" className="sf-desc-close" onClick={() => setDescOpen(false)}>
-                Close
-              </button>
-            </div>
-            <p className="sf-desc-sheet-body">{description}</p>
-          </section>
         </div>
       ) : null}
       {product.id ? <ProductReviews productId={product.id} /> : null}

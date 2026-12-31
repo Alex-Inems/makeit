@@ -11,6 +11,7 @@ import { NewsletterBanner } from "./newsletter-banner";
 import { TrustRow } from "./trust-row";
 import { HomeVideo } from "./home-video";
 import { ProductCard, ProductCardSkeleton } from "./product-card";
+import { ProductSheet } from "./product-sheet";
 import { ShopReviews } from "./reviews";
 import { Template2Listing } from "./template2/listing";
 import { FormrestCatalog, FormrestHome } from "./formrest/home";
@@ -76,6 +77,8 @@ function ClassicProductListing({
   const [items, setItems] = useState(products);
   const [more, setMore] = useState(hasMore);
   const [pending, setPending] = useState(false);
+  const [picked, setPicked] = useState<StoreProduct | null>(null);
+  const tuntun = (brand.store_look || "tuntun") === "tuntun";
   const [cachedProducts, setCachedProducts] = useState<StoreProduct[]>([]);
   const [cachedCollections, setCachedCollections] = useState<StoreCollection[]>([]);
   const skipFilterFetch = useRef(true);
@@ -236,7 +239,13 @@ function ClassicProductListing({
       ) : (
         <div className="sf-grid">
           {visible.map((product, index) => (
-            <ProductCard key={product.handle} product={product} currency={brand.currency} eager={index < 4} />
+            <ProductCard
+              key={product.handle}
+              product={product}
+              currency={brand.currency}
+              eager={index < 4}
+              onOpen={tuntun ? setPicked : undefined}
+            />
           ))}
         </div>
       )}
@@ -250,6 +259,7 @@ function ClassicProductListing({
       <ShopReviews />
       {hero ? <HomeVideo url={brand.video_url} poster={brand.video_poster_url || brand.banner_url} /> : null}
       {hero ? <StoreCloser brand={brand} /> : <NewsletterBanner brand={brand} />}
+      {picked ? <ProductSheet product={picked} currency={brand.currency} onClose={() => setPicked(null)} /> : null}
     </main>
   );
 }

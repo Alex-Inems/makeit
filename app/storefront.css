@@ -2210,95 +2210,138 @@ body:has(.store-app) {
   -webkit-line-clamp: 4;
 }
 
-.sf-desc-open {
-  display: grid;
-  gap: 0.35rem;
-  width: 100%;
-  margin: 0.4rem 0 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  color: inherit;
-  cursor: pointer;
-}
-
-.sf-desc-open > span:first-child {
-  font-size: 0.95rem;
-  font-weight: 700;
-}
-
-.sf-desc-preview {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  color: var(--text-secondary);
-  font-size: 0.92rem;
-  line-height: 1.45;
-}
-
-.sf-desc-layer {
+.sf-pick-layer {
   position: fixed;
   inset: 0;
   z-index: 90;
-  pointer-events: none;
 }
 
-.sf-desc-scrim {
+.sf-pick-scrim {
   position: absolute;
   inset: 0;
   border: 0;
-  background: rgba(20, 16, 12, 0.28);
-  pointer-events: auto;
+  background: rgba(18, 16, 14, 0.38);
 }
 
-.sf-desc-sheet {
+.sf-pick-sheet {
   position: absolute;
   right: 0;
   bottom: 0;
   left: 0;
   display: flex;
-  max-height: min(68vh, 34rem);
+  max-height: min(78vh, 40rem);
   flex-direction: column;
-  padding: 1rem 1.2rem calc(1.15rem + env(safe-area-inset-bottom));
-  border-radius: 3rem 3rem 0 0;
-  background: var(--surface, #fff);
-  box-shadow: 0 -16px 40px rgba(20, 16, 12, 0.18);
-  pointer-events: auto;
-  animation: sf-desc-rise 280ms ease-out;
+  overflow: hidden;
+  border-radius: 2.4rem 2.4rem 0 0;
+  background: #fff;
+  box-shadow: 0 -18px 48px rgba(18, 16, 14, 0.22);
+  animation: sf-pick-rise 280ms ease-out;
 }
 
-.sf-desc-sheet-head {
+.sf-pick-bar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  justify-content: center;
+  padding: 0.7rem 0 0.2rem;
 }
 
-.sf-desc-sheet-head h2 {
-  margin: 0;
-  font-size: 1.05rem;
+.sf-pick-bar span {
+  width: 2.6rem;
+  height: 0.28rem;
+  border-radius: 999px;
+  background: #e4e0da;
 }
 
-.sf-desc-close {
+.sf-pick-close {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.9rem;
+  width: 2rem;
+  height: 2rem;
   border: 0;
-  background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
-  font-weight: 650;
+  border-radius: 999px;
+  background: #f4f1ec;
+  color: #1d2433;
+  font-size: 1.1rem;
+  line-height: 1;
   cursor: pointer;
 }
 
-.sf-desc-sheet-body {
-  margin: 0.8rem 0 0;
+.sf-pick-body {
   overflow: auto;
-  color: var(--text-secondary);
-  line-height: 1.55;
+  padding: 0.35rem 1.05rem 0.4rem;
+}
+
+.sf-pick-photo {
+  overflow: hidden;
+  aspect-ratio: 1.15 / 1;
+  border-radius: 1.15rem;
+  background: #f6f3ee;
+}
+
+.sf-pick-photo img,
+.sf-pick-photo .sf-placeholder {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sf-pick-title {
+  margin: 0.85rem 0 0;
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
+}
+
+.sf-pick-price {
+  margin: 0.2rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.sf-pick-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.85rem;
+}
+
+.sf-pick-options button {
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid #e6e1da;
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.86rem;
+}
+
+.sf-pick-options button.is-on {
+  border-color: #1d2433;
+  background: #1d2433;
+  color: #fff;
+}
+
+.sf-pick-copy {
+  margin: 0.85rem 0 0;
+  color: var(--text-secondary, #5c564e);
+  font-size: 0.95rem;
+  line-height: 1.5;
   white-space: pre-wrap;
 }
 
-@keyframes sf-desc-rise {
+.sf-pick-buy {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.75rem 1.05rem calc(0.85rem + env(safe-area-inset-bottom));
+  border-top: 1px solid #efeae4;
+}
+
+.sf-pick-buy .sf-cta {
+  flex: 1;
+  margin: 0;
+}
+
+@keyframes sf-pick-rise {
   from {
     transform: translateY(110%);
   }

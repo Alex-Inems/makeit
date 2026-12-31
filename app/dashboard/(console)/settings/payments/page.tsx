@@ -140,7 +140,16 @@ export default function Page() {
                       ? "Opening your payout account…"
                       : "Platform Bachs key is not configured yet."}
               </p>
-              <button type="button" className="p-btn p-btn-secondary" disabled={linking} onClick={() => void addBank()}>
+              <button
+                type="button"
+                className={
+                  bankApproved
+                    ? "inline-flex h-9 items-center rounded-md bg-[#1d2433] px-3.5 text-[13px] font-medium text-white disabled:opacity-60"
+                    : "p-btn p-btn-secondary"
+                }
+                disabled={linking}
+                onClick={() => void addBank()}
+              >
                 {linking ? "Opening…" : bankApproved ? "Change bank" : "Add your bank"}
               </button>
               {linkError ? <p className="text-[12px] text-danger">{linkError}</p> : null}

@@ -19,10 +19,12 @@ export function ProductCard({
   product,
   currency = "NGN",
   eager = false,
+  onOpen,
 }: {
   product: StoreProduct;
   currency?: string;
   eager?: boolean;
+  onOpen?: (product: StoreProduct) => void;
 }) {
   const pathname = usePathname();
   const storeHref = useStoreHref();
@@ -66,7 +68,15 @@ export function ProductCard({
 
   return (
     <article className="sf-card">
-      <Link href={storeHref(`/products/${product.handle}`, pathname)} className="sf-card-link">
+      <Link
+        href={storeHref(`/products/${product.handle}`, pathname)}
+        className="sf-card-link"
+        onClick={(event) => {
+          if (!onOpen) return;
+          event.preventDefault();
+          onOpen(product);
+        }}
+      >
         <div className="sf-card-media">
           {onSale ? <span className="sf-badge">{off ? `-${off}%` : "Sale"}</span> : null}
           {!inStock ? <span className="sf-badge sf-badge-muted">Out of stock</span> : null}

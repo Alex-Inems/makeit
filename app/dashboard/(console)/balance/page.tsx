@@ -44,6 +44,7 @@ export default function BalancePage() {
   const [activity, setActivity] = useState<Activity[]>([]);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState("");
+  const [paidOut, setPaidOut] = useState(false);
   const [note, setNote] = useState("");
 
   function loadWallet() {
@@ -110,8 +111,10 @@ export default function BalancePage() {
       setError(json.error || "Could not pay out");
       return;
     }
-    setNote(`Payout started. ${formatMoney(json.amount || 0)} is on the way to your bank. The transfer fee is ₦50.`);
+    setPaidOut(true);
+    setNote(`${formatMoney(json.amount || 0)} is on the way to your bank.`);
     loadWallet();
+    window.setTimeout(() => setPaidOut(false), 1800);
   }
 
   return (
@@ -160,11 +163,11 @@ export default function BalancePage() {
       </section>
       <button
         type="button"
-        disabled={busy === "payout" || available <= 5000}
+        disabled={busy === "payout" || paidOut || available <= 5000}
         onClick={() => void payOut()}
-        className="mt-4 inline-flex h-12 items-center rounded-md bg-[#d92d20] px-5 text-[15px] font-semibold text-white disabled:opacity-50"
+        className={`mt-4 inline-flex h-9 items-center rounded-md px-3.5 text-[13px] font-medium text-white disabled:opacity-50 ${paidOut ? "bg-[#067647]" : "bg-[#d92d20]"}`}
       >
-        {busy === "payout" ? "Paying out…" : "Pay out to bank"}
+        {paidOut ? "Sent" : busy === "payout" ? "Sending…" : "Pay out to bank"}
       </button>
       <div className="mt-4">
         <PayoutBank banks={banks} accountReady={accountReady} />

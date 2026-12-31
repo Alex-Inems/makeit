@@ -71,7 +71,7 @@ export function PayoutBank({
         type="button"
         disabled={linking}
         onClick={() => void openBank()}
-        className="mt-4 inline-flex h-11 items-center rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white disabled:opacity-60"
+        className={`mt-4 inline-flex h-9 items-center rounded-md px-3.5 text-[13px] font-medium text-white disabled:opacity-60 ${current ? "bg-[#1d2433]" : "bg-[#ff751f]"}`}
       >
         {linking ? "Opening…" : current ? "Change bank" : "Set up payout account"}
       </button>
