@@ -44,6 +44,8 @@ type BrandJson = {
   font?: string;
   orisis_about?: string;
   orisis_about_line?: string;
+  orisis_work_deck?: string;
+  orisis_blog_deck?: string;
   theme_mode?: string;
 };
 
@@ -99,7 +101,9 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     font: storeFont(brand.font)?.name || "",
     orisis_about: ukemaText(brand.orisis_about),
     orisis_about_line: ukemaText(brand.orisis_about_line),
-    theme_mode: brand.theme_mode === "light" ? "light" : "dark",
+    orisis_work_deck: ukemaText(brand.orisis_work_deck),
+    orisis_blog_deck: ukemaText(brand.orisis_blog_deck),
+    theme_mode: brand.theme_mode === "light" || brand.theme_mode === "dark" ? brand.theme_mode : "",
     city: shop.city,
     email: shop.customer_email || shop.email,
     payments: pay.supported,

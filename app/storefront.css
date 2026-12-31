@@ -3,6 +3,16 @@ body:has(.store-app) {
   background: #f5f6f8;
 }
 
+html:has(.store-app.is-dark),
+body:has(.store-app.is-dark) {
+  background: #111111;
+}
+
+html:has(.store-app.is-light),
+body:has(.store-app.is-light) {
+  background: #ffffff;
+}
+
 .store-app {
   --primary: #e87b45;
   --primary-hover: #d66a36;
@@ -2925,7 +2935,7 @@ body:has(.store-app) {
   align-items: center;
   gap: 6px;
   min-height: 22px;
-  color: var(--text);
+  color: #ff751f;
   font-size: 12px;
   font-weight: 650;
 }

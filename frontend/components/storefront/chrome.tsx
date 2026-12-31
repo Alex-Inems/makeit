@@ -12,7 +12,7 @@ import { storeFetch, storeHref, currentStoreSlug } from "@/lib/storefront/client
 import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
 import { isStoreTabActive, storeLook } from "@/lib/storefront/nav";
 import { parseStoreTemplate, type StoreTemplateId } from "@/lib/storefront/template";
-import { applyPreviewLook, isEditorialLook, layoutForLook, lookName, lookThemeVars, parseStoreLook } from "@/lib/storefront/templates";
+import { applyPreviewLook, DARK_SURFACE, isEditorialLook, layoutForLook, LIGHT_SURFACE, lookName, lookThemeVars, parseStoreLook } from "@/lib/storefront/templates";
 import { StoreGlyph } from "./icons";
 import { fontStack, storeFontStylesheet } from "@/lib/storefront/fonts";
 import { storeInitial, themeVars } from "@/lib/storefront/theme";
@@ -86,7 +86,8 @@ function StoreChromeInner({
   const orisis = shop.store_look === "orisis";
   const [menuOpen, setMenuOpen] = useState(false);
   const [previewLight, setPreviewLight] = useState<boolean | null>(null);
-  const orisisLight = orisis && (preview === "orisis" && previewLight !== null ? previewLight : shop.theme_mode === "light");
+  const savedTheme = shop.theme_mode === "light" || shop.theme_mode === "dark" ? shop.theme_mode : "";
+  const theme = preview && previewLight !== null ? (previewLight ? "light" : "dark") : savedTheme;
 
   const storeHandle = shop.handle || null;
 
@@ -139,7 +140,9 @@ function StoreChromeInner({
           font: cached.shop?.font || base.font || "",
           orisis_about: cached.shop?.orisis_about || base.orisis_about || "",
           orisis_about_line: cached.shop?.orisis_about_line || base.orisis_about_line || "",
-          theme_mode: cached.shop?.theme_mode === "light" ? "light" : base.theme_mode || "dark",
+          orisis_work_deck: cached.shop?.orisis_work_deck || base.orisis_work_deck || "",
+          orisis_blog_deck: cached.shop?.orisis_blog_deck || base.orisis_blog_deck || "",
+          theme_mode: cached.shop?.theme_mode === "light" || cached.shop?.theme_mode === "dark" ? cached.shop.theme_mode : base.theme_mode || "",
           ...(Object.fromEntries(Object.entries(cached.shop || {}).filter(([key]) => key.startsWith("ukema_"))) as Partial<StoreBrand>),
         };
       });
@@ -199,7 +202,9 @@ function StoreChromeInner({
                 font: json.shop.font || "",
                 orisis_about: json.shop.orisis_about || "",
                 orisis_about_line: json.shop.orisis_about_line || "",
-                theme_mode: json.shop.theme_mode === "light" ? "light" : "dark",
+                orisis_work_deck: json.shop.orisis_work_deck || "",
+                orisis_blog_deck: json.shop.orisis_blog_deck || "",
+                theme_mode: json.shop.theme_mode === "light" || json.shop.theme_mode === "dark" ? json.shop.theme_mode : "",
                 ...(Object.fromEntries(Object.entries(json.shop).filter(([key]) => key.startsWith("ukema_"))) as Partial<StoreBrand>),
               };
             });
@@ -294,10 +299,11 @@ function StoreChromeInner({
 
   return (
     <div
-      className={`store-app is-store-${shop.store_look || "tuntun"}${orisisLight ? " is-light" : ""}${template2 ? ` is-template-2 is-look-${look}` : ""}`}
+      className={`store-app is-store-${shop.store_look || "tuntun"}${theme === "light" ? " is-light" : ""}${theme === "dark" ? " is-dark" : ""}${template2 ? ` is-template-2 is-look-${look}` : ""}`}
       style={{
         ...themeVars(shop.brand_color),
         ...lookThemeVars(shop.store_look),
+        ...(theme === "light" ? LIGHT_SURFACE : theme === "dark" ? DARK_SURFACE : {}),
         ["--sf-top" as string]: `${topHeight}px`,
         ...(fontStack(shop.font) ? { ["--sf-font" as string]: fontStack(shop.font) } : {}),
       }}
@@ -316,16 +322,14 @@ function StoreChromeInner({
               ) : null}
             </>
           )}
-          {preview === "orisis" ? (
-            <span className="sf-preview-mode" role="group" aria-label="Appearance">
-              <button type="button" aria-pressed={!orisisLight} onClick={() => setPreviewLight(false)}>
-                Dark
-              </button>
-              <button type="button" aria-pressed={orisisLight} onClick={() => setPreviewLight(true)}>
-                Light
-              </button>
-            </span>
-          ) : null}
+          <span className="sf-preview-mode" role="group" aria-label="Appearance">
+            <button type="button" aria-pressed={theme !== "light"} onClick={() => setPreviewLight(false)}>
+              Dark
+            </button>
+            <button type="button" aria-pressed={theme === "light"} onClick={() => setPreviewLight(true)}>
+              Light
+            </button>
+          </span>
         </div>
       ) : null}
       <div ref={topRef} className="sf-topbar">

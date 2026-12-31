@@ -190,3 +190,25 @@ export function lookThemeVars(look?: string | null) {
   const parsed = parseStoreLook(look);
   return parsed ? LOOK_VARS[parsed] || {} : {};
 }
+
+export const LIGHT_SURFACE: Record<string, string> = {
+  "--bg": "#ffffff",
+  "--surface": "#ffffff",
+  "--border": "#e7e5e4",
+  "--text": "#161616",
+  "--text-secondary": "#3f3f46",
+  "--text-muted": "#71717a",
+  "--cta-bg": "#161616",
+  "--cta-fg": "#ffffff",
+};
+
+export const DARK_SURFACE: Record<string, string> = {
+  "--bg": "#111111",
+  "--surface": "#1a1a1a",
+  "--border": "#2a2a2a",
+  "--text": "#f5f5f5",
+  "--text-secondary": "#e5e5e5",
+  "--text-muted": "#a3a3a3",
+  "--cta-bg": "#f5f5f5",
+  "--cta-fg": "#111111",
+};

@@ -561,16 +561,12 @@
   color: #6d6578;
 }
 
-.uk-made {
-  margin: 0.4rem 0 0;
-  color: #6d6578;
-  font-size: 14px;
-}
-
+.uk-made,
 .uk-made a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  margin: 0.4rem 0 0;
+  color: #ff751f;
+  font-size: 14px;
+  text-decoration-color: #ff751f;
 }
 
 .uk-card-media {

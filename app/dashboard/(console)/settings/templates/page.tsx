@@ -31,6 +31,12 @@ export default function Page() {
   const [color, setColor] = useState("#E87B45");
   const [hideBrand, setHideBrand] = useState(false);
   const [aboutBody, setAboutBody] = useState("");
+  const [aboutLine, setAboutLine] = useState("");
+  const [tagline, setTagline] = useState("");
+  const [description, setDescription] = useState("");
+  const [workDeck, setWorkDeck] = useState("");
+  const [blogDeck, setBlogDeck] = useState("");
+  const [themeMode, setThemeMode] = useState<"" | "light" | "dark">("");
   const [socials, setSocials] = useState({ youtube: "", instagram: "", tiktok: "", x: "", linkedin: "" });
   const [storeUrl, setStoreUrl] = useState("/");
   const [saved, setSaved] = useState("");
@@ -58,9 +64,13 @@ export default function Page() {
         setShowBio(brand.show_bio !== false);
         setColor(String(json.shop?.brand_color || "#E87B45"));
         setHideBrand(Boolean(brand.hide_yangaa_branding));
-        setAboutBody(
-          [brand.orisis_about_line, brand.orisis_about].map((line) => String(line || "").trim()).filter(Boolean).join("\n\n"),
-        );
+        setAboutBody(String(brand.orisis_about || ""));
+        setAboutLine(String(brand.orisis_about_line || ""));
+        setTagline(String(brand.tagline || ""));
+        setDescription(String(brand.description || ""));
+        setWorkDeck(String(brand.orisis_work_deck || ""));
+        setBlogDeck(String(brand.orisis_blog_deck || ""));
+        setThemeMode(brand.theme_mode === "light" || brand.theme_mode === "dark" ? brand.theme_mode : "");
         setSocials({
           youtube: String(brand.ukema_youtube || ""),
           instagram: String(brand.ukema_instagram || ""),
@@ -117,6 +127,7 @@ export default function Page() {
             show_featured: showFeatured,
             show_bio: showBio,
             hide_yangaa_branding: hideBrand,
+            ...(themeMode === "light" || themeMode === "dark" ? { theme_mode: themeMode } : {}),
             ...extra,
           },
         },
@@ -327,13 +338,33 @@ export default function Page() {
           {look === "orisis" ? (
             <>
               <h2 className="text-[20px] font-semibold">Orisis</h2>
-              <p className="text-[14px] text-[#667085]">These fields are only for this template. Who is and Hey, I’m stay tied to the store name.</p>
+              <p className="text-[14px] text-[#667085]">These fields are only for this template. Empty boxes keep the line already on the page. Who is and Hey, I’m stay tied to the store name.</p>
+              <label className="block text-[14px] font-medium">
+                Title
+                <input className="mt-1 h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[14px] font-normal" value={tagline} placeholder="Writing, ideas, and the work." onChange={(event) => setTagline(event.target.value)} />
+              </label>
+              <label className="block text-[14px] font-medium">
+                Subtext
+                <textarea className="mt-1 min-h-20 w-full rounded-xl border border-[#ece7f2] px-3 py-2 text-[14px] font-normal" value={description} placeholder="The line under the title." onChange={(event) => setDescription(event.target.value)} />
+              </label>
+              <label className="block text-[14px] font-medium">
+                Under The work
+                <textarea className="mt-1 min-h-20 w-full rounded-xl border border-[#ece7f2] px-3 py-2 text-[14px] font-normal" value={workDeck} placeholder="Tools, files, and courses from your store." onChange={(event) => setWorkDeck(event.target.value)} />
+              </label>
+              <label className="block text-[14px] font-medium">
+                Under Explore your curiosity
+                <textarea className="mt-1 min-h-20 w-full rounded-xl border border-[#ece7f2] px-3 py-2 text-[14px] font-normal" value={blogDeck} placeholder="Longer notes from the journal." onChange={(event) => setBlogDeck(event.target.value)} />
+              </label>
+              <label className="block text-[14px] font-medium">
+                Under Who is
+                <input className="mt-1 h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[14px] font-normal" value={aboutLine} placeholder="A shop with a point of view." onChange={(event) => setAboutLine(event.target.value)} />
+              </label>
               <label className="block text-[14px] font-medium">
                 About me
                 <textarea
                   className="mt-1 min-h-36 w-full rounded-xl border border-[#ece7f2] px-3 py-2 text-[14px] font-normal"
                   value={aboutBody}
-                  placeholder="First line sits under Who is. Each following line is a paragraph."
+                  placeholder="One paragraph per line."
                   onChange={(event) => setAboutBody(event.target.value)}
                 />
               </label>
@@ -384,7 +415,6 @@ export default function Page() {
             type="button"
             className="h-11 rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white"
             onClick={() => {
-              const parts = aboutBody.split(/\n+/).map((line) => line.trim()).filter(Boolean);
               const links = {
                 ukema_youtube: socials.youtube.trim(),
                 ukema_instagram: socials.instagram.trim(),
@@ -394,7 +424,15 @@ export default function Page() {
               };
               void save(
                 look === "orisis"
-                  ? { ...links, orisis_about_line: parts[0] || "", orisis_about: parts.slice(1).join("\n") }
+                  ? {
+                      ...links,
+                      tagline: tagline.trim(),
+                      description: description.trim(),
+                      orisis_work_deck: workDeck.trim(),
+                      orisis_blog_deck: blogDeck.trim(),
+                      orisis_about_line: aboutLine.trim(),
+                      orisis_about: aboutBody.trim(),
+                    }
                   : look === "ukema"
                     ? links
                     : {},
@@ -409,7 +447,18 @@ export default function Page() {
       {tab === "style" ? (
         <section className="mt-6 space-y-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
           <h2 className="text-[20px] font-semibold">Color Pallete</h2>
-          <p className="text-[14px] text-[#667085]">Define your brand colors and visual style.</p>
+          <p className="text-[14px] text-[#667085]">Define your brand colors and visual style. Light or dark applies to every template.</p>
+          <div>
+            <p className="text-[14px] font-medium">Appearance</p>
+            <div className="mt-2 flex gap-2">
+              <button type="button" className={`h-10 rounded-full px-4 text-[14px] ${themeMode === "dark" ? "bg-[#1d2433] text-white" : "border border-[#ece7f2]"}`} onClick={() => setThemeMode("dark")}>
+                Dark
+              </button>
+              <button type="button" className={`h-10 rounded-full px-4 text-[14px] ${themeMode === "light" ? "bg-[#ff751f] text-white" : "border border-[#ece7f2]"}`} onClick={() => setThemeMode("light")}>
+                Light
+              </button>
+            </div>
+          </div>
           <div>
             <p className="text-[14px] font-medium">Primary Color</p>
             <div className="mt-2">

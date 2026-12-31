@@ -212,9 +212,11 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
   const [shown, setShown] = useState(6);
   const headline = text(brand.tagline) || "Writing, ideas, and the work.";
   const deck = text(brand.description) || `Shop ${brand.name.trim()}. Pay on delivery or online.`;
+  const workDeck = text(brand.orisis_work_deck) || `Tools, files, and courses from ${brand.name.trim()}.`;
+  const blogDeck = text(brand.orisis_blog_deck) || "Longer notes from the journal.";
   const aboutLines = text(brand.orisis_about).split(/\n+/).filter(Boolean);
-  const aboutLine = text(brand.orisis_about_line) || aboutLines[0] || "A shop with a point of view.";
-  const story = text(brand.orisis_about_line) ? aboutLines : aboutLines.slice(1);
+  const aboutLine = text(brand.orisis_about_line) || "A shop with a point of view.";
+  const story = aboutLines;
   const portrait = text(brand.banner_url) || text(brand.logo_url);
   const displayName = brand.name.trim();
 
@@ -234,7 +236,7 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
         <section className="or-block" id="work">
           <p className="or-eye">Resources</p>
           <h2>The work</h2>
-          <p className="or-deck">Tools, files, and courses from {brand.name.trim()}.</p>
+          <p className="or-deck">{workDeck}</p>
           <div className="or-resources">
             {items.map((product) => {
               const blurb = leadCopy(overviewOf(product, "Open the page for the full overview."));
@@ -268,7 +270,7 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
         <section className="or-block" id="journal">
           <p className="or-eye">The blog</p>
           <h2>Explore your curiosity</h2>
-          <p className="or-deck">Longer notes from the journal.</p>
+          <p className="or-deck">{blogDeck}</p>
           <div className="or-posts">
             {posts.slice(0, shown).map((article) => (
               <article key={article.handle}>

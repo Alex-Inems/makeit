@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { PhotoCrop } from "@/components/admin/photo-crop";
 
 export function ImageUpload({
   label,
@@ -20,9 +21,9 @@ export function ImageUpload({
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [cropFile, setCropFile] = useState<File | null>(null);
 
-  async function onFile(file: File | null) {
-    if (!file) return;
+  async function upload(file: File) {
     setBusy(true);
     setError("");
     const body = new FormData();
@@ -45,7 +46,28 @@ export function ImageUpload({
       <button type="button" className={`onboard-photo${kind === "banner" ? " is-banner" : " is-logo"}`} onClick={() => input.current?.click()}>
         {value ? <img src={value} alt="" /> : <span>{busy ? "Uploading…" : hint || "Tap to add a photo"}</span>}
       </button>
-      <input ref={input} type="file" accept="image/*" className="onboard-sr-file" onChange={(event) => void onFile(event.target.files?.[0] || null)} />
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        className="onboard-sr-file"
+        onChange={(event) => {
+          const file = event.target.files?.[0] || null;
+          event.target.value = "";
+          if (file) setCropFile(file);
+        }}
+      />
+      {cropFile ? (
+        <PhotoCrop
+          file={cropFile}
+          aspect={kind === "banner" ? 16 / 9 : 1}
+          onCancel={() => setCropFile(null)}
+          onDone={(file) => {
+            setCropFile(null);
+            void upload(file);
+          }}
+        />
+      ) : null}
       {error ? <p className="mt-1 text-[12px] text-danger">{error}</p> : null}
     </div>
   );

@@ -461,17 +461,15 @@ body:has(.store-app.is-store-orisis) {
   text-align: center;
 }
 
-.or-made {
-  margin: 0.55rem 0 0;
-  color: #cfcfcf;
+.or-foot .or-made,
+.or-foot .or-made a,
+.store-app.is-store-orisis.is-light .or-made,
+.store-app.is-store-orisis.is-light .or-made a {
+  margin-top: 0.55rem;
+  color: #ff751f;
   font-size: 14px;
   text-align: center;
-}
-
-.or-made a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-color: #ff751f;
 }
 
 .or-foot h2 {
@@ -773,4 +771,16 @@ body:has(.store-app.is-store-orisis.is-light),
 .store-app.is-store-orisis.is-light .or-chips a.is-on {
   background: #111;
   color: #fff;
+}
+
+.store-app.is-store-orisis .or-made,
+.store-app.is-store-orisis .or-made a,
+.store-app.is-store-orisis.is-light .or-made,
+.store-app.is-store-orisis.is-light .or-made a {
+  color: #ff751f;
+}
+
+.store-app.is-store-orisis .or-made a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }

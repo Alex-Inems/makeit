@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PhotoCrop } from "@/components/admin/photo-crop";
 
 export type ProductImage = { id: string; src: string; alt?: string | null };
 export type PendingMedia = { key: string; file?: File; url?: string; preview?: string };
@@ -34,6 +35,7 @@ export function MediaPicker({
   const [error, setError] = useState("");
   const [items, setItems] = useState(media);
   const [uploading, setUploading] = useState<Array<{ key: string; preview: string }>>([]);
+  const [cropQueue, setCropQueue] = useState<File[]>([]);
   const queued = pending ?? [];
 
   useEffect(() => {
@@ -73,14 +75,16 @@ export function MediaPicker({
     }
   }
 
-  async function addFiles(list: FileList | File[]) {
+  function addFiles(list: FileList | File[]) {
+    const images = Array.from(list).filter((file) => file.type.startsWith("image/"));
+    if (images.length) setCropQueue((current) => [...current, ...images]);
+  }
+
+  async function addCropped(file: File) {
     setBusy(true);
     setError("");
     try {
-      for (const file of Array.from(list)) {
-        if (!file.type.startsWith("image/")) continue;
-        await uploadFile(file);
-      }
+      await uploadFile(file);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not upload image");
     } finally {
@@ -223,6 +227,17 @@ export function MediaPicker({
           </button>
         </div>
       </details>
+      {cropQueue[0] ? (
+        <PhotoCrop
+          file={cropQueue[0]}
+          aspect={1}
+          onCancel={() => setCropQueue((current) => current.slice(1))}
+          onDone={(file) => {
+            setCropQueue((current) => current.slice(1));
+            void addCropped(file);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

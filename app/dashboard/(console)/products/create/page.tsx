@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { PhotoCrop } from "@/components/admin/photo-crop";
 import { compactImageFile } from "@/lib/media/compact-image";
 import { formatMoney, formatNairaInput, nairaToKobo, parseNaira } from "@/lib/shop/money";
 import { unitProfit } from "@/lib/shop/profit";
@@ -293,6 +294,7 @@ function CreateProductForm() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
+  const [cropQueue, setCropQueue] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [digitalFile, setDigitalFile] = useState<File | null>(null);
   const [advanced, setAdvanced] = useState(false);
@@ -387,12 +389,19 @@ function CreateProductForm() {
     }
   }
 
-  async function pickPhotos(list: FileList | null) {
+  function pickPhotos(list: FileList | null) {
     const raw = list ? [...list].filter((file) => file.type.startsWith("image/") && file.size > 0) : [];
-    const next = await Promise.all(raw.slice(0, 6).map((file) => compactImageFile(file)));
+    if (!raw.length) return;
     previews.forEach((url) => URL.revokeObjectURL(url));
-    setPhotos(next);
-    setPreviews(next.map((file) => URL.createObjectURL(file)));
+    setPhotos([]);
+    setPreviews([]);
+    setCropQueue(raw.slice(0, 6));
+  }
+
+  async function addCroppedPhoto(file: File) {
+    const next = await compactImageFile(file);
+    setPhotos((current) => [...current, next].slice(0, 6));
+    setPreviews((current) => [...current, URL.createObjectURL(next)].slice(0, 6));
   }
 
   function typeDetails(form: FormData) {
@@ -647,7 +656,18 @@ function CreateProductForm() {
               </>
             )}
           </button>
-          <input ref={photoInput} type="file" accept="image/*" multiple className="hidden" onChange={(event) => void pickPhotos(event.target.files)} />
+          <input ref={photoInput} type="file" accept="image/*" multiple className="hidden" onChange={(event) => { pickPhotos(event.target.files); event.target.value = ""; }} />
+          {cropQueue[0] ? (
+            <PhotoCrop
+              file={cropQueue[0]}
+              aspect={1}
+              onCancel={() => setCropQueue((current) => current.slice(1))}
+              onDone={(file) => {
+                setCropQueue((current) => current.slice(1));
+                void addCroppedPhoto(file);
+              }}
+            />
+          ) : null}
         </div>
       </section>
 

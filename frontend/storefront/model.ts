@@ -107,6 +107,8 @@ export type StoreBrand = {
   font?: string;
   orisis_about?: string;
   orisis_about_line?: string;
+  orisis_work_deck?: string;
+  orisis_blog_deck?: string;
   theme_mode?: string;
   city: string | null;
   email: string | null;
