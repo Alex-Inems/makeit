@@ -22,7 +22,27 @@ type BrandJson = {
   store_look?: string;
   show_featured?: boolean;
   show_bio?: boolean;
+  ukema_greeting?: string;
+  ukema_offer_title?: string;
+  ukema_offer_body?: string;
+  ukema_offer_button?: string;
+  ukema_offer_url?: string;
+  ukema_press?: string;
+  ukema_help_heading?: string;
+  ukema_about_heading?: string;
+  ukema_posts_heading?: string;
+  ukema_news_heading?: string;
+  ukema_news_body?: string;
+  ukema_youtube?: string;
+  ukema_instagram?: string;
+  ukema_tiktok?: string;
+  ukema_x?: string;
+  ukema_linkedin?: string;
 };
+
+function ukemaText(value: unknown) {
+  return String(value || "").trim();
+}
 
 function heroStyle(value?: string): "classic" | "promo" {
   return value === "promo" ? "promo" : "classic";
@@ -51,6 +71,22 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     store_look: brand.store_look || "tuntun",
     show_featured: brand.show_featured !== false,
     show_bio: brand.show_bio !== false,
+    ukema_greeting: ukemaText(brand.ukema_greeting),
+    ukema_offer_title: ukemaText(brand.ukema_offer_title),
+    ukema_offer_body: ukemaText(brand.ukema_offer_body),
+    ukema_offer_button: ukemaText(brand.ukema_offer_button),
+    ukema_offer_url: ukemaText(brand.ukema_offer_url),
+    ukema_press: ukemaText(brand.ukema_press),
+    ukema_help_heading: ukemaText(brand.ukema_help_heading),
+    ukema_about_heading: ukemaText(brand.ukema_about_heading),
+    ukema_posts_heading: ukemaText(brand.ukema_posts_heading),
+    ukema_news_heading: ukemaText(brand.ukema_news_heading),
+    ukema_news_body: ukemaText(brand.ukema_news_body),
+    ukema_youtube: ukemaText(brand.ukema_youtube),
+    ukema_instagram: ukemaText(brand.ukema_instagram),
+    ukema_tiktok: ukemaText(brand.ukema_tiktok),
+    ukema_x: ukemaText(brand.ukema_x),
+    ukema_linkedin: ukemaText(brand.ukema_linkedin),
     city: shop.city,
     email: shop.customer_email || shop.email,
     payments: pay.supported,

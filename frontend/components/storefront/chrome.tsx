@@ -78,7 +78,8 @@ function StoreChromeInner({
   const template2 = template === "2";
   const editorial = isEditorialLook(shop.store_look);
   const catalogLabel =
-    shop.store_look === "folio" ? "Library" : shop.store_look === "akoko" ? "Sessions" : shop.store_look === "campus" ? "Courses" : "Catalog";
+    shop.store_look === "folio" ? "Library" : shop.store_look === "akoko" ? "Sessions" : shop.store_look === "campus" ? "Courses" : shop.store_look === "ukema" ? "Shop" : "Catalog";
+  const ukema = shop.store_look === "ukema";
   const [menuOpen, setMenuOpen] = useState(false);
 
   const storeHandle = shop.handle || null;
@@ -299,6 +300,7 @@ function StoreChromeInner({
               <nav className="fr-nav" aria-label="Primary">
                 <Link href={href("/")}>Home</Link>
                 <Link href={href("/collections/all")}>{catalogLabel}</Link>
+                {ukema ? <Link href={href("/blogs/news")}>Writing</Link> : null}
                 <Link href={href("/policies/contact-information")}>Contact</Link>
               </nav>
               <div className="fr-header-actions">
@@ -327,6 +329,11 @@ function StoreChromeInner({
                 <Link href={href("/collections/all")} onClick={() => setMenuOpen(false)}>
                   {catalogLabel}
                 </Link>
+                {ukema ? (
+                  <Link href={href("/blogs/news")} onClick={() => setMenuOpen(false)}>
+                    Writing
+                  </Link>
+                ) : null}
                 <Link href={href("/search")} onClick={() => setMenuOpen(false)}>
                   Search
                 </Link>

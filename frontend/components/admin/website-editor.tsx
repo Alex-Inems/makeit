@@ -17,6 +17,25 @@ export function WebsiteEditor() {
   const [description, setDescription] = useState("");
   const [cta, setCta] = useState("Shop products");
   const [heroStyle, setHeroStyle] = useState<"classic" | "promo">("classic");
+  const [look, setLook] = useState("tuntun");
+  const [ukema, setUkema] = useState({
+    greeting: "",
+    offerTitle: "",
+    offerBody: "",
+    offerButton: "",
+    offerUrl: "",
+    press: "",
+    helpHeading: "",
+    aboutHeading: "",
+    postsHeading: "",
+    newsHeading: "",
+    newsBody: "",
+    youtube: "",
+    instagram: "",
+    tiktok: "",
+    x: "",
+    linkedin: "",
+  });
   const [color, setColor] = useState("#E87B45");
   const [video, setVideo] = useState("");
   const [poster, setPoster] = useState("");
@@ -42,6 +61,25 @@ export function WebsiteEditor() {
         setPoster(brand.video_poster_url || "");
         setCta(brand.cta_label || "Shop products");
         setHeroStyle(brand.hero_style === "promo" ? "promo" : "classic");
+        setLook(String(brand.store_look || "tuntun"));
+        setUkema({
+          greeting: brand.ukema_greeting || "",
+          offerTitle: brand.ukema_offer_title || "",
+          offerBody: brand.ukema_offer_body || "",
+          offerButton: brand.ukema_offer_button || "",
+          offerUrl: brand.ukema_offer_url || "",
+          press: brand.ukema_press || "",
+          helpHeading: brand.ukema_help_heading || "",
+          aboutHeading: brand.ukema_about_heading || "",
+          postsHeading: brand.ukema_posts_heading || "",
+          newsHeading: brand.ukema_news_heading || "",
+          newsBody: brand.ukema_news_body || "",
+          youtube: brand.ukema_youtube || "",
+          instagram: brand.ukema_instagram || "",
+          tiktok: brand.ukema_tiktok || "",
+          x: brand.ukema_x || "",
+          linkedin: brand.ukema_linkedin || "",
+        });
       });
   }, []);
 
@@ -62,8 +100,24 @@ export function WebsiteEditor() {
             video_url: video,
             video_poster_url: poster,
             cta_label: cta.trim() || "Shop products",
-            cta_url: "#products",
+            cta_url: ukema.offerUrl.trim() || "#products",
             hero_style: heroStyle,
+            ukema_greeting: ukema.greeting.trim(),
+            ukema_offer_title: ukema.offerTitle.trim(),
+            ukema_offer_body: ukema.offerBody.trim(),
+            ukema_offer_button: ukema.offerButton.trim(),
+            ukema_offer_url: ukema.offerUrl.trim(),
+            ukema_press: ukema.press.trim(),
+            ukema_help_heading: ukema.helpHeading.trim(),
+            ukema_about_heading: ukema.aboutHeading.trim(),
+            ukema_posts_heading: ukema.postsHeading.trim(),
+            ukema_news_heading: ukema.newsHeading.trim(),
+            ukema_news_body: ukema.newsBody.trim(),
+            ukema_youtube: ukema.youtube.trim(),
+            ukema_instagram: ukema.instagram.trim(),
+            ukema_tiktok: ukema.tiktok.trim(),
+            ukema_x: ukema.x.trim(),
+            ukema_linkedin: ukema.linkedin.trim(),
           },
         },
       }),
@@ -141,6 +195,60 @@ export function WebsiteEditor() {
             <input className={inputClass} value={cta} onChange={(event) => setCta(event.target.value)} />
           </Field>
         </Card>
+        {look === "ukema" ? (
+          <Card className="space-y-3 p-4">
+            <h2 className="text-[15px] font-semibold">Ukema homepage</h2>
+            <p className="text-[13px] text-muted">
+              Greeting, portrait, and about use the fields above. Collections become the help cards. Products become the featured offer and the shop spotlight. Blog posts become the writing list.
+            </p>
+            <Field label="Greeting">
+              <input className={inputClass} value={ukema.greeting} placeholder="Hey friends" onChange={(event) => setUkema({ ...ukema, greeting: event.target.value })} />
+            </Field>
+            <Field label="Featured offer title">
+              <input className={inputClass} value={ukema.offerTitle} placeholder="Uses your first product when empty" onChange={(event) => setUkema({ ...ukema, offerTitle: event.target.value })} />
+            </Field>
+            <Field label="Featured offer">
+              <textarea className={areaClass} value={ukema.offerBody} onChange={(event) => setUkema({ ...ukema, offerBody: event.target.value })} />
+            </Field>
+            <Field label="Featured button">
+              <input className={inputClass} value={ukema.offerButton} onChange={(event) => setUkema({ ...ukema, offerButton: event.target.value })} />
+            </Field>
+            <Field label="Featured link">
+              <input className={inputClass} value={ukema.offerUrl} placeholder="/products/your-product" onChange={(event) => setUkema({ ...ukema, offerUrl: event.target.value })} />
+            </Field>
+            <Field label="As featured in">
+              <textarea className={areaClass} value={ukema.press} placeholder="One name per line" onChange={(event) => setUkema({ ...ukema, press: event.target.value })} />
+            </Field>
+            <Field label="Help heading">
+              <input className={inputClass} value={ukema.helpHeading} placeholder="How can I help you?" onChange={(event) => setUkema({ ...ukema, helpHeading: event.target.value })} />
+            </Field>
+            <Field label="About heading">
+              <input className={inputClass} value={ukema.aboutHeading} onChange={(event) => setUkema({ ...ukema, aboutHeading: event.target.value })} />
+            </Field>
+            <Field label="Writing heading">
+              <input className={inputClass} value={ukema.postsHeading} placeholder="Latest writing" onChange={(event) => setUkema({ ...ukema, postsHeading: event.target.value })} />
+            </Field>
+            <Field label="Newsletter heading">
+              <input className={inputClass} value={ukema.newsHeading} onChange={(event) => setUkema({ ...ukema, newsHeading: event.target.value })} />
+            </Field>
+            <Field label="Newsletter note">
+              <textarea className={areaClass} value={ukema.newsBody} onChange={(event) => setUkema({ ...ukema, newsBody: event.target.value })} />
+            </Field>
+            {(
+              [
+                ["youtube", "YouTube"],
+                ["instagram", "Instagram"],
+                ["tiktok", "TikTok"],
+                ["x", "X"],
+                ["linkedin", "LinkedIn"],
+              ] as const
+            ).map(([key, label]) => (
+              <Field key={key} label={label}>
+                <input className={inputClass} value={ukema[key]} placeholder="https://" onChange={(event) => setUkema({ ...ukema, [key]: event.target.value })} />
+              </Field>
+            ))}
+          </Card>
+        ) : null}
         <Card className="p-4">
           <VideoField url={video} poster={poster} onChange={(next) => { setVideo(next.url); setPoster(next.poster); }} />
         </Card>

@@ -20,6 +20,22 @@ function Product({ src, title, price }: { src: string; title: string; price: str
 }
 
 export function TemplateThumb({ id, name }: { id: string; name: string }) {
+  if (id === "ukema") {
+    return (
+      <div className="flex h-full flex-col bg-white px-2 py-2 text-[#1c1917]">
+        <p className="text-[11px] font-semibold">Hey friends</p>
+        <p className="text-[8px] text-[#78716c]">{name}</p>
+        <div className="mt-2 grid grid-cols-[1fr_42px] gap-1">
+          <div className="rounded bg-[#f6f5f3] p-1 text-[7px]">Start here</div>
+          <img src={PHOTOS.portrait} alt="" className="h-10 w-full rounded object-cover" />
+        </div>
+        <div className="mt-1 grid flex-1 grid-cols-2 gap-1">
+          <div className="rounded bg-[#f6f5f3]" />
+          <div className="rounded bg-[#1c1917]" />
+        </div>
+      </div>
+    );
+  }
   if (id === "kyau") {
     return (
       <div className="flex h-full flex-col bg-[#121826] text-white">

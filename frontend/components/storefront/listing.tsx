@@ -18,6 +18,7 @@ import { FormrestCatalog, FormrestHome } from "./formrest/home";
 import { FolioCatalog, FolioHome } from "./looks/folio";
 import { AkokoCatalog, AkokoHome } from "./looks/akoko";
 import { CampusCatalog, CampusHome } from "./looks/campus";
+import { UkemaCatalog, UkemaHome, type UkemaArticle } from "./looks/ukema";
 import { useStoreTemplate } from "@/lib/storefront/use-store-template";
 import { parseStoreLook } from "@/lib/storefront/templates";
 
@@ -38,6 +39,7 @@ export function ProductListing(props: Parameters<typeof ClassicProductListing>[0
   if (look === "folio") return props.hero ? <FolioHome {...props} /> : <FolioCatalog {...props} />;
   if (look === "akoko") return props.hero ? <AkokoHome {...props} /> : <AkokoCatalog {...props} />;
   if (look === "campus") return props.hero ? <CampusHome {...props} /> : <CampusCatalog {...props} />;
+  if (look === "ukema") return props.hero ? <UkemaHome {...props} /> : <UkemaCatalog {...props} />;
   if (template === "2") return <Template2Listing {...props} />;
   return <ClassicProductListing {...props} />;
 }
@@ -56,6 +58,7 @@ function ClassicProductListing({
   onRetry,
   onCollectionChange,
 }: {
+  articles?: UkemaArticle[];
   heading: string;
   products: StoreProduct[];
   collections: StoreCollection[];

@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { getStorefrontBrand } from "@/lib/storefront/brand";
 import { applyPreviewLook } from "@/lib/storefront/templates";
 import type { StoreCollection, StoreProduct } from "@/lib/storefront/model";
+import type { UkemaArticle } from "@/components/storefront/looks/ukema";
 import { getHomeCatalog, storefrontReady } from "@/lib/shop/storefront";
 
 export default function OnlineStoreHome() {
@@ -65,6 +66,7 @@ async function StoreHome() {
       brand={brand}
       hero
       hasMore={Boolean(catalog.hasMore)}
+      articles={(catalog.articles ?? []) as UkemaArticle[]}
     />
   );
 }
