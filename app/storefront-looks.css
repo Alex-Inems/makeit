@@ -331,13 +331,13 @@ body:has(.store-app.is-store-ukema) {
 .cp-card-blurb {
   display: -webkit-box;
   overflow: hidden;
-  min-height: calc(1.45em * 3);
+  min-height: calc(1.45em * 2);
   color: #3d4d6b;
   font-size: 14px;
   font-weight: 400;
   line-height: 1.45;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
 }
 
 .cp-card-count {

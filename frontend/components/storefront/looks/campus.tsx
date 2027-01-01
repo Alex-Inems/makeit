@@ -216,5 +216,5 @@ export function CampusFooter({
 }
 
 export function CampusCatalog(props: ListingProps) {
-  return <LookCatalog {...props} prefix="cp" kicker="Catalog" />;
+  return <LookCatalog {...props} prefix="cp" kicker="Catalog" detail />;
 }

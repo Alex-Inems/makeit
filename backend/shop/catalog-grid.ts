@@ -2,7 +2,7 @@ import "server-only";
 
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { customerProductPrices } from "@/lib/shop/price-fees";
-import { listableProducts } from "@/lib/storefront/model";
+import { listableProducts, type StoreProduct } from "@/lib/storefront/model";
 import { GRID_PAGE, catalogPageRange, catalogSearch, pageFromRows, type GridSort } from "./catalog-page";
 
 type ShopDb = ReturnType<typeof supabaseAdmin>;
@@ -50,7 +50,7 @@ export async function listStoreProducts(
     seen.add(id);
     return true;
   });
-  const page = pageFromRows(listableProducts((unique as Array<{ product_media?: Array<{ src?: string | null }> | null }>) ?? []));
+  const page = pageFromRows(listableProducts(unique as unknown as StoreProduct[]));
   const products = page.items.map((product) => customerProductPrices(product));
   const counts = await salesCounts(db, shopId, products.map((product) => product.id).filter((id): id is string => Boolean(id)));
   return {

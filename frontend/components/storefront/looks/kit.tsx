@@ -142,13 +142,14 @@ export function LookCatalog({
   brand,
   prefix,
   kicker,
+  detail = false,
   activeCollection = "all",
   initialQuery = "",
   loading = false,
   error = "",
   onRetry,
   onCollectionChange,
-}: ListingProps & { prefix: string; kicker: string }) {
+}: ListingProps & { prefix: string; kicker: string; detail?: boolean }) {
   const href = useStoreHref();
   const [query, setQuery] = useState(initialQuery);
   const chips = collections.filter((item) => item.handle !== "all");
@@ -193,7 +194,7 @@ export function LookCatalog({
         ) : visible.length ? (
           <div className={`${prefix}-grid`}>
             {visible.map((product) => (
-              <LookCard key={product.handle} product={product} currency={brand.currency} prefix={prefix} />
+              <LookCard key={product.handle} product={product} currency={brand.currency} prefix={prefix} detail={detail} />
             ))}
           </div>
         ) : (
