@@ -40,7 +40,7 @@ export function ImageUpload({
   }
 
   return (
-    <div>
+    <div className="relative">
       {name ? <input type="hidden" name={name} value={value} /> : null}
       <p className="mb-2 text-[15px] font-medium md:text-[13px]">{label}</p>
       <button type="button" className={`onboard-photo${kind === "banner" ? " is-banner" : " is-logo"}`} onClick={() => input.current?.click()}>

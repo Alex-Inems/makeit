@@ -1763,10 +1763,13 @@ a.onboard-back {
 .onboard-sr,
 .onboard-sr-file {
   position: absolute;
+  left: 0;
+  top: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
+  pointer-events: none;
 }
 
 .onboard-done .onboard-title {

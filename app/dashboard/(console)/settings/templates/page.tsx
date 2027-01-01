@@ -268,7 +268,7 @@ export default function Page() {
                 Select a template that best suits your store&apos;s style. You can customize colors and sections in the next steps.
               </p>
             </div>
-            <button type="button" disabled={busy} className="h-11 rounded-none bg-[#ff751f] px-5 text-[15px] font-semibold text-white disabled:opacity-70" onClick={() => void save()}>
+            <button type="button" disabled={busy} className="h-11 rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white disabled:opacity-70" onClick={() => void save()}>
               {busy ? "Updating…" : "Update Template"}
             </button>
           </div>
@@ -407,7 +407,7 @@ export default function Page() {
               <ImageUpload label="Store Hero Banner" hint="Click to select file from File Manager Or upload new file" value={banner} kind="banner" onUrl={setBanner} />
             </>
           )}
-          <button type="button" disabled={busy} className="h-11 rounded-none bg-[#ff751f] px-5 text-[15px] font-semibold text-white disabled:opacity-70" onClick={() => void save()}>
+          <button type="button" disabled={busy} className="h-11 rounded-[4px] bg-[#ff751f] px-5 text-[15px] font-semibold text-white disabled:opacity-70" onClick={() => void save()}>
             {busy ? "Updating…" : "Update"}
           </button>
         </section>
@@ -505,7 +505,7 @@ export default function Page() {
           <button
             type="button"
             disabled={busy}
-            className="h-11 rounded-none bg-[#ff751f] px-5 text-[15px] font-semibold text-white disabled:opacity-70"
+            className="h-11 rounded-[4px] bg-[#ff751f] px-5 text-[15px] font-semibold text-white disabled:opacity-70"
             onClick={() => {
               const links = {
                 ukema_youtube: socials.youtube.trim(),
@@ -574,7 +574,7 @@ export default function Page() {
               <span className="mt-1 block text-[15px] font-normal text-[#667085]">Removes “Made with Yangaa” from the bottom of the store.</span>
             </span>
           </label>
-          <button type="button" disabled={busy} className="h-11 rounded-none bg-[#ff751f] px-5 text-[15px] font-semibold text-white disabled:opacity-70" onClick={() => void save()}>
+          <button type="button" disabled={busy} className="h-11 rounded-[4px] bg-[#ff751f] px-5 text-[15px] font-semibold text-white disabled:opacity-70" onClick={() => void save()}>
             {busy ? "Updating…" : "Update"}
           </button>
         </section>

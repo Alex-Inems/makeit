@@ -190,8 +190,9 @@ export async function DELETE(request: Request) {
     const id = url.searchParams.get("id");
     if (type !== "articles" || !id) return Response.json({ error: "Unknown resource" }, { status: 400 });
     const shop = await getShop();
-    const { error } = await supabaseAdmin().from("articles").delete().eq("id", id).eq("shop_id", shop.id);
+    const { data, error } = await supabaseAdmin().from("articles").delete().eq("id", id).eq("shop_id", shop.id).select("id");
     if (error) return shopError(error);
+    if (!data?.length) return Response.json({ error: "Could not delete the post" }, { status: 404 });
     return Response.json({ ok: true });
   } catch (error) {
     return shopError(error as { message?: string });
