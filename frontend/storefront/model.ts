@@ -3,6 +3,7 @@ export type StoreMedia = {
   src?: string | null;
   alt?: string | null;
   position?: number | null;
+  media_type?: string | null;
 };
 
 export type InventoryLevel = { available?: number | null };
@@ -183,8 +184,17 @@ export function sortedMedia(product: { product_media?: StoreMedia[] | null }) {
     .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
 }
 
+export function isVideoMedia(item: { src?: string | null; media_type?: string | null }) {
+  if ((item.media_type || "").toLowerCase() === "video") return true;
+  return /\.(mp4|webm)(\?|#|$)/i.test(item.src || "");
+}
+
+export function imageMedia(product: { product_media?: StoreMedia[] | null }) {
+  return sortedMedia(product).filter((item) => item.src && !isVideoMedia(item));
+}
+
 export function productHasImage(product: { product_media?: StoreMedia[] | null } | null | undefined) {
-  return Boolean(product && sortedMedia(product).length);
+  return Boolean(product && imageMedia(product).length);
 }
 
 export function listableProducts<T extends { product_media?: StoreMedia[] | null }>(products: T[] | null | undefined) {
@@ -234,7 +244,7 @@ export function whatsappHref(phone?: string | null, text?: string) {
 export { paymentLabel } from "@/lib/shop/payments";
 
 const PRODUCT_RELATIONS =
-  "product_variants(id, title, price, compare_at_price, option1, option2, option3, image_id, position, requires_shipping, inventory_items(inventory_levels(available))), product_media(id, src, alt, position), product_options(name, position, product_option_values(value, position))";
+  "product_variants(id, title, price, compare_at_price, option1, option2, option3, image_id, position, requires_shipping, inventory_items(inventory_levels(available))), product_media(id, src, alt, position, media_type), product_options(name, position, product_option_values(value, position))";
 
 /**
  * Catalog select without digital columns.

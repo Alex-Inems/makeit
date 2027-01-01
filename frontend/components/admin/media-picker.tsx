@@ -3,7 +3,11 @@
 import { useEffect, useState } from "react";
 import { PhotoCrop } from "@/components/admin/photo-crop";
 
-export type ProductImage = { id: string; src: string; alt?: string | null };
+export type ProductImage = { id: string; src: string; alt?: string | null; media_type?: string | null };
+
+function isVideo(item: { src?: string; media_type?: string | null }) {
+  return item.media_type === "video" || /\.(mp4|webm)(\?|#|$)/i.test(item.src || "");
+}
 export type PendingMedia = { key: string; file?: File; url?: string; preview?: string };
 
 function withCacheBust(src: string) {
@@ -76,8 +80,23 @@ export function MediaPicker({
   }
 
   function addFiles(list: FileList | File[]) {
-    const images = Array.from(list).filter((file) => file.type.startsWith("image/"));
+    const files = Array.from(list);
+    const videos = files.filter((file) => file.type.startsWith("video/") || /\.(mp4|webm)$/i.test(file.name));
+    const images = files.filter((file) => file.type.startsWith("image/"));
+    if (videos.length) void addVideos(videos);
     if (images.length) setCropQueue((current) => [...current, ...images]);
+  }
+
+  async function addVideos(files: File[]) {
+    setBusy(true);
+    setError("");
+    try {
+      for (const file of files) await uploadFile(file);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not upload video");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function addCropped(file: File) {
@@ -151,20 +170,24 @@ export function MediaPicker({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[15px] font-semibold">Photos</h2>
+        <h2 className="text-[15px] font-semibold">Photos and videos</h2>
         {busy ? <span className="text-[12px] text-muted">Saving…</span> : null}
       </div>
       {error ? <p className="text-[13px] text-danger">{error}</p> : null}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
         {items.map((item, index) => (
           <figure key={item.id} className="relative overflow-hidden rounded-lg bg-[#f1f1f1]">
-            <img
-              src={item.src}
-              alt={item.alt || `Product image ${index + 1}`}
-              className="aspect-square w-full object-cover"
-              loading="eager"
-              decoding="async"
-            />
+            {isVideo(item) ? (
+              <video src={item.src} className="aspect-square w-full object-cover" muted playsInline preload="metadata" />
+            ) : (
+              <img
+                src={item.src}
+                alt={item.alt || `Product image ${index + 1}`}
+                className="aspect-square w-full object-cover"
+                loading="eager"
+                decoding="async"
+              />
+            )}
             <button
               type="button"
               className="absolute top-2 right-2 min-h-11 rounded-full bg-white/90 px-3 text-[12px] font-medium shadow"
@@ -194,6 +217,21 @@ export function MediaPicker({
             </button>
           </figure>
         ))}
+        <label className="col-span-2 grid min-h-[88px] w-full cursor-pointer place-items-center rounded-lg border border-dashed border-[#8a8a8a] bg-[#fafafa] px-3 py-4 text-center text-[14px] sm:col-span-1 sm:min-h-[132px] sm:py-6 md:text-[13px]">
+          <span>
+            <span className="block font-medium">Add a video</span>
+            <span className="mt-1 block text-[12px] text-muted">MP4 or WEBM, up to 50MB</span>
+          </span>
+          <input
+            type="file"
+            accept="video/mp4,video/webm,.mp4,.webm"
+            className="sr-only"
+            onChange={(event) => {
+              if (event.target.files?.length) void addFiles(event.target.files);
+              event.target.value = "";
+            }}
+          />
+        </label>
         <label className="col-span-2 grid min-h-[88px] w-full cursor-pointer place-items-center rounded-lg border border-dashed border-[#8a8a8a] bg-[#fafafa] px-3 py-4 text-center text-[14px] sm:col-span-1 sm:min-h-[132px] sm:py-6 md:text-[13px]">
           <span>
             <span className="block font-medium">Add a photo</span>

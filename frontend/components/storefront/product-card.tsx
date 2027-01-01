@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type MouseEvent } from "react";
 import { discountPercent, formatMoney } from "@/lib/shop/money";
-import { primaryVariant, productPurchasable, sortedMedia, type StoreProduct } from "@/lib/storefront/model";
+import { imageMedia, primaryVariant, productPurchasable, type StoreProduct } from "@/lib/storefront/model";
 import { storeFetch } from "@/lib/storefront/client";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { prefersReducedMotion } from "@/lib/storefront/defaults";
@@ -34,7 +34,7 @@ export function ProductCard({
   const variant = primaryVariant(product);
   const price = variant?.price ?? 0;
   const compare = variant?.compare_at_price ?? null;
-  const photos = sortedMedia(product).filter((item): item is typeof item & { src: string } => Boolean(item.src));
+  const photos = imageMedia(product).filter((item): item is typeof item & { src: string } => Boolean(item.src));
   const [frame, setFrame] = useState(0);
   useEffect(() => {
     if (photos.length < 2 || prefersReducedMotion()) return;

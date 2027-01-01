@@ -1,7 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireAdmin, shopError } from "@/lib/shop/guard";
 import { getShop } from "@/lib/shop/shop";
-import { safeImageUrl, uploadShopImage } from "@/lib/shop/upload";
+import { safeImageUrl, uploadProductVideo, uploadShopImage } from "@/lib/shop/upload";
 
 async function ownedProduct(productId: string) {
   const shop = await getShop();
@@ -33,22 +33,26 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const type = request.headers.get("content-type") || "";
     let src = "";
     let alt = "";
+    let mediaType = "image";
     if (type.includes("multipart/form-data")) {
       const form = await request.formData();
       const file = form.get("file");
       alt = String(form.get("alt") || "");
-      if (!(file instanceof File)) return Response.json({ error: "Choose an image." }, { status: 400 });
-      src = await uploadShopImage(owned.shop.id, file);
+      if (!(file instanceof File)) return Response.json({ error: "Choose a photo or video." }, { status: 400 });
+      const video = file.type.startsWith("video/") || /\.(mp4|webm)$/i.test(file.name);
+      mediaType = video ? "video" : "image";
+      src = video ? await uploadProductVideo(owned.shop.id, file) : await uploadShopImage(owned.shop.id, file);
     } else {
       const body = await request.json();
       src = safeImageUrl(String(body.url || body.src || ""));
       alt = String(body.alt || "");
-      if (!src) return Response.json({ error: "Enter an image URL." }, { status: 400 });
+      if (!src) return Response.json({ error: "Enter a photo or video URL." }, { status: 400 });
+      mediaType = body.media_type === "video" || /\.(mp4|webm)(\?|#|$)/i.test(src) ? "video" : "image";
     }
     const position = await nextPosition(id);
     const { data, error } = await owned.db
       .from("product_media")
-      .insert({ product_id: id, src, alt: alt || null, position, media_type: "image" })
+      .insert({ product_id: id, src, alt: alt || null, position, media_type: mediaType })
       .select("*")
       .single();
     if (error) return shopError(error);

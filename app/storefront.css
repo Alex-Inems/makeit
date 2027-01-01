@@ -2157,11 +2157,13 @@ body:has(.store-app.is-light) {
   scroll-snap-align: start;
 }
 
-.sf-gallery-slide img {
+.sf-gallery-slide img,
+.sf-gallery-slide video {
   width: 100%;
   height: 100%;
   max-height: 70vh;
   object-fit: cover;
+  background: #111;
 }
 
 .sf-title {
@@ -3574,7 +3576,8 @@ body:has(.store-app.is-light) {
   border-color: var(--primary, #111827);
 }
 
-.sf-gallery-thumb img {
+.sf-gallery-thumb img,
+.sf-gallery-thumb video {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -3611,7 +3614,8 @@ body:has(.store-app.is-light) {
   place-items: center;
 }
 
-.sf-lightbox-stage img {
+.sf-lightbox-stage img,
+.sf-lightbox-stage video {
   max-width: 100%;
   max-height: 100%;
   width: auto;

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { formatMoney } from "@/lib/shop/money";
-import { primaryVariant, sortedMedia, stripHtml, variantStock, type StoreProduct, type StoreVariant } from "@/lib/storefront/model";
+import { imageMedia, primaryVariant, stripHtml, variantStock, type StoreProduct, type StoreVariant } from "@/lib/storefront/model";
 import { storeFetch } from "@/lib/storefront/client";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { ProductCard } from "./product-card";
@@ -78,7 +78,7 @@ export function ProductSheet({
     };
   }, [pathname, product.handle]);
 
-  const photos = sortedMedia(item).filter((photo): photo is typeof photo & { src: string } => Boolean(photo.src));
+  const photos = imageMedia(item).filter((photo): photo is typeof photo & { src: string } => Boolean(photo.src));
   useEffect(() => {
     if (photos.length < 2) return;
     const timer = window.setInterval(() => {

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "@/lib/storefront/defaults";
-import type { StoreMedia } from "@/lib/storefront/model";
+import { isVideoMedia, type StoreMedia } from "@/lib/storefront/model";
 import { ProductImage, ProductPlaceholder } from "./placeholder";
 
 export function ProductGallery({
@@ -37,6 +37,7 @@ export function ProductGallery({
     if (items.length < 2 || lightbox != null || prefersReducedMotion()) return;
     const timer = window.setInterval(() => {
       setActive((current) => {
+        if (isVideoMedia(items[current] || {})) return current;
         const next = (current + 1) % items.length;
         const node = scroller.current;
         if (node) node.scrollTo({ left: next * node.clientWidth, behavior: "smooth" });
@@ -68,17 +69,23 @@ export function ProductGallery({
   return (
     <div className="sf-gallery-wrap">
       <div className="sf-gallery" ref={scroller} aria-label="Product images">
-        {items.map((item, index) => (
-          <button
-            type="button"
-            className="sf-gallery-slide"
-            key={item.id || `${item.src}-${index}`}
-            onClick={() => setLightbox(index)}
-            aria-label={`View image ${index + 1} larger`}
-          >
-            <ProductImage src={item.src} alt={item.alt || title} lazy={index > 0} priority={index === 0} />
-          </button>
-        ))}
+        {items.map((item, index) =>
+          isVideoMedia(item) ? (
+            <div className="sf-gallery-slide" key={item.id || `${item.src}-${index}`}>
+              <video src={item.src || ""} controls playsInline preload="metadata" />
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="sf-gallery-slide"
+              key={item.id || `${item.src}-${index}`}
+              onClick={() => setLightbox(index)}
+              aria-label={`View image ${index + 1} larger`}
+            >
+              <ProductImage src={item.src} alt={item.alt || title} lazy={index > 0} priority={index === 0} />
+            </button>
+          ),
+        )}
       </div>
 
       {items.length > 1 ? (
@@ -104,7 +111,7 @@ export function ProductGallery({
                 onClick={() => goTo(index)}
                 aria-label={`Show image ${index + 1}`}
               >
-                <ProductImage src={item.src} alt="" lazy />
+                {isVideoMedia(item) ? <video src={item.src || ""} muted playsInline preload="metadata" /> : <ProductImage src={item.src} alt="" lazy />}
               </button>
             ))}
           </div>
@@ -117,7 +124,11 @@ export function ProductGallery({
             Close
           </button>
           <div className="sf-lightbox-stage">
-            <ProductImage src={items[lightbox]?.src} alt={items[lightbox]?.alt || title} priority />
+            {items[lightbox] && isVideoMedia(items[lightbox]) ? (
+              <video src={items[lightbox]?.src || ""} controls autoPlay playsInline />
+            ) : (
+              <ProductImage src={items[lightbox]?.src} alt={items[lightbox]?.alt || title} priority />
+            )}
           </div>
           <div className="sf-lightbox-bar">
             {items.length > 1 ? (

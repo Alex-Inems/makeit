@@ -69,6 +69,15 @@ export async function uploadBrandImage(shopId: string, file: File, kind: "logo" 
   return putPublic(shopId, kind, file, ext, type);
 }
 
+export async function uploadProductVideo(shopId: string, file: File) {
+  if (!file.size) throw new Error("Choose a video.");
+  if (file.size > MAX_HOME_VIDEO_BYTES) throw new Error("Videos must be 50MB or smaller.");
+  const type = file.type || "video/mp4";
+  const ext = VIDEO_TYPES[type] || (file.name.toLowerCase().endsWith(".webm") ? "webm" : file.name.toLowerCase().endsWith(".mp4") ? "mp4" : "");
+  if (!ext) throw new Error("Use an MP4 or WEBM video.");
+  return putPublic(shopId, "products", file, ext, VIDEO_TYPES[type] ? type : ext === "webm" ? "video/webm" : "video/mp4");
+}
+
 export async function uploadHomeVideo(shopId: string, file: File) {
   if (!file.size) throw new Error("Choose a video.");
   if (file.size > MAX_HOME_VIDEO_BYTES) throw new Error("Videos must be 50MB or smaller.");
