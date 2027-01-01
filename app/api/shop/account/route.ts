@@ -87,9 +87,17 @@ export async function GET(request: Request) {
       .eq("customer_id", customer.id as string)
       .order("created_at", { ascending: false });
 
+    const { data: tagRow } = await db.from("customers").select("tags").eq("id", customer.id as string).maybeSingle();
+    const hidden = new Set(
+      (Array.isArray(tagRow?.tags) ? tagRow.tags.map(String) : [])
+        .filter((tag) => tag.startsWith("hidden-order:"))
+        .map((tag) => tag.slice("hidden-order:".length)),
+    );
+    const visible = ((orders ?? []) as CustomerOrderRow[]).filter((order) => !hidden.has(order.id));
+
     return Response.json({
       customer,
-      orders: await withOrderProducts(db, (orders ?? []) as CustomerOrderRow[]),
+      orders: await withOrderProducts(db, visible),
       accountsEnabled,
       checkoutRequiresLogin,
       authConfigured: supabaseAuthConfigured(),
@@ -254,7 +262,7 @@ export async function PATCH(request: NextRequest) {
     if (!shop) return Response.json({ error: "Store not found" }, { status: 404 });
     const email = (await cookies()).get(CUSTOMER_EMAIL_COOKIE)?.value;
     if (!email) return Response.json({ error: "Sign in first." }, { status: 401 });
-    const body = (await request.json().catch(() => ({}))) as { accepts_marketing?: boolean; erase?: boolean };
+    const body = (await request.json().catch(() => ({}))) as { accepts_marketing?: boolean; erase?: boolean; hide_order?: string };
     const db = supabaseAdmin();
     const { data: customer } = await db
       .from("customers")
@@ -264,6 +272,23 @@ export async function PATCH(request: NextRequest) {
       .maybeSingle();
     if (!customer) return Response.json({ error: "Account not found." }, { status: 404 });
     const tags = Array.isArray(customer.tags) ? customer.tags.map(String) : [];
+    const hideOrder = String(body.hide_order || "").trim();
+    if (hideOrder) {
+      const { data: order } = await db
+        .from("orders")
+        .select("id")
+        .eq("id", hideOrder)
+        .eq("shop_id", shop.id)
+        .eq("customer_id", customer.id)
+        .maybeSingle();
+      if (!order) return Response.json({ error: "Order not found." }, { status: 404 });
+      const tag = `hidden-order:${hideOrder}`;
+      if (!tags.includes(tag)) {
+        const { error } = await db.from("customers").update({ tags: [...tags, tag] }).eq("id", customer.id);
+        if (error) return publicShopError(error);
+      }
+      return Response.json({ ok: true });
+    }
     const next: Record<string, unknown> = {
       accepts_marketing: body.erase ? false : Boolean(body.accepts_marketing),
       accepts_marketing_updated_at: new Date().toISOString(),

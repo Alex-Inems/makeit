@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { formatMoney } from "@/lib/shop/money";
 import { storeFetch } from "@/lib/storefront/client";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
@@ -21,7 +21,6 @@ function AccountBody() {
   const pathname = usePathname();
   const storeHref = useStoreHref();
   const router = useRouter();
-  const [privacyNote, setPrivacyNote] = useState("");
   const [data, setData] = useState<{
     customer: { email: string; first_name: string | null; accepts_marketing?: boolean } | null;
     orders: Array<{
@@ -47,22 +46,15 @@ function AccountBody() {
       });
   }, [pathname, router]);
 
-  async function savePrivacy(body: { accepts_marketing?: boolean; erase?: boolean }) {
-    setPrivacyNote("");
+  async function hideOrder(id: string) {
+    const previous = data;
+    setData((current) => (current ? { ...current, orders: current.orders.filter((order) => order.id !== id) } : current));
     const res = await storeFetch(
       "/api/shop/account",
-      { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
+      { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hide_order: id }) },
       pathname,
     );
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setPrivacyNote(json.error || "Could not update your preference.");
-      return;
-    }
-    setData((current) =>
-      current?.customer ? { ...current, customer: { ...current.customer, accepts_marketing: Boolean(json.accepts_marketing) } } : current,
-    );
-    setPrivacyNote(body.erase ? "Request received. Order records the law requires us to keep stay on file." : "Saved.");
+    if (!res.ok) setData(previous);
   }
 
   async function signOut() {
@@ -109,6 +101,7 @@ function AccountBody() {
           <ul className="sf-account-orders">
             {data.orders.map((order) => (
               <li key={order.id}>
+                <SwipeOrder onDelete={() => void hideOrder(order.id)}>
                 <Link href={storeHref(`/account/orders/${order.id}`, pathname)}>
                   {(order.lines ?? []).length ? (
                     <ul className="sf-account-lines">
@@ -141,28 +134,79 @@ function AccountBody() {
                     <strong>{formatMoney(order.total_price)}</strong>
                   </div>
                 </Link>
+                </SwipeOrder>
               </li>
             ))}
           </ul>
         )}
       </section>
-
-      <section className="mt-8">
-        <h2 className="sf-section-title">Your details</h2>
-        <p className="sf-meta">Marketing email is optional. Order receipts still arrive when you buy something.</p>
-        <label className="mt-3 flex items-center gap-2 text-[14px]">
-          <input
-            type="checkbox"
-            checked={Boolean(data.customer.accepts_marketing)}
-            onChange={(event) => void savePrivacy({ accepts_marketing: event.target.checked })}
-          />
-          Email me offers from this store
-        </label>
-        <button type="button" className="sf-btn-secondary mt-3" onClick={() => void savePrivacy({ erase: true })}>
-          Ask to delete what can be deleted
-        </button>
-        {privacyNote ? <p className="sf-meta mt-2">{privacyNote}</p> : null}
-      </section>
     </main>
+  );
+}
+
+function SwipeOrder({ children, onDelete }: { children: React.ReactNode; onDelete: () => void }) {
+  const [x, setX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const start = useRef({ x: 0, y: 0, base: 0, axis: "" as "" | "x" | "y" });
+  const reveal = 88;
+
+  function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    start.current = { x: event.clientX, y: event.clientY, base: x, axis: "" };
+    setDragging(true);
+  }
+
+  function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (!dragging) return;
+    const dx = event.clientX - start.current.x;
+    const dy = event.clientY - start.current.y;
+    if (!start.current.axis) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      start.current.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if (start.current.axis === "x") event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    if (start.current.axis !== "x") return;
+    setX(Math.min(0, Math.max(-168, start.current.base + dx)));
+  }
+
+  function onPointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    setDragging(false);
+    if (start.current.axis !== "x") return;
+    const next = Math.min(0, Math.max(-168, start.current.base + (event.clientX - start.current.x)));
+    if (next <= -120) {
+      onDelete();
+      return;
+    }
+    setX(next <= -36 ? -reveal : 0);
+  }
+
+  return (
+    <div className="sf-order-swipe">
+      <button type="button" className="sf-order-swipe-delete" tabIndex={x < 0 ? 0 : -1} aria-hidden={x >= 0} onClick={onDelete}>
+        Delete
+      </button>
+      <div
+        className={`sf-order-swipe-card${dragging ? " is-dragging" : ""}`}
+        style={{ transform: `translateX(${x}px)` }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onClickCapture={(event) => {
+          if (start.current.axis === "x") {
+            event.preventDefault();
+            event.stopPropagation();
+            start.current.axis = "";
+            return;
+          }
+          if (x < 0) {
+            event.preventDefault();
+            event.stopPropagation();
+            setX(0);
+          }
+        }}
+      >
+        {children}
+      </div>
+    </div>
   );
 }
