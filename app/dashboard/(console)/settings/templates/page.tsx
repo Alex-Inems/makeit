@@ -8,6 +8,13 @@ import { TemplateThumb } from "@/components/admin/template-thumb";
 import { STORE_LOOKS, layoutForLook, parseStoreLook } from "@/lib/storefront/templates";
 import { storefrontPath } from "@/lib/shop/url";
 
+function widgetShown(brand: Record<string, string | boolean>) {
+  if (brand.show_whatsapp_widget === false) return false;
+  if (brand.show_whatsapp_widget === true) return true;
+  const look = String(brand.store_look || "tuntun");
+  return look !== "ukema" && look !== "orisis";
+}
+
 function cornerText(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length >= 2) return `${words[0].charAt(0)}${words[1].charAt(0)}`.toUpperCase();
@@ -68,6 +75,8 @@ export default function Page() {
   const [showWork, setShowWork] = useState(true);
   const [showBlog, setShowBlog] = useState(true);
   const [showUpdates, setShowUpdates] = useState(true);
+  const [showWhatsapp, setShowWhatsapp] = useState(true);
+  const [showWidget, setShowWidget] = useState(true);
   const [color, setColor] = useState("#E87B45");
   const [hideBrand, setHideBrand] = useState(false);
   const [aboutBody, setAboutBody] = useState("");
@@ -121,6 +130,8 @@ export default function Page() {
     setShowWork(brand.orisis_show_work !== false);
     setShowBlog(brand.orisis_show_blog !== false);
     setShowUpdates(brand.orisis_show_updates !== false);
+    setShowWhatsapp(brand.show_whatsapp_button !== false);
+    setShowWidget(widgetShown(brand));
     setColor(String(json.shop?.brand_color || "#E87B45"));
     setHideBrand(Boolean(brand.hide_yangaa_branding));
     setAboutBody(String(brand.orisis_about || ""));
@@ -156,6 +167,8 @@ export default function Page() {
         setShowWork(brand.orisis_show_work !== false);
         setShowBlog(brand.orisis_show_blog !== false);
         setShowUpdates(brand.orisis_show_updates !== false);
+        setShowWhatsapp(brand.show_whatsapp_button !== false);
+        setShowWidget(widgetShown(brand));
         setColor(String(json.shop?.brand_color || "#E87B45"));
         setHideBrand(Boolean(brand.hide_yangaa_branding));
         setAboutBody(String(brand.orisis_about || ""));
@@ -225,6 +238,8 @@ export default function Page() {
               logo_mode: logoMode,
               show_featured: showFeatured,
               show_bio: showBio,
+              show_whatsapp_button: showWhatsapp,
+              show_whatsapp_widget: showWidget,
               hide_yangaa_branding: hideBrand,
               ...(themeMode === "light" || themeMode === "dark" ? { theme_mode: themeMode } : {}),
               ...extra,
@@ -548,6 +563,10 @@ export default function Page() {
               <SectionSwitch title="About the store" help="The short description of the store." checked={showBio} onChange={setShowBio} />
             </div>
           )}
+          <div className="space-y-3">
+            <SectionSwitch title="WhatsApp button" help="The Chat on WhatsApp button, and the support button in the header when it opens WhatsApp." checked={showWhatsapp} onChange={setShowWhatsapp} />
+            <SectionSwitch title="WhatsApp widget" help="The round green button that stays in the corner of every page." checked={showWidget} onChange={setShowWidget} />
+          </div>
           <button
             type="button"
             disabled={busy}

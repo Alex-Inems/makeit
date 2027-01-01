@@ -90,7 +90,7 @@ function ClassicHero({ brand }: { brand: StoreBrand }) {
           <a className="sf-cta" href={copy.ctaUrl} onClick={(event) => scrollToHash(event, copy.ctaUrl)}>
             {copy.ctaLabel}
           </a>
-          {whatsapp ? (
+          {brand.show_whatsapp_button !== false && whatsapp ? (
             <a className="sf-btn-secondary sf-btn-whatsapp" href={whatsapp} rel="noopener noreferrer">
               Chat on WhatsApp
             </a>

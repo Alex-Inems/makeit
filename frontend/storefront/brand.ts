@@ -25,6 +25,8 @@ type BrandJson = {
   store_look?: string;
   show_featured?: boolean;
   show_bio?: boolean;
+  show_whatsapp_button?: boolean;
+  show_whatsapp_widget?: boolean;
   ukema_greeting?: string;
   ukema_pill?: string;
   ukema_offer_title?: string;
@@ -89,6 +91,8 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     store_look: brand.store_look || "tuntun",
     show_featured: brand.show_featured !== false,
     show_bio: brand.show_bio !== false,
+    show_whatsapp_button: brand.show_whatsapp_button !== false,
+    show_whatsapp_widget: typeof brand.show_whatsapp_widget === "boolean" ? brand.show_whatsapp_widget : undefined,
     ukema_greeting: ukemaText(brand.ukema_greeting),
     ukema_pill: ukemaText(brand.ukema_pill),
     ukema_offer_title: ukemaText(brand.ukema_offer_title),

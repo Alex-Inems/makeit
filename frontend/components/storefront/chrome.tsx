@@ -139,6 +139,8 @@ function StoreChromeInner({
           store_look: brand?.store_look || cached.shop?.store_look || base.store_look,
           show_featured: cached.shop?.show_featured !== false,
           show_bio: cached.shop?.show_bio !== false,
+          show_whatsapp_button: cached.shop?.show_whatsapp_button !== false,
+          show_whatsapp_widget: cached.shop?.show_whatsapp_widget === false ? false : cached.shop?.show_whatsapp_widget === true ? true : undefined,
           city: cached.shop?.city ?? base.city,
           email: cached.shop?.email ?? base.email,
           payments: cached.shop?.payments || base.payments,
@@ -210,6 +212,8 @@ function StoreChromeInner({
                 store_look: preview ? savedLook || base.store_look || "tuntun" : json.shop.store_look || "tuntun",
                 show_featured: json.shop.show_featured !== false,
                 show_bio: json.shop.show_bio !== false,
+                show_whatsapp_button: json.shop.show_whatsapp_button !== false,
+                show_whatsapp_widget: json.shop.show_whatsapp_widget === false ? false : json.shop.show_whatsapp_widget === true ? true : undefined,
                 city: json.shop.city || null,
                 email: json.shop.email || null,
                 payments: json.shop.payments || base.payments,
@@ -432,6 +436,7 @@ function StoreChromeInner({
           <div className="sf-header-actions">
             {tuntun ? (
               <>
+                {shop.show_whatsapp_button !== false ? (
                 <a
                   href={supportHref}
                   className="sf-icon-btn"
@@ -440,6 +445,7 @@ function StoreChromeInner({
                 >
                   <SupportMark />
                 </a>
+                ) : null}
                 <Link href={href("/cart")} className="sf-icon-btn sf-cart-btn" aria-label="Cart">
                   <StoreGlyph name="cart" />
                   {count > 0 ? <span className="sf-cart-badge">{count > 99 ? "99+" : count}</span> : null}
@@ -669,9 +675,16 @@ function StoreChromeInner({
         </Link>
       </nav>
       )}
-      {ukema || orisis ? null : <WhatsAppWidget phone={shop.phone} storeName={shop.name} />}
+      {whatsappWidgetOn(shop) ? <WhatsAppWidget phone={shop.phone} storeName={shop.name} /> : null}
     </div>
   );
+}
+
+function whatsappWidgetOn(shop: StoreBrand) {
+  if (shop.show_whatsapp_widget === false) return false;
+  if (shop.show_whatsapp_widget === true) return true;
+  const look = shop.store_look || "tuntun";
+  return look !== "ukema" && look !== "orisis";
 }
 
 function SupportMark() {
