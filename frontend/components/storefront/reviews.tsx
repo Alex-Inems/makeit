@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { storeFetch } from "@/lib/storefront/client";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
+import { prefersReducedMotion } from "@/lib/storefront/defaults";
 import { friendlyStoreError } from "@/lib/storefront/errors";
 
 export type ReviewItem = {
@@ -132,28 +133,59 @@ function ReviewDialog({ open, onClose, children }: { open: boolean; onClose: () 
   );
 }
 
+function ReviewCard({ review }: { review: ReviewItem }) {
+  return (
+    <>
+      <div className="sf-review-head">
+        <span className="sf-review-avatar" aria-hidden="true">
+          {(review.author_name || "?").trim().charAt(0).toUpperCase()}
+        </span>
+        <div className="sf-review-meta">
+          <strong>{review.author_name}</strong>
+          <Stars value={review.rating} />
+        </div>
+        <time dateTime={review.created_at}>
+          {new Date(review.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+        </time>
+      </div>
+      <p className="sf-review-body">{review.body}</p>
+    </>
+  );
+}
+
 function ReviewList({ reviews }: { reviews: ReviewItem[] }) {
   if (!reviews.length) return <p className="sf-meta">No reviews yet. Be the first.</p>;
   return (
     <ul className="sf-review-list">
       {reviews.map((review) => (
         <li key={review.id} className="sf-review-item">
-          <div className="sf-review-head">
-            <span className="sf-review-avatar" aria-hidden="true">
-              {(review.author_name || "?").trim().charAt(0).toUpperCase()}
-            </span>
-            <div className="sf-review-meta">
-              <strong>{review.author_name}</strong>
-              <Stars value={review.rating} />
-            </div>
-            <time dateTime={review.created_at}>
-              {new Date(review.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
-            </time>
-          </div>
-          <p className="sf-review-body">{review.body}</p>
+          <ReviewCard review={review} />
         </li>
       ))}
     </ul>
+  );
+}
+
+function ReviewReel({ reviews }: { reviews: ReviewItem[] }) {
+  const [frame, setFrame] = useState(0);
+  useEffect(() => {
+    if (reviews.length < 2 || prefersReducedMotion()) return;
+    const timer = window.setInterval(() => {
+      setFrame((current) => (current + 1) % reviews.length);
+    }, 3200);
+    return () => window.clearInterval(timer);
+  }, [reviews.length]);
+  if (!reviews.length) return <p className="sf-meta">No reviews yet. Be the first.</p>;
+  return (
+    <div className="sf-review-viewport" aria-live="polite">
+      <ul className="sf-review-reel" style={{ transform: `translateX(-${frame * 100}%)` }}>
+        {reviews.map((review) => (
+          <li key={review.id} className="sf-review-item">
+            <ReviewCard review={review} />
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -260,9 +292,10 @@ export function ProductReviews({ productId }: { productId: string }) {
   );
 }
 
-export function ShopReviews() {
+export function ShopReviews({ slide = false }: { slide?: boolean }) {
   const { pathname, reviews, summary, eligibility, busy, error, open, setOpen, submit } = useReviews("/api/shop/reviews");
   const canWrite = Boolean(eligibility?.can_review);
+  const shown = reviews.slice(0, 8);
 
   return (
     <section className="sf-reviews sf-shop-reviews" aria-label="Store reviews">
@@ -283,7 +316,7 @@ export function ShopReviews() {
           Write a review
         </button>
       </div>
-      <ReviewList reviews={reviews.slice(0, 6)} />
+      {slide ? <ReviewReel reviews={shown} /> : <ReviewList reviews={shown} />}
       <ReviewDialog open={open} onClose={() => setOpen(false)}>
         {canWrite ? <ReviewForm onSubmit={submit} busy={busy} error={error} /> : <ReviewGate eligibility={eligibility} pathname={pathname} />}
       </ReviewDialog>

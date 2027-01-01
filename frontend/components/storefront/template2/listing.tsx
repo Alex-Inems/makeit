@@ -150,8 +150,10 @@ export function Template2Listing({
     }
   }
 
+  const homeLimit = 6;
   const sourceCollections = collections.length ? collections : cachedCollections.length ? cachedCollections : collections;
   const visible = items.length ? items : cachedProducts;
+  const displayed = hero ? visible.slice(0, homeLimit) : visible;
   const chips = sourceCollections.filter((item) => item.handle !== "all");
   const hasFilters = Boolean(query.trim()) || (collection !== "all" && collection !== "");
   const copy = brandCopy(brand);
@@ -194,7 +196,7 @@ export function Template2Listing({
     </div>
   ) : (
     <div className="sf-grid">
-      {visible.map((product, index) => (
+      {displayed.map((product, index) => (
         <ProductCard
           key={product.handle}
           product={product}
@@ -291,14 +293,17 @@ export function Template2Listing({
           Products
         </h2>
         {grid}
-        {more && visible.length > 0 ? (
+        {visible.length > homeLimit || more ? (
           <div className="sf-more">
-            <button type="button" className="sf-more-btn" disabled={pending} onClick={() => void loadPage(visible.length, false)}>
-              {pending ? "Loading…" : "Load more"}
-            </button>
+            <Link
+              href={storeHref(collection && collection !== "all" ? `/collections/${collection}` : "/collections/all", pathname)}
+              className="sf-more-btn"
+            >
+              See more
+            </Link>
           </div>
         ) : null}
-        <ShopReviews />
+        <ShopReviews slide />
         <HomeVideo url={brand.video_url} poster={brand.video_poster_url || brand.banner_url} />
         <StoreCloser brand={brand} />
       </main>
@@ -361,7 +366,7 @@ export function Template2Listing({
           </button>
         </div>
       ) : null}
-      <ShopReviews />
+      <ShopReviews slide />
       <NewsletterBanner brand={brand} />
     </main>
   );

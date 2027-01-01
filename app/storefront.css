@@ -3734,6 +3734,23 @@ body:has(.store-app.is-light) {
   background: transparent;
 }
 
+.sf-review-viewport {
+  overflow: hidden;
+}
+
+.sf-review-reel {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: transform 0.55s ease;
+}
+
+.sf-review-reel > .sf-review-item {
+  flex: none;
+  width: 100%;
+}
+
 .sf-review-item {
   display: grid;
   gap: 8px;
@@ -5302,6 +5319,7 @@ body:has(.store-app.is-store-eki) { background: #fafafa; }
   transform: none;
 }
 
+.store-app.is-store-otutuoma a.sf-more-btn,
 .store-app.is-store-tuntun a.sf-more-btn {
   min-height: 0;
   padding: 0;
