@@ -5012,9 +5012,17 @@ body:has(.store-app.is-store-eki) { background: #fafafa; }
   border-color: var(--border);
 }
 
-.store-app.is-store-tuntun .sf-hero {
+.store-app.is-store-tuntun .sf-header {
+  background: var(--bg, #fff);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.store-app.is-store-tuntun .sf-hero,
+.store-app.is-store-tuntun.is-top-hidden .sf-hero {
   height: auto;
   min-height: 0;
+  margin-top: -16px;
 }
 
 .store-app.is-store-tuntun .sf-hero-media {

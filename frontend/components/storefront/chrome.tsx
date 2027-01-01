@@ -330,6 +330,7 @@ function StoreChromeInner({
       }}
     >
       <MetaPixel pixelId={shop.meta_pixel_id} tiktokPixelId={shop.tiktok_pixel_id} gtmId={shop.gtm_id} />
+      <div ref={topRef} className="sf-topbar">
       {preview ? (
         <div className="sf-preview-bar flex flex-wrap items-center justify-center gap-3 bg-[#1d2433] px-4 py-2 text-center text-[13px] text-white">
           {chosenLook === preview ? (
@@ -354,7 +355,6 @@ function StoreChromeInner({
           </span>
         </div>
       ) : null}
-      <div ref={topRef} className="sf-topbar">
       {editorial ? null : <AnnouncementBar brand={shop} />}
       <header className={ukema || orisis ? "uk-top-slot" : "sf-header"}>
         {orisis ? (

@@ -1,0 +1,401 @@
+.ym {
+  min-height: 100vh;
+  background: #f3f4f6;
+  color: #111827;
+  font-family: var(--font-inter), Inter, sans-serif;
+}
+
+.ym-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+.ym-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+  background: #111827;
+  color: #fff;
+}
+
+.ym-logo {
+  flex: none;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+}
+
+.ym-logo span {
+  color: #fb923c;
+}
+
+.ym-search {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  max-width: 760px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.ym-search input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 14px;
+  border: 0;
+  color: #111827;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.ym-search button {
+  height: 42px;
+  padding: 0 18px;
+  border: 0;
+  background: #e04e00;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ym-sell {
+  flex: none;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.ym-wrap {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 18px;
+  width: min(1280px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 18px 0 48px;
+}
+
+.ym-side {
+  align-self: start;
+  padding: 14px 8px;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.ym-side p {
+  margin: 0 8px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.ym-side nav {
+  display: grid;
+}
+
+.ym-side a {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 8px;
+  border-radius: 8px;
+  color: #111827;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.ym-side a span {
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.ym-side a.is-on,
+.ym-side a:hover {
+  background: #fff1e8;
+  color: #c2410c;
+}
+
+.ym-main {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+
+.ym-pills {
+  display: none;
+}
+
+.ym-hero {
+  padding: 28px 24px;
+  border-radius: 16px;
+  background:
+    linear-gradient(120deg, rgba(17, 24, 39, 0.92), rgba(194, 65, 12, 0.82)),
+    #111827;
+  color: #fff;
+}
+
+.ym-hero p {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fdba74;
+}
+
+.ym-hero h1,
+.ym-head h1,
+.ym-head h2 {
+  margin: 0;
+  letter-spacing: -0.03em;
+}
+
+.ym-hero h1 {
+  font-size: clamp(28px, 4vw, 42px);
+  line-height: 1.05;
+}
+
+.ym-hero span {
+  display: block;
+  max-width: 46ch;
+  margin-top: 10px;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.ym-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ym-head h1 {
+  font-size: 26px;
+}
+
+.ym-head h2 {
+  font-size: 20px;
+}
+
+.ym-head p {
+  margin: 4px 0 0;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.ym-head a {
+  color: #c2410c;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ym-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ym-card {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.ym-card-link {
+  display: grid;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ym-card-photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #f3f4f6;
+}
+
+.ym-card-photo img,
+.ym-store-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ym-off {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: #e04e00;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.ym-card-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.ym-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.ym-price s {
+  color: #9ca3af;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ym-store {
+  color: #c2410c;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.ym-store-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ym-store-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ym-store-mark {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #fff1e8;
+  color: #c2410c;
+  font-weight: 750;
+}
+
+.ym-store-card strong,
+.ym-store-card small {
+  display: block;
+}
+
+.ym-store-card small {
+  margin-top: 2px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.ym-empty {
+  padding: 28px;
+  border-radius: 12px;
+  background: #fff;
+  color: #6b7280;
+}
+
+@media (max-width: 980px) {
+  .ym-wrap {
+    grid-template-columns: 1fr;
+  }
+
+  .ym-side {
+    display: none;
+  }
+
+  .ym-pills {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .ym-pills a {
+    flex: none;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: #fff;
+    color: #111827;
+    font-size: 13px;
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  .ym-pills a.is-on {
+    background: #111827;
+    color: #fff;
+  }
+
+  .ym-grid,
+  .ym-store-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .ym-bar {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .ym-search {
+    order: 3;
+    flex: 1 0 100%;
+    max-width: none;
+  }
+
+  .ym-wrap {
+    width: min(1280px, calc(100% - 20px));
+  }
+}
