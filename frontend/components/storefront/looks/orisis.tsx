@@ -119,11 +119,21 @@ function CornerLogo({ name, logoUrl, logoMode }: { name: string; logoUrl?: strin
   return logoMark(name);
 }
 
-export function OrisisBar({ name, logoUrl, logoMode }: { name: string; logoUrl?: string | null; logoMode?: string }) {
+export function OrisisBar({
+  name,
+  logoUrl,
+  logoMode,
+  links,
+}: {
+  name: string;
+  logoUrl?: string | null;
+  logoMode?: string;
+  links?: Array<[string, string]>;
+}) {
   const href = useStoreHref();
   const [open, setOpen] = useState(false);
   const mark = <CornerLogo name={name} logoUrl={logoUrl} logoMode={logoMode} />;
-  const links = [
+  const items = links || [
     ["Work", href("/#work")],
     ["The blog", href("/blogs/news")],
     ["About", href("/#about")],
@@ -151,7 +161,7 @@ export function OrisisBar({ name, logoUrl, logoMode }: { name: string; logoUrl?:
             </button>
           </div>
           <nav aria-label="Primary">
-            {links.map(([label, url]) => (
+            {items.map(([label, url]) => (
               <Link key={label} href={url} onClick={() => setOpen(false)}>
                 {label}
               </Link>

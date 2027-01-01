@@ -19,6 +19,7 @@ import { storeInitial, themeVars } from "@/lib/storefront/theme";
 import { AnnouncementBar } from "./announcement-bar";
 import { ProductCard } from "./product-card";
 import { WhatsAppWidget } from "./whatsapp-widget";
+import { CampusFooter } from "./looks/campus";
 import { OrisisBar, OrisisFooter } from "./looks/orisis";
 import { MetaPixel } from "./meta-pixel";
 
@@ -87,6 +88,7 @@ function StoreChromeInner({
   const catalogLabel =
     shop.store_look === "campus" ? "Courses" : "Catalog";
   const orisis = shop.store_look === "orisis";
+  const campus = shop.store_look === "campus";
   const tuntun = shop.store_look === "tuntun";
   const otutuoma = shop.store_look === "otutuoma";
   const backBar = accountPage || (otutuoma && savedPage);
@@ -368,9 +370,25 @@ function StoreChromeInner({
       ) : (
       <>
       {editorial ? null : <AnnouncementBar brand={shop} />}
-      <header className={orisis ? "uk-top-slot" : "sf-header"}>
-        {orisis ? (
-          <OrisisBar name={shop.name} logoUrl={shop.logo_url} logoMode={shop.logo_mode} />
+      <header className={orisis || campus ? "uk-top-slot" : "sf-header"}>
+        {orisis || campus ? (
+          <OrisisBar
+            name={shop.name}
+            logoUrl={shop.logo_url}
+            logoMode={shop.logo_mode}
+            links={
+              campus
+                ? [
+                    ["Home", href("/")],
+                    ["Courses", href("/collections/all")],
+                    ["Search", href("/search")],
+                    ["Account", href("/account/login?next=/account")],
+                    ["Cart", href("/cart")],
+                    ["Contact", href("/policies/contact-information")],
+                  ]
+                : undefined
+            }
+          />
         ) : editorial ? (
           <>
             <div className="fr-header-inner">
@@ -478,6 +496,14 @@ function StoreChromeInner({
       <div className="sf-main">{children}</div>
       {hideFooter || look !== "home" ? null : orisis ? (
         <OrisisFooter name={shop.name} brand={shop} />
+      ) : campus ? (
+        <CampusFooter
+          name={shop.name}
+          tagline={copy.tagline}
+          pay={shownPay.map((id) => paymentLabel(id)).join(" · ")}
+          showYangaa={!shop.hide_yangaa_branding}
+          yangaaHome={yangaaHome}
+        />
       ) : editorial ? (
         <footer className="sf-footer">
           <div className="fr-footer-panel">
