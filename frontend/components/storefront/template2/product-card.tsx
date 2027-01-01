@@ -7,6 +7,7 @@ import { discountPercent, formatMoney } from "@/lib/shop/money";
 import { primaryVariant, productPurchasable, sortedMedia, type StoreProduct } from "@/lib/storefront/model";
 import { storeFetch } from "@/lib/storefront/client";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
+import { prefersReducedMotion } from "@/lib/storefront/defaults";
 import { gridImageSrc } from "@/lib/storefront/images";
 import { productTypeChip } from "@/lib/storefront/product-type";
 import { ProductImage } from "../placeholder";
@@ -16,8 +17,29 @@ function cartCount(lines: Array<{ quantity?: number }>) {
   return lines.reduce((sum, line) => sum + Number(line.quantity || 0), 0);
 }
 
-function meaningfulVariants(product: StoreProduct) {
-  return (product.product_variants ?? []).filter((variant) => variant.title && variant.title !== "Default Title");
+const OPTION_KEYS = ["option1", "option2", "option3"] as const;
+
+function optionGroups(product: StoreProduct) {
+  const named = (product.product_options ?? [])
+    .map((option, index) => ({
+      name: option.name,
+      key: OPTION_KEYS[index],
+      values: (option.product_option_values ?? []).map((item) => item.value).filter(Boolean) as string[],
+    }))
+    .filter((group) => group.key && group.values.length > 1);
+  if (named.length) return named;
+  return OPTION_KEYS.map((key, index) => {
+    const values = [...new Set((product.product_variants ?? []).map((item) => item[key]).filter((value) => value && value !== "Default Title"))] as string[];
+    return { name: index === 1 ? "Size" : "Option", key, values };
+  }).filter((group) => group.values.length > 1);
+}
+
+function matchVariant(product: StoreProduct, selected: Record<string, string>) {
+  return (
+    (product.product_variants ?? []).find((variant) =>
+      OPTION_KEYS.every((key) => !selected[key] || variant[key] === selected[key]),
+    ) || null
+  );
 }
 
 export function ProductCard({
@@ -40,18 +62,37 @@ export function ProductCard({
   useEffect(() => {
     setIsSaved(saved);
   }, [saved]);
-  const variant = primaryVariant(product);
+  const photos = sortedMedia(product).filter((item): item is typeof item & { src: string } => Boolean(item.src));
+  const [frame, setFrame] = useState(0);
+  const groups = optionGroups(product);
+  const choice = groups.find((group) => /size/i.test(group.name)) || groups[0];
+  const [selected, setSelected] = useState<Record<string, string>>(() => {
+    const first = primaryVariant(product);
+    return { option1: first?.option1 || "", option2: first?.option2 || "", option3: first?.option3 || "" };
+  });
+  const variant = matchVariant(product, selected) || primaryVariant(product);
+  useEffect(() => {
+    if (photos.length < 2 || prefersReducedMotion()) return;
+    const timer = window.setInterval(() => {
+      setFrame((current) => (current + 1) % photos.length);
+    }, 2800);
+    return () => window.clearInterval(timer);
+  }, [photos.length]);
   const price = variant?.price ?? 0;
   const compare = variant?.compare_at_price ?? null;
-  const media = sortedMedia(product)[0];
+  const media = photos[0];
   if (!media?.src) return null;
   const onSale = Boolean(compare && compare > price);
   const off = onSale ? discountPercent(price, compare) : 0;
   const inStock = productPurchasable(product);
-  const alt = media?.alt || product.title;
   const href = storeHref(`/products/${product.handle}`, pathname);
   const typeChip = productTypeChip(product);
-  const needsChoice = meaningfulVariants(product).length > 1;
+
+  function choose(key: (typeof OPTION_KEYS)[number], value: string) {
+    const next = { ...selected, [key]: value };
+    setSelected(next);
+    setAdded(false);
+  }
 
   async function add(event: MouseEvent<HTMLButtonElement>) {
     event.preventDefault();
@@ -100,7 +141,18 @@ export function ProductCard({
         <Link href={href} className="sf-card-link" aria-label={product.title}>
           {onSale ? <span className="sf-badge">{off ? `-${off}%` : "Sale"}</span> : null}
           {!inStock ? <span className="sf-badge sf-badge-muted">Out of stock</span> : null}
-          <ProductImage src={gridImageSrc(media.src)} fallback={media.src} alt={alt} lazy={!eager} priority={eager} />
+          <div className="sf-card-reel" style={{ transform: `translateX(-${frame * 100}%)` }}>
+            {photos.map((photo, index) => (
+              <ProductImage
+                key={`${photo.src}-${index}`}
+                src={gridImageSrc(photo.src)}
+                fallback={photo.src}
+                alt={photo.alt || product.title}
+                lazy={!eager || index > 0}
+                priority={eager && index === 0}
+              />
+            ))}
+          </div>
         </Link>
         <button
           type="button"
@@ -120,25 +172,31 @@ export function ProductCard({
           {onSale ? <span className="sf-compare">{formatMoney(compare as number, currency)}</span> : null}
         </p>
       </Link>
+      {choice ? (
+        <div className="sf-shop-sizes" role="listbox" aria-label={choice.name}>
+          {choice.values.map((value) => {
+            const on = (variant?.[choice.key] || selected[choice.key]) === value;
+            return (
+              <button key={value} type="button" role="option" aria-selected={on} className={on ? "is-on" : ""} onClick={() => choose(choice.key, value)}>
+                {value}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
       {inStock && variant?.id ? (
-        needsChoice ? (
-          <Link href={href} className="sf-shop-go" aria-label={`View ${product.title}`}>
-            <ArrowIcon />
-          </Link>
-        ) : (
-          <button
-            type="button"
-            className="sf-shop-go"
-            onClick={(event) => void add(event)}
-            disabled={adding}
-            aria-label={added ? `${product.title} added` : `Add ${product.title} to cart`}
-          >
-            {added ? <CheckIcon /> : <ArrowIcon />}
-          </button>
-        )
+        <button
+          type="button"
+          className="sf-shop-go"
+          onClick={(event) => void add(event)}
+          disabled={adding}
+          aria-label={added ? `${product.title} added` : `Add ${product.title} to cart`}
+        >
+          {added ? <CheckIcon /> : <CartPlusIcon />}
+        </button>
       ) : (
         <span className="sf-shop-go is-disabled" aria-hidden="true">
-          <ArrowIcon />
+          <CartPlusIcon />
         </span>
       )}
     </article>
@@ -159,11 +217,12 @@ function HeartIcon({ filled }: { filled: boolean }) {
   return <StoreGlyph name={filled ? "heartFill" : "heart"} size={16} />;
 }
 
-function ArrowIcon() {
+function CartPlusIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-      <path d="M7 17 17 7" />
-      <path d="M9 7h8v8" />
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M6 7h15l-1.5 8.5a1 1 0 0 1-1 .8H8.2a1 1 0 0 1-1-.8L5.2 4.5H3" />
+      <path d="M9 20.5a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6ZM17 20.5a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6Z" />
+      <path d="M12 8.5v5M9.5 11h5" />
     </svg>
   );
 }
