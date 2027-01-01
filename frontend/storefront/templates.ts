@@ -39,9 +39,6 @@ const LOOK_VARS: Record<string, Record<string, string>> = {
   otutuoma: {
     "--bg": "#f6f5f3",
     "--surface": "#ffffff",
-    "--primary": "#1c1917",
-    "--link": "#1c1917",
-    "--on-primary": "#ffffff",
   },
   campus: {
     "--bg": "#f7f3ea",

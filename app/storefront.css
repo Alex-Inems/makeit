@@ -5099,9 +5099,6 @@ body:has(.store-app.is-light) {
 .store-app.is-store-otutuoma {
   --bg: #f6f5f3;
   --surface: #ffffff;
-  --primary: #1c1917;
-  --link: #1c1917;
-  --on-primary: #ffffff;
   background: #f6f5f3;
 }
 
@@ -5491,7 +5488,7 @@ body:has(.store-app.is-store-eki) { background: #fafafa; }
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   min-height: 220px;
   border-radius: 28px;
-  background: #1c1917;
+  background: var(--primary);
 }
 .store-app.is-store-otutuoma .sf-home-promo-copy {
   grid-column: 1;
