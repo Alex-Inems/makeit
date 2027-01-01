@@ -389,7 +389,6 @@ function StoreChromeInner({
                 ? [
                     ["Home", href("/")],
                     ["Catalog", href("/collections/all")],
-                    ["Search", href("/search")],
                     ["Account", href("/account/login?next=/account")],
                     ["Cart", href("/cart")],
                     ["Contact", href("/policies/contact-information")],

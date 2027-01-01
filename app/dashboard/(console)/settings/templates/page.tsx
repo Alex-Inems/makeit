@@ -491,8 +491,8 @@ export default function Page() {
       {tab === "layout" && look === "campus" ? (
         <section className="mt-6 space-y-5 rounded-2xl border border-[#ece7f2] bg-white p-5">
           <h2 className="text-[20px] font-semibold">Campus page</h2>
-          <p className="text-[14px] text-[#667085]">These are the only words you can change on this template.</p>
-          <Field label="Line under the title" help="The sentence under “Learn with” your store name.">
+          <p className="text-[14px] text-[#667085]">Change the line under the title, the questions, the bio, and the social links.</p>
+          <Field label="Line under the title" help="The sentence under your store name.">
             <input className="mt-2 h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[14px] font-normal" value={campusLead} onChange={(event) => setCampusLead(event.target.value)} />
           </Field>
           <div className="space-y-3">
@@ -521,9 +521,32 @@ export default function Page() {
               Add a question
             </button>
           </div>
-          <Field label="Teacher bio" help="Shown beside the profile photo. Leave a blank line between paragraphs.">
+          <Field label="Bio" help="Shown beside the profile photo. Leave a blank line between paragraphs.">
             <textarea className="mt-2 min-h-48 w-full rounded-xl border border-[#ece7f2] px-3 py-2 text-[14px] font-normal" value={campusBio} onChange={(event) => setCampusBio(event.target.value)} />
           </Field>
+          <div className="space-y-3">
+            <p className="text-[14px] font-medium">Social links</p>
+            <p className="text-[13px] font-normal leading-5 text-[#667085]">These show as icons under the bio. Paste a link to show that icon. Leave it blank to hide it.</p>
+            {(
+              [
+                ["instagram", "Instagram"],
+                ["x", "X"],
+                ["youtube", "YouTube"],
+                ["tiktok", "TikTok"],
+                ["linkedin", "LinkedIn"],
+              ] as const
+            ).map(([key, label]) => (
+              <label key={key} className="block text-[14px] font-medium">
+                {label}
+                <input
+                  className="mt-1 h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[14px] font-normal"
+                  value={socials[key]}
+                  placeholder="https://"
+                  onChange={(event) => setSocials({ ...socials, [key]: event.target.value })}
+                />
+              </label>
+            ))}
+          </div>
           <button
             type="button"
             disabled={busy}
@@ -533,6 +556,11 @@ export default function Page() {
                 campus_lead: campusLead.trim(),
                 campus_bio: campusBio.trim(),
                 campus_faq: campusFaqItems.map((item) => ({ q: item.q.trim(), a: item.a.trim() })).filter((item) => item.q && item.a),
+                ukema_youtube: socials.youtube.trim(),
+                ukema_instagram: socials.instagram.trim(),
+                ukema_tiktok: socials.tiktok.trim(),
+                ukema_x: socials.x.trim(),
+                ukema_linkedin: socials.linkedin.trim(),
               })
             }
           >

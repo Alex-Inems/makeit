@@ -97,7 +97,7 @@ function SocialIcon({ kind }: { kind: string }) {
   );
 }
 
-function Socials({ brand, label }: { brand: StoreBrand; label: string }) {
+export function Socials({ brand, label }: { brand: StoreBrand; label: string }) {
   const links = socialsOf(brand);
   if (!links.length) return null;
   return (
@@ -173,7 +173,7 @@ export function OrisisBar({
   );
 }
 
-function Letters() {
+export function Letters() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");

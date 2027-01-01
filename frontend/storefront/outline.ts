@@ -14,6 +14,16 @@ export function productOutline(product?: { tags?: string[] | null } | null) {
   return raw.split("|").map((line) => line.trim()).filter(Boolean);
 }
 
+export function descriptionLines(text: string) {
+  return text
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(/(?<=[.!?])\s+/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 1)
+    .slice(0, 8);
+}
+
 export function withOutline(tags: string[], lines: string[]) {
   const rest = tags.filter((tag) => !tag.toLowerCase().startsWith(PREFIX));
   const clean = lines.map((line) => line.trim()).filter(Boolean);

@@ -195,12 +195,12 @@ body:has(.store-app.is-store-ukema) {
   }
 
   .store-app.is-store-campus .cp-hero-copy h1 {
-    letter-spacing: 0;
-    line-height: 1.18;
+    letter-spacing: -0.03em;
+    line-height: 0.78;
   }
 
   .store-app.is-store-campus .cp-hero-copy h1 span {
-    margin-top: 8px;
+    margin-top: 0;
   }
 
   .store-app.is-store-campus .cp-hero-copy > p {
@@ -699,6 +699,78 @@ body:has(.store-app.is-store-ukema) {
 
 .store-app.is-store-campus .cp-profile-copy .cp-kicker {
   margin-bottom: 8px;
+}
+
+.store-app.is-store-campus .cp-profile .or-socials {
+  margin: 6px 0 0;
+}
+
+.store-app.is-store-campus .cp-profile .or-socials a,
+.store-app.is-store-campus .cp-updates .or-join,
+.store-app.is-store-campus .cp-updates button.or-join {
+  color: #1b2a4a;
+}
+
+.store-app.is-store-campus .cp-updates {
+  margin-top: 36px;
+}
+
+.store-app.is-store-campus .cp-updates .or-letters {
+  justify-content: flex-start;
+  margin-top: 0;
+}
+
+.store-app.is-store-campus .cp-product-copy {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.store-app.is-store-campus .cp-product-copy h1 {
+  line-height: 1.05;
+  font-size: clamp(36px, 7vw, 64px);
+}
+
+.store-app.is-store-campus .cp-product-copy .cp-price,
+.store-app.is-store-campus .cp-product-copy .cp-product-lead,
+.store-app.is-store-campus .cp-product-copy .cp-note,
+.store-app.is-store-campus .cp-product-copy .cp-facts {
+  margin: 0;
+}
+
+.store-app.is-store-campus .cp-product-copy .cp-product-lead,
+.store-app.is-store-campus .cp-product-copy .cp-note {
+  color: #3d4d6b;
+  line-height: 1.6;
+}
+
+.store-app.is-store-campus .cp-product .cp-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.store-app.is-store-campus .cp-product .cp-list li {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 12px;
+  align-items: baseline;
+  padding: 14px 0;
+  border-top: 1px solid rgba(27, 42, 74, 0.12);
+}
+
+.store-app.is-store-campus .cp-product .cp-list li span {
+  color: #c9a227;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.store-app.is-store-campus .cp-product .cp-list li strong {
+  font-family: var(--font-display), "Cormorant Garamond", serif;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
 }
 
 .cp-foot {
