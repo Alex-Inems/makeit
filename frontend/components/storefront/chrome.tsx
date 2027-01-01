@@ -72,7 +72,6 @@ function StoreChromeInner({
   const [live, setLive] = useState<StoreBrand | null>(brand ?? null);
   const [count, setCount] = useState(0);
   const [error, setError] = useState("");
-  const [dashboardUrl, setDashboardUrl] = useState("");
   const [chooseHref, setChooseHref] = useState("");
   const [topHeight, setTopHeight] = useState(96);
   const [accountScrolled, setAccountScrolled] = useState(false);
@@ -105,16 +104,12 @@ function StoreChromeInner({
       setChooseHref("");
       return;
     }
-    if (dashboardUrl) {
-      setChooseHref(`${dashboardUrl.split("?")[0].replace(/\/$/, "")}/settings/templates?look=${preview}`);
-      return;
-    }
     const port = window.location.port ? `:${window.location.port}` : "";
     const host = window.location.hostname;
     const local = host === "localhost" || host.endsWith(".localhost") || host === "lvh.me" || host.endsWith(".lvh.me");
     const origin = local ? `${window.location.protocol}//localhost${port}` : window.location.origin;
     setChooseHref(`${origin}/dashboard/settings/templates?look=${preview}`);
-  }, [preview, dashboardUrl]);
+  }, [preview]);
 
   useEffect(() => {
     const cacheKey = storeHandle || currentStoreSlug(pathname) || "store";
@@ -168,24 +163,6 @@ function StoreChromeInner({
       });
     }
 
-    void storeFetch("/api/shop/owner-access", undefined, pathname, storeHandle)
-      .then((res) => res.json())
-      .then((json) => {
-        if (json?.owner && json.dashboard_url) setDashboardUrl(String(json.dashboard_url));
-        else setDashboardUrl("");
-      })
-      .catch(() => {
-        // Same-origin fallback while cookies settle after signup.
-        const host = window.location.hostname;
-        const local = host === "localhost" || host.endsWith(".localhost") || host === "lvh.me" || host.endsWith(".lvh.me");
-        if (local) {
-          const port = window.location.port ? `:${window.location.port}` : "";
-          setDashboardUrl(`${window.location.protocol}//localhost${port}/dashboard`);
-          return;
-        }
-        const app = (process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
-        if (app) setDashboardUrl(`${app}/dashboard`);
-      });
     function applyCatalog() {
       void storeFetch("/api/shop/catalog", undefined, pathname, storeHandle)
         .then(async (res) => {
@@ -409,11 +386,6 @@ function StoreChromeInner({
                 <Link href={href("/policies/contact-information")}>Contact</Link>
               </nav>
               <div className="fr-header-actions">
-                {dashboardUrl ? (
-                  <a href={dashboardUrl} className="sf-dash-link" aria-label="Dashboard">
-                    Dashboard
-                  </a>
-                ) : null}
                 <Link href={href("/search")} className="fr-icon-btn" aria-label="Search">
                   <StoreGlyph name="search" />
                 </Link>
@@ -475,11 +447,6 @@ function StoreChromeInner({
               </>
             ) : (
               <>
-                {dashboardUrl ? (
-                  <a href={dashboardUrl} className="sf-dash-link" aria-label="Dashboard">
-                    Dashboard
-                  </a>
-                ) : null}
                 <Link href={href("/account/login?next=/account")} className="sf-icon-btn" aria-label="Account">
                   <StoreGlyph name="user" />
                 </Link>

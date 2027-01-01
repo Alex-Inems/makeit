@@ -48,6 +48,7 @@ function CartBody() {
   const [promoOpen, setPromoOpen] = useState(false);
   const [promo, setPromo] = useState("");
   const [promoNote, setPromoNote] = useState("");
+  const [couponOff, setCouponOff] = useState(0);
   const currency = "NGN";
 
   async function load() {
@@ -71,7 +72,22 @@ function CartBody() {
       .then((json) => setSignedIn(Boolean(json.customer)))
       .catch(() => setSignedIn(false));
     const saved = window.sessionStorage.getItem("yangaa-promo") || "";
-    if (saved) setPromo(saved);
+    if (saved) {
+      setPromo(saved);
+      void storeFetch("/api/shop/coupons", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: saved }) }, pathname)
+        .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+        .then(({ ok, json }) => {
+          if (!ok) {
+            window.sessionStorage.removeItem("yangaa-promo");
+            setPromo("");
+            setCouponOff(0);
+            return;
+          }
+          setCouponOff(Number(json.coupon?.amount || 0));
+          setPromoNote(String(json.coupon?.label || ""));
+        })
+        .catch(() => undefined);
+    }
   }, [pathname]);
 
   async function update(line: CartLine, quantity: number) {
@@ -92,16 +108,30 @@ function CartBody() {
     await load();
   }
 
-  function applyPromo() {
+  async function applyPromo() {
     const code = promo.trim().toUpperCase();
     if (!code) {
       window.sessionStorage.removeItem("yangaa-promo");
+      setPromo("");
       setPromoNote("");
+      setCouponOff(0);
+      return;
+    }
+    const res = await storeFetch(
+      "/api/shop/coupons",
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) },
+      pathname,
+    );
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setPromoNote(json.error || "That coupon is not valid.");
+      setCouponOff(0);
       return;
     }
     window.sessionStorage.setItem("yangaa-promo", code);
     setPromo(code);
-    setPromoNote("This code will be kept for checkout.");
+    setCouponOff(Number(json.coupon?.amount || 0));
+    setPromoNote(String(json.coupon?.label || "Coupon applied."));
     setPromoOpen(false);
   }
 
@@ -112,7 +142,7 @@ function CartBody() {
     return sum + compare * line.quantity;
   }, 0);
   const discount = Math.max(0, compareTotal - (cart?.subtotal ?? 0));
-  const payment = cart?.total ?? cart?.subtotal ?? 0;
+  const payment = Math.max(0, (cart?.total ?? cart?.subtotal ?? 0) - couponOff);
   const checkoutHref = storeHref(signedIn ? "/checkout" : `/account/login?next=${encodeURIComponent("/checkout")}`, pathname);
 
   return (
@@ -195,10 +225,10 @@ function CartBody() {
               <div className="sf-cart-promo">
                 <p>
                   <PromoIcon />
-                  {promo ? `Promo (${promo})` : "Promo"}
+                  {promo ? `Coupon (${promo})` : "Coupon"}
                 </p>
                 <button type="button" className="sf-cart-promo-btn" onClick={() => setPromoOpen((open) => !open)}>
-                  Change Promo
+                  Use coupon
                 </button>
               </div>
               {promoOpen ? (
@@ -212,8 +242,8 @@ function CartBody() {
                   <input
                     value={promo}
                     onChange={(event) => setPromo(event.target.value)}
-                    placeholder="Enter promo code"
-                    aria-label="Promo code"
+                    placeholder="Enter coupon code"
+                    aria-label="Coupon code"
                   />
                   <button type="submit">Apply</button>
                 </form>
@@ -231,6 +261,12 @@ function CartBody() {
                   <span>Discount</span>
                   <strong>{discount ? `-${formatMoney(discount, currency)}` : formatMoney(0, currency)}</strong>
                 </p>
+                {couponOff > 0 ? (
+                  <p>
+                    <span>Coupon</span>
+                    <strong>-{formatMoney(couponOff, currency)}</strong>
+                  </p>
+                ) : null}
                 {(cart.shipping ?? 0) > 0 ? (
                   <p>
                     <span>Shipping</span>

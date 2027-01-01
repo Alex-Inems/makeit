@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { storeFetch } from "@/lib/storefront/client";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { friendlyStoreError } from "@/lib/storefront/errors";
+import { OwnerDashboardLink } from "@/components/storefront/owner-dashboard-link";
 
 type Mode = "login" | "register";
 
@@ -204,6 +205,8 @@ function LoginBody() {
             {busy ? "Please wait…" : mode === "register" ? "Create account" : "Sign in"}
           </button>
         </form>
+
+        <OwnerDashboardLink pathname={pathname} />
 
         <p className="sf-auth-footer">
           <Link href={storeHref(next.startsWith("/") && next !== "/account" ? next : "/store", pathname)}>

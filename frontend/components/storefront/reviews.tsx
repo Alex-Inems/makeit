@@ -267,7 +267,9 @@ export function ProductReviews({ productId }: { productId: string }) {
   const { pathname, reviews, summary, eligibility, busy, error, open, setOpen, submit } = useReviews(
     `/api/shop/products/${productId}/reviews`,
   );
+  const [showAll, setShowAll] = useState(false);
   const canWrite = Boolean(eligibility?.can_review);
+  const shown = showAll ? reviews : reviews.slice(0, 3);
 
   return (
     <section className="sf-reviews" aria-label="Product reviews">
@@ -281,7 +283,12 @@ export function ProductReviews({ productId }: { productId: string }) {
           </p>
         ) : null}
       </div>
-      <ReviewList reviews={reviews} />
+      <ReviewList reviews={shown} />
+      {reviews.length > 3 ? (
+        <button type="button" className="sf-reviews-more" onClick={() => setShowAll((open) => !open)}>
+          {showAll ? "See less" : "See more"}
+        </button>
+      ) : null}
       <button type="button" className="sf-reviews-write" onClick={() => setOpen(true)}>
         Write a review
       </button>

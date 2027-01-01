@@ -269,9 +269,12 @@ export function Template2Listing({
 
         <div className="sf-home-cats-head">
           <h2>Categories</h2>
-          <button type="button" className="sf-home-see" onClick={() => chooseCollection("all")}>
-            See all
-          </button>
+          <Link
+            href={storeHref(collection && collection !== "all" ? `/collections/${collection}` : "/collections/all", pathname)}
+            className="sf-home-see"
+          >
+            See more
+          </Link>
         </div>
         <nav className="sf-home-cats" aria-label="Collections">
           <button type="button" className={`sf-home-pill${collection === "all" ? " is-active" : ""}`} onClick={() => chooseCollection("all")}>

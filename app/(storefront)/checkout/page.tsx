@@ -76,7 +76,10 @@ function CheckoutBody() {
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ payment_method: online }),
+          body: JSON.stringify({
+            payment_method: online,
+            coupon: window.sessionStorage.getItem("yangaa-promo") || "",
+          }),
         },
         pathname,
       );

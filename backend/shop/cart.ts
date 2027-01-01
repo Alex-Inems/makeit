@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getStorefrontShop, type Shop } from "./shop";
 import { nextOrderNumber } from "./catalog";
 import { pricedForCustomer } from "@/lib/shop/price-fees";
+import { quoteCoupon } from "@/lib/shop/coupons";
 
 export function cartCookieName(shopId: string) {
   return `makeit_cart_${shopId}`;
@@ -212,6 +213,7 @@ export async function completeCheckout(input: {
   shop?: Shop;
   payment_method?: string;
   note?: string;
+  coupon?: string;
 }) {
   const shop = input.shop ?? (await getStorefrontShop());
   const db = supabaseAdmin();
@@ -225,6 +227,17 @@ export async function completeCheckout(input: {
   if (!stored.length) throw new Error("Cart is empty");
   const lines = await customerLinePrices(stored);
   const totals = await totalsForLines(lines, shop);
+  let couponOff = 0;
+  let couponCodeId = "";
+  let couponUsage = 0;
+  if (input.coupon?.trim()) {
+    const quote = await quoteCoupon(shop.id, input.coupon, totals);
+    if (!quote.ok) throw new Error(quote.error);
+    couponOff = quote.coupon.amount;
+    couponCodeId = quote.coupon.codeId;
+    couponUsage = quote.coupon.usage;
+  }
+  const payable = Math.max(0, totals.total - couponOff);
   const orderNumber = await nextOrderNumber(shop.id);
 
   let customerId: string | null = null;
@@ -240,7 +253,7 @@ export async function completeCheckout(input: {
       .from("customers")
       .update({
         orders_count: (existingCustomer.orders_count ?? 0) + 1,
-        total_spent: (existingCustomer.total_spent ?? 0) + totals.total,
+        total_spent: (existingCustomer.total_spent ?? 0) + payable,
       })
       .eq("id", existingCustomer.id);
   } else {
@@ -253,7 +266,7 @@ export async function completeCheckout(input: {
         last_name: input.shipping_address.last_name,
         phone: input.phone ?? null,
         orders_count: 1,
-        total_spent: totals.total,
+        total_spent: payable,
       })
       .select("id")
       .single();
@@ -273,19 +286,23 @@ export async function completeCheckout(input: {
       fulfillment_status: "unfulfilled",
       status: "open",
       subtotal_price: totals.subtotal,
+      total_discounts: couponOff,
       total_shipping: totals.shipping,
       total_tax: totals.tax,
-      total_price: totals.total,
-      total_outstanding: totals.total,
+      total_price: payable,
+      total_outstanding: payable,
       processed_at: new Date().toISOString(),
       shipping_address: input.shipping_address,
       billing_address: input.shipping_address,
       source_name: "web",
-      note: input.note || (input.payment_method ? `Payment: ${input.payment_method}` : null),
+      note: [input.note, input.payment_method ? `Payment: ${input.payment_method}` : "", input.coupon?.trim() ? `Coupon: ${input.coupon.trim().toUpperCase()}` : ""].filter(Boolean).join(" · ") || null,
     })
     .select("*")
     .single();
   if (orderError) throw new Error(orderError.message);
+  if (couponCodeId) {
+    await db.from("discount_codes").update({ usage_count: couponUsage + 1 }).eq("id", couponCodeId);
+  }
 
   for (const line of lines) {
     let productId: string | null = null;
@@ -324,7 +341,7 @@ export async function completeCheckout(input: {
     order_id: order.id,
     kind: "sale",
     status: "pending",
-    amount: totals.total,
+    amount: payable,
     gateway: input.payment_method || "manual",
   });
   await db

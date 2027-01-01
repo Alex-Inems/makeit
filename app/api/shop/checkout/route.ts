@@ -29,8 +29,9 @@ export async function POST(request: Request) {
       return Response.json({ error: "Sign in to checkout", login_required: true }, { status: 401 });
     }
 
-    const body = await request.json().catch(() => ({}));
-    const payment = String((body as { payment_method?: string }).payment_method || "transfer").trim();
+    const body = (await request.json().catch(() => ({}))) as { payment_method?: string; coupon?: string };
+    const payment = String(body.payment_method || "transfer").trim();
+    const coupon = String(body.coupon || "").trim();
     const db = supabaseAdmin();
     const { data: paySettings } = await db
       .from("shop_settings")
@@ -78,6 +79,7 @@ export async function POST(request: Request) {
       email,
       phone: String(savedAddress?.phone || phone).trim(),
       payment_method: payment,
+      coupon,
       shipping_address: {
         first_name: names.first_name,
         last_name: names.last_name,

@@ -1832,6 +1832,12 @@ body:has(.store-app.is-light) {
   margin: 2px 0 0;
 }
 
+.sf-account-dash {
+  display: inline-flex;
+  margin: 16px 0 0;
+  text-decoration: none;
+}
+
 .sf-account-signout {
   grid-column: 1 / -1;
   width: auto;
@@ -4406,6 +4412,7 @@ body:has(.store-app.is-light) {
   background: transparent;
   color: var(--text-muted);
   font-size: 13px;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -4949,11 +4956,19 @@ body:has(.store-app.is-light) {
     padding: 24px 28px 48px;
   }
 
-  .store-app.is-template-2 .sf-float-nav,
+  .store-app.is-template-2:not(.is-look-home) .sf-float-nav,
   .store-app.is-template-2 .sf-tabbar,
   .store-app.is-template-2 .sf-home-tools,
   .store-app.is-template-2 .sf-home-head {
     display: none;
+  }
+
+  .store-app.is-template-2.is-look-home .sf-float-nav {
+    display: flex;
+  }
+
+  .store-app.is-template-2.is-look-home .sf-main {
+    padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
   }
 
   .store-app.is-template-2 .sf-look-bar {
@@ -5361,6 +5376,7 @@ body:has(.store-app.is-store-eki) { background: #fafafa; }
   transform: none;
 }
 
+button.sf-reviews-more,
 .store-app.is-store-otutuoma a.sf-more-btn,
 .store-app.is-store-tuntun a.sf-more-btn {
   min-height: 0;

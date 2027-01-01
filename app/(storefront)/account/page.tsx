@@ -8,6 +8,7 @@ import { storeFetch } from "@/lib/storefront/client";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { formatOrderDate, orderStatusClass, orderStatusLabel, type OrderLineView } from "@/lib/storefront/orders";
 import { ProductImage } from "@/components/storefront/placeholder";
+import { OwnerDashboardLink } from "@/components/storefront/owner-dashboard-link";
 
 export default function AccountPage() {
   return (
@@ -87,6 +88,8 @@ function AccountBody() {
           Sign out
         </button>
       </header>
+
+      <OwnerDashboardLink pathname={pathname} />
 
       <section>
         <h2 className="sf-section-title">Orders</h2>
