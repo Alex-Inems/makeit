@@ -144,6 +144,9 @@ function StoreChromeInner({
           orisis_about_line: cached.shop?.orisis_about_line || base.orisis_about_line || "",
           orisis_work_deck: cached.shop?.orisis_work_deck || base.orisis_work_deck || "",
           orisis_blog_deck: cached.shop?.orisis_blog_deck || base.orisis_blog_deck || "",
+          orisis_show_work: cached.shop?.orisis_show_work !== false,
+          orisis_show_blog: cached.shop?.orisis_show_blog !== false,
+          orisis_show_updates: cached.shop?.orisis_show_updates !== false,
           theme_mode: cached.shop?.theme_mode === "light" || cached.shop?.theme_mode === "dark" ? cached.shop.theme_mode : base.theme_mode || "",
           ...(Object.fromEntries(Object.entries(cached.shop || {}).filter(([key]) => key.startsWith("ukema_"))) as Partial<StoreBrand>),
         };
@@ -208,6 +211,9 @@ function StoreChromeInner({
                 orisis_about_line: json.shop.orisis_about_line || "",
                 orisis_work_deck: json.shop.orisis_work_deck || "",
                 orisis_blog_deck: json.shop.orisis_blog_deck || "",
+                orisis_show_work: json.shop.orisis_show_work !== false,
+                orisis_show_blog: json.shop.orisis_show_blog !== false,
+                orisis_show_updates: json.shop.orisis_show_updates !== false,
                 theme_mode: json.shop.theme_mode === "light" || json.shop.theme_mode === "dark" ? json.shop.theme_mode : "",
                 ...(Object.fromEntries(Object.entries(json.shop).filter(([key]) => key.startsWith("ukema_"))) as Partial<StoreBrand>),
               };

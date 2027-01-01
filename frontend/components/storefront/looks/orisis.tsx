@@ -200,9 +200,13 @@ export function OrisisFooter({ name, brand }: { name: string; brand: StoreBrand 
     <footer className="or-foot" id="letters">
       {line ? <p className="or-foot-line">{line}</p> : null}
       <Socials brand={brand} label="footer" />
-      <h2>{text(brand.ukema_news_heading) || "Notes worth your time"}</h2>
-      <p className="or-deck">{text(brand.ukema_news_body) || "A short note when there is something new."}</p>
-      <Letters />
+      {brand.orisis_show_updates !== false ? (
+        <>
+          <h2>{text(brand.ukema_news_heading) || "Notes worth your time"}</h2>
+          <p className="or-deck">{text(brand.ukema_news_body) || "A short note when there is something new."}</p>
+          <Letters />
+        </>
+      ) : null}
       <p className="or-copy">© {name.trim()}. All rights reserved.</p>
       <p className="or-made">
         <a href="https://www.yangaa.store">Made with Yangaa</a>
@@ -232,13 +236,15 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
         <p className="or-eye">{brand.name.trim()}</p>
         <h1>{headline}</h1>
         <p className="or-deck">{deck}</p>
-        <a className="or-join or-hero-join" href="#letters">
-          <JoinIcon />
-          Receive updates from us
-        </a>
+        {brand.orisis_show_updates !== false ? (
+          <a className="or-join or-hero-join" href="#letters">
+            <JoinIcon />
+            Receive updates from us
+          </a>
+        ) : null}
       </section>
 
-      {items.length ? (
+      {brand.orisis_show_work !== false && items.length ? (
         <section className="or-block" id="work">
           <p className="or-eye">Resources</p>
           <h2>The work</h2>
@@ -272,7 +278,7 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
         </section>
       ) : null}
 
-      {posts.length ? (
+      {brand.orisis_show_blog !== false && posts.length ? (
         <section className="or-block" id="journal">
           <p className="or-eye">The blog</p>
           <h2>Explore your curiosity</h2>

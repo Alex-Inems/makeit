@@ -1775,31 +1775,37 @@ a.onboard-back {
 
 @media (min-width: 768px) {
   .admin-app {
+    font-size: 16px;
+  }
+
+  .admin-app .text-\[13px\],
+  .admin-app .text-\[14px\],
+  .admin-app .md\:text-\[13px\] {
     font-size: 15px;
   }
 
   .p-btn {
-    min-height: 36px;
-    padding: 8px 14px;
-    font-size: 13px;
+    min-height: 42px;
+    padding: 8px 16px;
+    font-size: 16px;
   }
 
   .p-input {
-    min-height: 36px;
-    height: 36px;
-    font-size: 13px;
+    min-height: 42px;
+    height: 42px;
+    font-size: 16px;
   }
 
   .admin-app .p-btn,
   .admin-app button.p-btn,
   .admin-app a.p-btn {
-    min-height: 36px;
+    min-height: 42px;
   }
 
   .admin-app .p-input,
   .admin-app select.p-input {
-    min-height: 36px;
-    height: 36px;
+    min-height: 42px;
+    height: 42px;
     padding: 0 12px;
   }
 

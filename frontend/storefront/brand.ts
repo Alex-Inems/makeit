@@ -48,6 +48,9 @@ type BrandJson = {
   orisis_about_line?: string;
   orisis_work_deck?: string;
   orisis_blog_deck?: string;
+  orisis_show_work?: boolean;
+  orisis_show_blog?: boolean;
+  orisis_show_updates?: boolean;
   theme_mode?: string;
 };
 
@@ -107,6 +110,9 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     orisis_about_line: ukemaText(brand.orisis_about_line),
     orisis_work_deck: ukemaText(brand.orisis_work_deck),
     orisis_blog_deck: ukemaText(brand.orisis_blog_deck),
+    orisis_show_work: brand.orisis_show_work !== false,
+    orisis_show_blog: brand.orisis_show_blog !== false,
+    orisis_show_updates: brand.orisis_show_updates !== false,
     theme_mode: brand.theme_mode === "light" || brand.theme_mode === "dark" ? brand.theme_mode : "",
     city: shop.city,
     email: shop.customer_email || shop.email,

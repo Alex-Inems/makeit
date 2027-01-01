@@ -52,6 +52,10 @@ export function JournalEditor({ variant = "default", showHeading = true }: { var
       setError("Add a title");
       return;
     }
+    if (orisis && !draft.image.trim()) {
+      setError("Add a photo. Each post needs one.");
+      return;
+    }
     const row = {
       title,
       summary_html: orisis ? plainExcerpt(draft.body) || draft.summary.trim() : draft.summary.trim(),
@@ -95,35 +99,38 @@ export function JournalEditor({ variant = "default", showHeading = true }: { var
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       {status ? <p className="text-sm text-accent">{status}</p> : null}
       {posts.length ? (
-        <ul className="space-y-2">
+        <ul className="space-y-3">
           {posts.map((post) => (
-            <li key={post.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#ece7f2] px-3 py-2">
-              <span className="min-w-0 truncate text-[14px]">{post.title}</span>
-              <span className="flex shrink-0 gap-2">
-                <button
-                  type="button"
-                  className="text-[13px] font-semibold"
-                  onClick={() => {
-                    setEditing(post.id);
-                    setDraft({
-                      title: post.title || "",
-                      summary: post.summary_html || "",
-                      body: post.body_html || "",
-                      image: post.image_src || "",
-                    });
-                  }}
-                >
-                  Edit
-                </button>
-                <button type="button" className="text-[13px] text-danger" onClick={() => void remove(post.id)}>
-                  Delete
-                </button>
-              </span>
+            <li key={post.id} className="flex items-center gap-3 rounded-2xl border border-[#ece7f2] bg-white px-3 py-3">
+              {post.image_src ? (
+                <img src={post.image_src} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+              ) : (
+                <span className="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-[#f4f4f5] text-[12px] text-[#667085]">No photo</span>
+              )}
+              <button
+                type="button"
+                className="min-h-12 min-w-0 flex-1 text-left"
+                onClick={() => {
+                  setEditing(post.id);
+                  setDraft({
+                    title: post.title || "",
+                    summary: post.summary_html || "",
+                    body: post.body_html || "",
+                    image: post.image_src || "",
+                  });
+                }}
+              >
+                <span className="block truncate text-[16px] font-semibold text-[#1d2433]">{post.title}</span>
+                <span className="mt-1 block text-[15px] font-medium text-[#ff751f]">Edit</span>
+              </button>
+              <button type="button" className="h-11 shrink-0 rounded-full border border-[#ece7f2] px-4 text-[15px] font-semibold text-danger" onClick={() => void remove(post.id)}>
+                Delete
+              </button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-[13px] text-muted">No posts yet.</p>
+        <p className="text-[15px] text-muted">No posts yet.</p>
       )}
       <Field label="Title">
         <input className={inputClass} value={draft.title} placeholder="Title" onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
@@ -133,11 +140,9 @@ export function JournalEditor({ variant = "default", showHeading = true }: { var
         <textarea className={areaClass} value={draft.summary} placeholder="The line under the title on the homepage." onChange={(event) => setDraft({ ...draft, summary: event.target.value })} />
       </Field>
       )}
-      {orisis ? null : (
-      <Field label="Cover">
-        <ImageUpload label="Cover photo" hint="Shown on the journal card" value={draft.image} kind="banner" onUrl={(url) => setDraft({ ...draft, image: url })} />
+      <Field label={orisis ? "Photo" : "Cover"}>
+        <ImageUpload label={orisis ? "Post photo" : "Cover photo"} hint={orisis ? "Shown on the blog card. A post needs a photo." : "Shown on the journal card"} value={draft.image} kind="banner" onUrl={(url) => setDraft({ ...draft, image: url })} />
       </Field>
-      )}
       <Field label={orisis ? "Text" : "Post"}>
         <RichText key={editing || "new"} value={draft.body} onChange={(body) => setDraft({ ...draft, body })} />
       </Field>

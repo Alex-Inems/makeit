@@ -23,6 +23,18 @@ function previewHrefFor(storeUrl: string, look: string) {
 
 type Tab = "templates" | "brand" | "layout" | "style";
 
+function SectionSwitch({ title, help, checked, onChange }: { title: string; help: string; checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-[#ece7f2] bg-[#faf8fb] px-4 py-4">
+      <span>
+        <span className="block text-[16px] font-semibold text-[#1d2433]">{title}</span>
+        <span className="mt-1 block text-[15px] font-normal leading-6 text-[#667085]">{help}</span>
+      </span>
+      <input type="checkbox" className="h-6 w-6 shrink-0 accent-[#ff751f]" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+    </label>
+  );
+}
+
 function Field({ label, help, children }: { label: string; help: string; children: ReactNode }) {
   return (
     <label className="block text-[14px] font-medium">
@@ -45,6 +57,9 @@ export default function Page() {
   const [logoMode, setLogoMode] = useState<"text" | "image">("image");
   const [showFeatured, setShowFeatured] = useState(true);
   const [showBio, setShowBio] = useState(true);
+  const [showWork, setShowWork] = useState(true);
+  const [showBlog, setShowBlog] = useState(true);
+  const [showUpdates, setShowUpdates] = useState(true);
   const [color, setColor] = useState("#E87B45");
   const [hideBrand, setHideBrand] = useState(false);
   const [aboutBody, setAboutBody] = useState("");
@@ -96,6 +111,9 @@ export default function Page() {
         setStoreName(String(json.shop?.name || ""));
         setShowFeatured(brand.show_featured !== false);
         setShowBio(brand.show_bio !== false);
+        setShowWork(brand.orisis_show_work !== false);
+        setShowBlog(brand.orisis_show_blog !== false);
+        setShowUpdates(brand.orisis_show_updates !== false);
         setColor(String(json.shop?.brand_color || "#E87B45"));
         setHideBrand(Boolean(brand.hide_yangaa_branding));
         setAboutBody(String(brand.orisis_about || ""));
@@ -396,8 +414,9 @@ export default function Page() {
       ) : null}
 
       {tab === "layout" ? (
-        <section className="mt-6 space-y-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
-          {look === "orisis" ? (
+        <div className="mt-6 space-y-6">
+        {look === "orisis" ? (
+          <section className="space-y-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
             <>
               <h2 className="text-[20px] font-semibold">Words on your homepage</h2>
               <p className="text-[14px] text-[#667085]">
@@ -426,17 +445,19 @@ export default function Page() {
                   onChange={(event) => setAboutBody(event.target.value)}
                 />
               </Field>
-              <div className="border-t border-[#ece7f2] pt-4">
-                <h2 className="text-[20px] font-semibold">Blog posts</h2>
-                <p className="mt-1 text-[14px] text-[#667085]">
-                  Add a title and the writing. The post shows in the blog section as soon as you publish it. If there are no posts, that section stays hidden. This does not use the Update button below.
-                </p>
-                <div className="mt-4">
-                  <JournalEditor variant="orisis" showHeading={false} />
-                </div>
-              </div>
             </>
-          ) : null}
+          </section>
+        ) : null}
+        {look === "orisis" ? (
+          <section className="space-y-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
+            <h2 className="text-[22px] font-semibold">Blog posts</h2>
+            <p className="text-[15px] text-[#667085]">
+              Each post needs a title, a photo, and the writing. Publish it here and it shows in the blog section. Tap a post to edit it, or Delete to remove it. This box saves on its own.
+            </p>
+            <JournalEditor variant="orisis" showHeading={false} />
+          </section>
+        ) : null}
+        <section className="space-y-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
           {look === "orisis" || look === "ukema" ? (
             <>
               <h2 className="text-[20px] font-semibold">Social media links</h2>
@@ -464,22 +485,23 @@ export default function Page() {
               ))}
             </>
           ) : null}
-          <h2 className="text-[20px] font-semibold">Section Visibility</h2>
-          <p className="text-[14px] text-[#667085]">Show or hide sections on your storefront</p>
-          <label className="flex items-start gap-2 text-[14px]">
-            <input type="checkbox" checked={showFeatured} onChange={(event) => setShowFeatured(event.target.checked)} className="mt-1" />
-            <span>
-              <span className="font-medium">Featured Products</span>
-              <span className="block text-[13px] text-[#667085]">Display your featured products section</span>
-            </span>
-          </label>
-          <label className="flex items-start gap-2 text-[14px]">
-            <input type="checkbox" checked={showBio} onChange={(event) => setShowBio(event.target.checked)} className="mt-1" />
-            <span>
-              <span className="font-medium">Bio/ Description</span>
-              <span className="block text-[13px] text-[#667085]">Display your bio / description</span>
-            </span>
-          </label>
+          <h2 className="text-[20px] font-semibold">What shows on the page</h2>
+          <p className="text-[15px] text-[#667085]">
+            {look === "orisis" ? "Turn a part of the homepage on or off. The top of the page, with your name and title, always stays." : "Show or hide sections on your storefront"}
+          </p>
+          {look === "orisis" ? (
+            <div className="space-y-3">
+              <SectionSwitch title="The work" help="Your products, under the heading “The work”." checked={showWork} onChange={setShowWork} />
+              <SectionSwitch title="Blog" help="Your posts, under “Explore your curiosity”. This stays hidden when you have no posts." checked={showBlog} onChange={setShowBlog} />
+              <SectionSwitch title="About me" help="“Who is your store?”, your photo, and your story." checked={showBio} onChange={setShowBio} />
+              <SectionSwitch title="Email updates" help="The “Receive updates from us” box at the bottom of the page." checked={showUpdates} onChange={setShowUpdates} />
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <SectionSwitch title="Featured products" help="The row of products you have marked as featured." checked={showFeatured} onChange={setShowFeatured} />
+              <SectionSwitch title="About the store" help="The short description of the store." checked={showBio} onChange={setShowBio} />
+            </div>
+          )}
           <button
             type="button"
             disabled={busy}
@@ -502,6 +524,9 @@ export default function Page() {
                       orisis_blog_deck: blogDeck.trim(),
                       orisis_about_line: aboutLine.trim(),
                       orisis_about: aboutBody.trim(),
+                      orisis_show_work: showWork,
+                      orisis_show_blog: showBlog,
+                      orisis_show_updates: showUpdates,
                     }
                   : look === "ukema"
                     ? links
@@ -512,6 +537,7 @@ export default function Page() {
             {busy ? "Updating…" : "Update"}
           </button>
         </section>
+        </div>
       ) : null}
 
       {tab === "style" ? (
