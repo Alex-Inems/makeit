@@ -14,6 +14,14 @@ function cornerText(name: string) {
   return words[0] || "Your store";
 }
 
+function holdOpen(ms: number) {
+  const started = Date.now();
+  return () => {
+    const wait = ms - (Date.now() - started);
+    return wait > 0 ? new Promise((resolve) => setTimeout(resolve, wait)) : Promise.resolve();
+  };
+}
+
 function previewHrefFor(storeUrl: string, look: string) {
   if (!/^https?:\/\//.test(storeUrl)) return "";
   const url = new URL(storeUrl);
@@ -159,7 +167,7 @@ export default function Page() {
 
   async function save(extra: Record<string, unknown> = {}, lookOverride?: string) {
     const nextLook = lookOverride || look;
-    const started = Date.now();
+    const hold = holdOpen(700);
     setError("");
     setNotice("");
     setBusy(true);
@@ -192,8 +200,7 @@ export default function Page() {
       }
       setLook(nextLook);
       setSavedLook(nextLook);
-      const wait = 700 - (Date.now() - started);
-      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      await hold();
       flashSaved();
       return true;
     } finally {

@@ -25,7 +25,9 @@ function CheckoutBody() {
   const pathname = usePathname();
   const storeHref = useStoreHref();
   const hrefRef = useRef(storeHref);
-  hrefRef.current = storeHref;
+  useEffect(() => {
+    hrefRef.current = storeHref;
+  }, [storeHref]);
   const [total, setTotal] = useState<number | null>(null);
   const [lines, setLines] = useState<Array<{ id?: string; title?: string; quantity?: number; price?: number; product_type?: string | null; is_digital?: boolean | null }>>([]);
   const [orisis, setOrisis] = useState(false);
