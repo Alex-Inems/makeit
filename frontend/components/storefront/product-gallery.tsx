@@ -36,11 +36,14 @@ export function ProductGallery({
   useEffect(() => {
     if (items.length < 2 || lightbox != null || prefersReducedMotion()) return;
     const timer = window.setInterval(() => {
+      const node = scroller.current;
+      if (!node) return;
+      const videos = [...node.querySelectorAll("video")];
+      if (videos.some((video) => !video.paused && !video.ended)) return;
+      videos.forEach((video) => video.pause());
       setActive((current) => {
-        if (isVideoMedia(items[current] || {})) return current;
         const next = (current + 1) % items.length;
-        const node = scroller.current;
-        if (node) node.scrollTo({ left: next * node.clientWidth, behavior: "smooth" });
+        node.scrollTo({ left: next * node.clientWidth, behavior: "smooth" });
         return next;
       });
     }, 2800);
