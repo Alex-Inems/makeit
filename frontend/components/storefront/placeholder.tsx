@@ -40,6 +40,7 @@ export function ProductImage({
       decoding="async"
       onError={() => {
         if (fallback && current !== fallback) setCurrent(fallback);
+        else setCurrent("");
       }}
     />
   );

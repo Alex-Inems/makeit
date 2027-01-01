@@ -34,6 +34,16 @@ function optionGroups(product: StoreProduct) {
   }).filter((group) => group.values.length > 1);
 }
 
+function sizeChips(values: string[]) {
+  const heads = values.map((value) => value.split(/\s*\/\s*/)[0]?.trim() || value).filter(Boolean);
+  const unique = [...new Set(heads)];
+  return (unique.length > 1 && unique.length < values.length ? unique : values).slice(0, 6);
+}
+
+function fullChoice(values: string[], label: string) {
+  return values.find((value) => value === label || value.startsWith(`${label} /`) || value.startsWith(`${label}/`)) || label;
+}
+
 function matchVariant(product: StoreProduct, selected: Record<string, string>) {
   return (
     (product.product_variants ?? []).find((variant) =>
@@ -174,10 +184,11 @@ export function ProductCard({
       </Link>
       {choice ? (
         <div className="sf-shop-sizes" role="listbox" aria-label={choice.name}>
-          {choice.values.map((value) => {
-            const on = (variant?.[choice.key] || selected[choice.key]) === value;
+          {sizeChips(choice.values).map((value) => {
+            const current = variant?.[choice.key] || selected[choice.key] || "";
+            const on = current === value || current.startsWith(`${value} /`) || current.startsWith(`${value}/`);
             return (
-              <button key={value} type="button" role="option" aria-selected={on} className={on ? "is-on" : ""} onClick={() => choose(choice.key, value)}>
+              <button key={value} type="button" role="option" aria-selected={on} className={on ? "is-on" : ""} onClick={() => choose(choice.key, fullChoice(choice.values, value))}>
                 {value}
               </button>
             );

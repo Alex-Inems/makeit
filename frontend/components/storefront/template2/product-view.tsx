@@ -44,7 +44,20 @@ const COLOR_HEX: Record<string, string> = {
   beige: "#e7d3b0",
 };
 
+function isCombined(product: StoreProduct) {
+  const values = [...new Set((product.product_variants ?? []).map((item) => item.option1).filter(Boolean))] as string[];
+  return values.length > 1 && values.every((value) => value !== "Default Title" && /\s\/\s/.test(value));
+}
+
 function optionGroups(product: StoreProduct) {
+  if (isCombined(product)) {
+    const values = [...new Set((product.product_variants ?? []).map((item) => item.option1).filter(Boolean))] as string[];
+    const parts = values.map((value) => value.split(/\s*\/\s*/).map((part) => part.trim()));
+    return [
+      { name: "Size", values: [...new Set(parts.map((part) => part[0]).filter(Boolean))], key: "option1" as const },
+      { name: "Color", values: [...new Set(parts.map((part) => part[1]).filter(Boolean))], key: "option2" as const },
+    ].filter((group) => group.values.length);
+  }
   const options = (product.product_options ?? [])
     .slice()
     .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
@@ -65,12 +78,24 @@ function optionGroups(product: StoreProduct) {
   return [{ name: "Option", values, key: "option1" as const }];
 }
 
-function variantValue(variant: StoreVariant | null, key: "option1" | "option2" | "option3") {
-  return variant?.[key] || "";
+function variantValue(variant: StoreVariant | null, key: "option1" | "option2" | "option3", combined = false) {
+  if (!combined) return variant?.[key] || "";
+  const [size, color] = String(variant?.option1 || "").split(/\s*\/\s*/);
+  return key === "option2" ? color || "" : size || "";
 }
 
 function findVariant(product: StoreProduct, selected: Record<string, string>) {
   const variants = product.product_variants ?? [];
+  if (isCombined(product)) {
+    return (
+      variants.find((variant) => {
+        const [size, color] = String(variant.option1 || "").split(/\s*\/\s*/);
+        const sizeOk = !selected.option1 || size === selected.option1;
+        const colorOk = !selected.option2 || color === selected.option2;
+        return sizeOk && colorOk;
+      }) ?? primaryVariant(product)
+    );
+  }
   return (
     variants.find((variant) =>
       (["option1", "option2", "option3"] as const).every((key) => !selected[key] || variant[key] === selected[key]),
@@ -96,9 +121,14 @@ export function Template2ProductView({
   const previewing = Boolean(useSearchParams().get("preview_template"));
   const storeHref = useStoreHref();
   const groups = useMemo(() => optionGroups(product), [product]);
+  const combined = useMemo(() => isCombined(product), [product]);
   const [variant, setVariant] = useState<StoreVariant | null>(primaryVariant(product));
   const [selected, setSelected] = useState<Record<string, string>>(() => {
     const current = primaryVariant(product);
+    if (isCombined(product)) {
+      const [size, color] = String(current?.option1 || "").split(/\s*\/\s*/);
+      return { option1: size || "", option2: color || "", option3: "" };
+    }
     return {
       option1: current?.option1 || "",
       option2: current?.option2 || "",
@@ -246,7 +276,7 @@ export function Template2ProductView({
                 <div className="sf-details-swatches">
                   {group.values.map((value) => {
                     const hex = COLOR_HEX[value.trim().toLowerCase()];
-                    const on = variantValue(variant, group.key) === value;
+                    const on = variantValue(variant, group.key, combined) === value;
                     return (
                       <button
                         key={value}
@@ -265,7 +295,7 @@ export function Template2ProductView({
               ) : (
                 <div className="sf-details-chips">
                   {group.values.map((value) => {
-                    const on = variantValue(variant, group.key) === value;
+                    const on = variantValue(variant, group.key, combined) === value;
                     return (
                       <button
                         key={value}
