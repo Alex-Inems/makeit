@@ -14,6 +14,7 @@ import { TrustRow } from "./trust-row";
 import { HomeVideo } from "./home-video";
 import { ProductCard, ProductCardSkeleton } from "./product-card";
 import { ProductSheet } from "./product-sheet";
+import { SortSheet, type SortId } from "./sort-sheet";
 import { ShopReviews } from "./reviews";
 import { Template2Listing } from "./template2/listing";
 import { FormrestCatalog, FormrestHome } from "./formrest/home";
@@ -24,15 +25,6 @@ import { UkemaCatalog, UkemaHome, type UkemaArticle } from "./looks/ukema";
 import { OrisisCatalog, OrisisHome } from "./looks/orisis";
 import { useStoreTemplate } from "@/lib/storefront/use-store-template";
 import { parseStoreLook } from "@/lib/storefront/templates";
-
-const SORTS = [
-  { id: "newest", label: "Newest" },
-  { id: "price-asc", label: "Price: Low–High" },
-  { id: "price-desc", label: "Price: High–Low" },
-  { id: "name", label: "Name" },
-] as const;
-
-type SortId = (typeof SORTS)[number]["id"];
 
 export function ProductListing(props: Parameters<typeof ClassicProductListing>[0]) {
   const template = useStoreTemplate();
@@ -178,28 +170,7 @@ function ClassicProductListing({
           <button type="button" className="sf-sort-btn" aria-haspopup="listbox" aria-expanded={sortOpen} onClick={() => setSortOpen((open) => !open)}>
             Sort
           </button>
-          {sortOpen ? (
-            <>
-              <div className="sf-sheet-backdrop" onClick={() => setSortOpen(false)} />
-              <div className="sf-sheet" role="listbox" aria-label="Sort products">
-                {SORTS.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    role="option"
-                    aria-selected={sort === option.id}
-                    className={sort === option.id ? "is-active" : ""}
-                    onClick={() => {
-                      setSort(option.id);
-                      setSortOpen(false);
-                    }}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : null}
+          <SortSheet open={sortOpen} value={sort} onClose={() => setSortOpen(false)} onChange={setSort} />
         </div>
         {chips.length ? (
           <nav className="sf-chips" aria-label="Collections">

@@ -252,8 +252,25 @@ body:has(.store-app.is-light) {
   cursor: pointer;
 }
 
-.sf-line-remove {
+.store-app .sf-line-remove {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
   color: #dc2626;
+  cursor: pointer;
+}
+
+.store-app .sf-line-remove svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
 }
 
 .sf-cart-btn {
@@ -2491,27 +2508,116 @@ body:has(.store-app.is-light) {
   bottom: 0;
   left: 0;
   z-index: 51;
-  padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
-  border-radius: 8px 8px 0 0;
-  background: var(--surface);
-  box-shadow: var(--sf-shadow);
+  display: grid;
+  gap: 8px;
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-bottom: 0;
+  border-radius: 1.4rem 1.4rem 0 0;
+  background: color-mix(in srgb, var(--surface, #fff) 78%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: 0 -16px 40px rgba(17, 24, 39, 0.16);
+}
+
+.sf-sheet-bar {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+
+.sf-sheet-bar span {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.16);
+}
+
+.sf-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sf-sheet-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.sf-sheet-close {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid rgba(17, 24, 39, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  color: #111827;
+  cursor: pointer;
+}
+
+.sf-sheet-close svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.sf-sheet-list {
+  display: grid;
+  gap: 6px;
 }
 
 .sf-sheet button {
   display: flex;
   width: 100%;
-  min-height: 44px;
+  min-height: 56px;
   align-items: center;
-  padding: 0 8px;
-  border: 0;
-  background: transparent;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.46);
   text-align: left;
   cursor: pointer;
 }
 
-.sf-sheet button.is-active {
-  color: var(--primary);
+.sf-sheet button span {
+  display: grid;
+  gap: 2px;
+}
+
+.sf-sheet button strong {
+  font-size: 15px;
   font-weight: 650;
+}
+
+.sf-sheet button small {
+  color: var(--text-secondary, #6b7280);
+  font-size: 12px;
+}
+
+.sf-sheet-mark {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 1.5px solid rgba(17, 24, 39, 0.25);
+  border-radius: 999px;
+}
+
+.sf-sheet button.is-active {
+  border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+  background: color-mix(in srgb, var(--primary) 10%, #fff);
+}
+
+.sf-sheet button.is-active .sf-sheet-mark {
+  border: 5px solid var(--primary);
 }
 
 @media (min-width: 768px) {
@@ -2525,10 +2631,14 @@ body:has(.store-app.is-light) {
     right: 0;
     bottom: auto;
     left: auto;
-    top: calc(100% + 4px);
-    width: 240px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
+    top: calc(100% + 8px);
+    width: 320px;
+    border: 1px solid rgba(17, 24, 39, 0.08);
+    border-radius: 16px;
+  }
+
+  .sf-sheet-bar {
+    display: none;
   }
 }
 
@@ -3147,6 +3257,26 @@ body:has(.store-app.is-light) {
 .sf-page {
   min-width: 0;
   padding-top: 16px;
+}
+
+.store-app.is-collect .sf-main {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.store-app.is-collect .sf-page {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-height: calc(100svh - var(--sf-top, 96px));
+}
+
+.store-app.is-collect .sf-news {
+  flex: 1 0 auto;
+  align-items: flex-start;
+  margin-bottom: 0;
+  padding-bottom: calc(28px + 72px + env(safe-area-inset-bottom, 0px));
 }
 
 .sf-page > h1 {
@@ -4611,16 +4741,6 @@ body:has(.store-app.is-light) {
   font-size: 12px;
 }
 
-.sf-cart-trash {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border: 0;
-  background: transparent;
-  color: #dc2626;
-  cursor: pointer;
-}
 
 .sf-cart-line-total {
   margin: 0;

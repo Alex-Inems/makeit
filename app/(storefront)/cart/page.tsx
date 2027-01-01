@@ -9,6 +9,7 @@ import { storeFetch } from "@/lib/storefront/client";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { emptyCart } from "@/lib/storefront/empty";
 import { ProductImage } from "@/components/storefront/placeholder";
+import { CartRemoveButton } from "@/components/storefront/cart-remove";
 import { QuantityStepper } from "@/components/storefront/quantity-stepper";
 import Template2CartPage from "@/components/storefront/template2/cart-page";
 import { offerKind, offerNote } from "@/lib/storefront/product-type";
@@ -125,9 +126,7 @@ function CartBody() {
                         onChange={(next) => void update(line, next)}
                       />
                     )}
-                    <button type="button" className="sf-icon-btn sf-line-remove" aria-label={`Remove ${line.title}`} onClick={() => void update(line, 0)}>
-                      <RemoveIcon />
-                    </button>
+                    <CartRemoveButton label={`Remove ${line.title}`} onClick={() => void update(line, 0)} />
                   </div>
                 </div>
               </li>
@@ -150,13 +149,3 @@ function CartBody() {
   );
 }
 
-function RemoveIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M9 3.5h6a1 1 0 0 1 .96.73L16.5 6H20a1 1 0 1 1 0 2h-.7l-.8 11.1A2 2 0 0 1 16.5 21h-9a2 2 0 0 1-2-1.9L4.7 8H4a1 1 0 0 1 0-2h3.5l.54-1.77A1 1 0 0 1 9 3.5Zm.3 2.5h5.4l-.2-.7H9.5l-.2.7ZM7.7 8l.75 10.5a.5.5 0 0 0 .5.5h6.1a.5.5 0 0 0 .5-.5L16.3 8H7.7ZM10 10.2a.8.8 0 0 1 .8.8v5a.8.8 0 1 1-1.6 0v-5a.8.8 0 0 1 .8-.8Zm4 0a.8.8 0 0 1 .8.8v5a.8.8 0 1 1-1.6 0v-5a.8.8 0 0 1 .8-.8Z"
-      />
-    </svg>
-  );
-}

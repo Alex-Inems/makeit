@@ -9,6 +9,7 @@ import { storeFetch } from "@/lib/storefront/client";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { emptyCart } from "@/lib/storefront/empty";
 import { ProductImage } from "@/components/storefront/placeholder";
+import { CartRemoveButton } from "@/components/storefront/cart-remove";
 import { QuantityStepper } from "@/components/storefront/quantity-stepper";
 
 type Cart = {
@@ -174,9 +175,7 @@ function CartBody() {
                     <div className="sf-cart-info">
                       <div className="sf-cart-top">
                         <p className="sf-cart-name">{line.title}</p>
-                        <button type="button" className="sf-cart-trash" aria-label={`Remove ${line.title}`} onClick={() => void update(line, 0)}>
-                          <TrashIcon />
-                        </button>
+                        <CartRemoveButton label={`Remove ${line.title}`} onClick={() => void update(line, 0)} />
                       </div>
                       {line.variant_title ? <p className="sf-cart-variant">{line.variant_title}</p> : null}
                       <div className="sf-cart-row">
@@ -276,17 +275,6 @@ function MoreIcon() {
       <circle cx="12" cy="5" r="1.6" />
       <circle cx="12" cy="12" r="1.6" />
       <circle cx="12" cy="19" r="1.6" />
-    </svg>
-  );
-}
-
-function TrashIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M9 3.5h6a1 1 0 0 1 .96.73L16.5 6H20a1 1 0 1 1 0 2h-.7l-.8 11.1A2 2 0 0 1 16.5 21h-9a2 2 0 0 1-2-1.9L4.7 8H4a1 1 0 0 1 0-2h3.5l.54-1.77A1 1 0 0 1 9 3.5Zm.3 2.5h5.4l-.2-.7H9.5l-.2.7ZM7.7 8l.75 10.5a.5.5 0 0 0 .5.5h6.1a.5.5 0 0 0 .5-.5L16.3 8H7.7ZM10 10.2a.8.8 0 0 1 .8.8v5a.8.8 0 1 1-1.6 0v-5a.8.8 0 0 1 .8-.8Zm4 0a.8.8 0 0 1 .8.8v5a.8.8 0 1 1-1.6 0v-5a.8.8 0 0 1 .8-.8Z"
-      />
     </svg>
   );
 }

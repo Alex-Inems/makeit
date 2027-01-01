@@ -86,6 +86,7 @@ function StoreChromeInner({
   const ukema = shop.store_look === "ukema";
   const orisis = shop.store_look === "orisis";
   const tuntun = (shop.store_look || "tuntun") === "tuntun";
+  const collectionPage = /\/collections(?:\/|$)/.test(pathname || "");
   const supportHref = whatsappHref(shop.phone, `Hello, I need help from ${shop.name}`) || href("/policies/contact-information");
   const [menuOpen, setMenuOpen] = useState(false);
   const [previewLight, setPreviewLight] = useState<boolean | null>(null);
@@ -320,7 +321,7 @@ function StoreChromeInner({
 
   return (
     <div
-      className={`store-app is-store-${shop.store_look || "tuntun"}${theme === "light" ? " is-light" : ""}${theme === "dark" ? " is-dark" : ""}${template2 ? ` is-template-2 is-look-${look}` : ""}`}
+      className={`store-app is-store-${shop.store_look || "tuntun"}${theme === "light" ? " is-light" : ""}${theme === "dark" ? " is-dark" : ""}${collectionPage ? " is-collect" : ""}${template2 ? ` is-template-2 is-look-${look}` : ""}`}
       style={{
         ...themeVars(shop.brand_color),
         ...lookThemeVars(shop.store_look),
@@ -478,7 +479,7 @@ function StoreChromeInner({
         </p>
       ) : null}
       <div className="sf-main">{children}</div>
-      {hideFooter ? null : orisis ? (
+      {hideFooter || look !== "home" ? null : orisis ? (
         <OrisisFooter name={shop.name} brand={shop} />
       ) : ukema ? (
         <UkemaFooter name={shop.name} brand={shop} />
