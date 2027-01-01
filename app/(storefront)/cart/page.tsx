@@ -80,7 +80,7 @@ function CartBody() {
 
   if (error) {
     return (
-      <main className="sf-page">
+      <main className="sf-page sf-cart">
         <h1 className="sf-title">Cart</h1>
         <div className="sf-error">
           <p>{error}</p>
@@ -95,7 +95,7 @@ function CartBody() {
   if (!cart) return <CartFallback />;
 
   return (
-    <main className="sf-page">
+    <main className="sf-page sf-cart">
       <h1 className="sf-title">{orisis ? "Pay" : "Cart"}</h1>
       {(cart.lines ?? []).length === 0 ? (
         <div className="sf-empty sf-empty-art">
