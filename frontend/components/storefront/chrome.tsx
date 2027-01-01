@@ -19,7 +19,6 @@ import { storeInitial, themeVars } from "@/lib/storefront/theme";
 import { AnnouncementBar } from "./announcement-bar";
 import { ProductCard } from "./product-card";
 import { WhatsAppWidget } from "./whatsapp-widget";
-import { UkemaBar, UkemaFooter } from "./looks/ukema";
 import { OrisisBar, OrisisFooter } from "./looks/orisis";
 import { MetaPixel } from "./meta-pixel";
 
@@ -82,10 +81,9 @@ function StoreChromeInner({
   const template2 = template === "2";
   const editorial = isEditorialLook(shop.store_look);
   const catalogLabel =
-    shop.store_look === "folio" ? "Library" : shop.store_look === "akoko" ? "Sessions" : shop.store_look === "campus" ? "Courses" : shop.store_look === "ukema" ? "Shop" : "Catalog";
-  const ukema = shop.store_look === "ukema";
+    shop.store_look === "campus" ? "Courses" : "Catalog";
   const orisis = shop.store_look === "orisis";
-  const tuntun = (shop.store_look || "tuntun") === "tuntun";
+  const tuntun = shop.store_look === "tuntun";
   const collectionPage = /\/collections(?:\/|$)/.test(pathname || "");
   const supportHref = whatsappHref(shop.phone, `Hello, I need help from ${shop.name}`) || href("/policies/contact-information");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -209,7 +207,7 @@ function StoreChromeInner({
                 cta_url: json.shop.cta_url || "#products",
                 hero_style: json.shop.hero_style === "promo" ? "promo" : "classic",
                 store_template: preview ? base.store_template : json.shop.store_template === "2" ? "2" : "1",
-                store_look: preview ? savedLook || base.store_look || "tuntun" : json.shop.store_look || "tuntun",
+                store_look: preview ? savedLook || base.store_look || "otutuoma" : json.shop.store_look || "otutuoma",
                 show_featured: json.shop.show_featured !== false,
                 show_bio: json.shop.show_bio !== false,
                 show_whatsapp_button: json.shop.show_whatsapp_button !== false,
@@ -325,7 +323,7 @@ function StoreChromeInner({
 
   return (
     <div
-      className={`store-app is-store-${shop.store_look || "tuntun"}${theme === "light" ? " is-light" : ""}${theme === "dark" ? " is-dark" : ""}${collectionPage ? " is-collect" : ""}${template2 ? ` is-template-2 is-look-${look}` : ""}`}
+      className={`store-app is-store-${shop.store_look || "otutuoma"}${theme === "light" ? " is-light" : ""}${theme === "dark" ? " is-dark" : ""}${collectionPage ? " is-collect" : ""}${template2 ? ` is-template-2 is-look-${look}` : ""}`}
       style={{
         ...themeVars(shop.brand_color),
         ...lookThemeVars(shop.store_look),
@@ -361,11 +359,9 @@ function StoreChromeInner({
         </div>
       ) : null}
       {editorial ? null : <AnnouncementBar brand={shop} />}
-      <header className={ukema || orisis ? "uk-top-slot" : "sf-header"}>
+      <header className={orisis ? "uk-top-slot" : "sf-header"}>
         {orisis ? (
           <OrisisBar name={shop.name} logoUrl={shop.logo_url} logoMode={shop.logo_mode} />
-        ) : ukema ? (
-          <UkemaBar name={shop.name} pill={shop.ukema_pill || ""} />
         ) : editorial ? (
           <>
             <div className="fr-header-inner">
@@ -378,7 +374,6 @@ function StoreChromeInner({
               <nav className="fr-nav" aria-label="Primary">
                 <Link href={href("/")}>Home</Link>
                 <Link href={href("/collections/all")}>{catalogLabel}</Link>
-                {ukema ? <Link href={href("/blogs/news")}>Writing</Link> : null}
                 <Link href={href("/policies/contact-information")}>Contact</Link>
               </nav>
               <div className="fr-header-actions">
@@ -407,11 +402,6 @@ function StoreChromeInner({
                 <Link href={href("/collections/all")} onClick={() => setMenuOpen(false)}>
                   {catalogLabel}
                 </Link>
-                {ukema ? (
-                  <Link href={href("/blogs/news")} onClick={() => setMenuOpen(false)}>
-                    Writing
-                  </Link>
-                ) : null}
                 <Link href={href("/search")} onClick={() => setMenuOpen(false)}>
                   Search
                 </Link>
@@ -487,8 +477,6 @@ function StoreChromeInner({
       <div className="sf-main">{children}</div>
       {hideFooter || look !== "home" ? null : orisis ? (
         <OrisisFooter name={shop.name} brand={shop} />
-      ) : ukema ? (
-        <UkemaFooter name={shop.name} brand={shop} />
       ) : editorial ? (
         <footer className="sf-footer">
           <div className="fr-footer-panel">
@@ -683,8 +671,7 @@ function StoreChromeInner({
 function whatsappWidgetOn(shop: StoreBrand) {
   if (shop.show_whatsapp_widget === false) return false;
   if (shop.show_whatsapp_widget === true) return true;
-  const look = shop.store_look || "tuntun";
-  return look !== "ukema" && look !== "orisis";
+  return shop.store_look !== "orisis";
 }
 
 function SupportMark() {

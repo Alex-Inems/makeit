@@ -17,11 +17,8 @@ import { ProductSheet } from "./product-sheet";
 import { SortSheet, type SortId } from "./sort-sheet";
 import { ShopReviews } from "./reviews";
 import { Template2Listing } from "./template2/listing";
-import { FormrestCatalog, FormrestHome } from "./formrest/home";
-import { FolioCatalog, FolioHome } from "./looks/folio";
-import { AkokoCatalog, AkokoHome } from "./looks/akoko";
 import { CampusCatalog, CampusHome } from "./looks/campus";
-import { UkemaCatalog, UkemaHome, type UkemaArticle } from "./looks/ukema";
+import type { JournalArticle } from "./looks/kit";
 import { OrisisCatalog, OrisisHome } from "./looks/orisis";
 import { useStoreTemplate } from "@/lib/storefront/use-store-template";
 import { parseStoreLook } from "@/lib/storefront/templates";
@@ -30,11 +27,7 @@ export function ProductListing(props: Parameters<typeof ClassicProductListing>[0
   const template = useStoreTemplate();
   const preview = useSearchParams().get("preview_template");
   const look = parseStoreLook(preview) || parseStoreLook(props.brand.store_look);
-  if (look === "formrest") return props.hero ? <FormrestHome {...props} /> : <FormrestCatalog {...props} />;
-  if (look === "folio") return props.hero ? <FolioHome {...props} /> : <FolioCatalog {...props} />;
-  if (look === "akoko") return props.hero ? <AkokoHome {...props} /> : <AkokoCatalog {...props} />;
   if (look === "campus") return props.hero ? <CampusHome {...props} /> : <CampusCatalog {...props} />;
-  if (look === "ukema") return props.hero ? <UkemaHome {...props} /> : <UkemaCatalog {...props} />;
   if (look === "orisis") return props.hero ? <OrisisHome {...props} /> : <OrisisCatalog {...props} />;
   if (template === "2") return <Template2Listing {...props} />;
   return <ClassicProductListing {...props} />;
@@ -54,7 +47,7 @@ function ClassicProductListing({
   onRetry,
   onCollectionChange,
 }: {
-  articles?: UkemaArticle[];
+  articles?: JournalArticle[];
   heading: string;
   products: StoreProduct[];
   collections: StoreCollection[];
@@ -78,7 +71,7 @@ function ClassicProductListing({
   const [more, setMore] = useState(hasMore);
   const [pending, setPending] = useState(false);
   const [picked, setPicked] = useState<StoreProduct | null>(null);
-  const tuntun = (brand.store_look || "tuntun") === "tuntun";
+  const tuntun = brand.store_look === "tuntun";
   const [cachedProducts, setCachedProducts] = useState<StoreProduct[]>([]);
   const [cachedCollections, setCachedCollections] = useState<StoreCollection[]>([]);
   const skipFilterFetch = useRef(true);

@@ -11,29 +11,11 @@ import { ProductReviews } from "../reviews";
 import { LookCard, overviewOf, tagValue } from "./kit";
 
 const COPY = {
-  folio: {
-    prefix: "fo",
-    kicker: "File overview",
-    facts: ["File type", "Access", "Media type"],
-    note: "Instant download after payment. No shipping.",
-  },
-  akoko: {
-    prefix: "ak",
-    kicker: "Session overview",
-    facts: ["Session length", "Duration", "Available days", "How many slots"],
-    note: "Pay to hold the session. The store confirms the time.",
-  },
   campus: {
     prefix: "cp",
     kicker: "Course overview",
     facts: ["Number of lessons", "Access", "Billing interval"],
     note: "Enroll, then open the lessons from your receipt.",
-  },
-  ukema: {
-    prefix: "uk",
-    kicker: "Overview",
-    facts: ["File type", "Access", "What's included"],
-    note: "Yours as soon as payment clears. Open it from your account. Nothing to ship.",
   },
 } as const;
 
@@ -43,7 +25,7 @@ export function LookProductView({
   related,
   brand,
 }: {
-  look: "folio" | "akoko" | "campus" | "ukema";
+  look: "campus";
   product: StoreProduct;
   related: StoreProduct[];
   brand: StoreBrand;
@@ -55,7 +37,7 @@ export function LookProductView({
   const variant = primaryVariant(product);
   const [adding, setAdding] = useState(false);
   const media = sortedMedia(product)[0];
-  const digital = Boolean(product.is_digital) || look !== "akoko";
+  const digital = Boolean(product.is_digital) || look === "campus";
   const stock = digital ? null : variantStock(variant);
   const out = digital ? !variant : stock === 0 || !variant;
   const overview = overviewOf(product);
@@ -112,7 +94,7 @@ export function LookProductView({
 
       {lessons.length > 1 ? (
         <section className={`${copy.prefix}-section`}>
-          <p className={`${copy.prefix}-kicker`}>{look === "campus" ? "Syllabus" : look === "akoko" ? "What to expect" : look === "ukema" ? "Overview" : "What's inside"}</p>
+          <p className={`${copy.prefix}-kicker`}>Syllabus</p>
           <ol className={`${copy.prefix}-list`}>
             {lessons.map((line, index) => (
               <li key={line}>
@@ -137,7 +119,7 @@ export function LookProductView({
 
       {related.length ? (
         <section className={`${copy.prefix}-section`}>
-          <h2>{look === "campus" ? "More courses" : look === "akoko" ? "More sessions" : look === "ukema" ? "More work" : "More files"}</h2>
+          <h2>More courses</h2>
           <div className={`${copy.prefix}-grid`}>
             {related
               .filter((item) => sortedMedia(item).length)

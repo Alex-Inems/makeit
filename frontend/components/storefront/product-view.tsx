@@ -36,8 +36,8 @@ export function ProductView(props: Parameters<typeof ClassicProductView>[0]) {
   const preview = useSearchParams().get("preview_template");
   const look = parseStoreLook(preview) || parseStoreLook(props.brand.store_look);
   if (look === "orisis") return <OrisisProduct product={props.product} brand={props.brand} />;
-  if (look === "folio" || look === "akoko" || look === "campus" || look === "ukema") {
-    return <LookProductView look={look} product={props.product} related={props.related} brand={props.brand} />;
+  if (look === "campus") {
+    return <LookProductView look="campus" product={props.product} related={props.related} brand={props.brand} />;
   }
   if (template === "2") return <Template2ProductView {...props} />;
   return <ClassicProductView {...props} />;

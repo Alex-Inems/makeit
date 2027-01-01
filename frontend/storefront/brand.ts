@@ -4,7 +4,7 @@ import { parsePayments, publicPay } from "@/lib/shop/payments";
 import { shopSlug } from "@/lib/shop/url";
 import { phoneFromText, validPhone } from "./model";
 import { storeFont } from "./fonts";
-import { layoutForLook } from "./templates";
+import { DEFAULT_STORE_LOOK, layoutForLook, parseStoreLook } from "./templates";
 import type { StoreBrand } from "./model";
 
 type BrandJson = {
@@ -87,8 +87,8 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     cta_label: String(brand.cta_label || "Shop products").trim() || "Shop products",
     cta_url: String(brand.cta_url || "#products").trim() || "#products",
     hero_style: heroStyle(brand.hero_style),
-    store_template: layoutForLook(brand.store_look, brand.store_template),
-    store_look: brand.store_look || "tuntun",
+    store_look: parseStoreLook(brand.store_look) || DEFAULT_STORE_LOOK,
+    store_template: layoutForLook(parseStoreLook(brand.store_look) || DEFAULT_STORE_LOOK),
     show_featured: brand.show_featured !== false,
     show_bio: brand.show_bio !== false,
     show_whatsapp_button: brand.show_whatsapp_button !== false,

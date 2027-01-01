@@ -1,7 +1,5 @@
 import "./../storefront.css";
-import "./../storefront-formrest.css";
 import "./../storefront-looks.css";
-import "./../storefront-ukema.css";
 import "./../storefront-orisis.css";
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";

@@ -19,7 +19,7 @@ export function WebsiteEditor() {
   const [description, setDescription] = useState("");
   const [cta, setCta] = useState("Shop products");
   const [heroStyle, setHeroStyle] = useState<"classic" | "promo">("classic");
-  const [look, setLook] = useState("tuntun");
+  const [look, setLook] = useState("otutuoma");
   const [ukema, setUkema] = useState({
     greeting: "",
     pill: "",
@@ -69,7 +69,7 @@ export function WebsiteEditor() {
         setPoster(brand.video_poster_url || "");
         setCta(brand.cta_label || "Shop products");
         setHeroStyle(brand.hero_style === "promo" ? "promo" : "classic");
-        setLook(String(brand.store_look || "tuntun"));
+        setLook(String(brand.store_look || "otutuoma"));
         setFont(storeFont(brand.font)?.name || "");
         setThemeMode(brand.theme_mode === "light" ? "light" : "dark");
         setAboutLine(brand.orisis_about_line || "");
@@ -287,53 +287,6 @@ export function WebsiteEditor() {
           </Field>
         </Card>
         )}
-        {look === "ukema" ? (
-          <Card className="space-y-3 p-4">
-            <h2 className="text-[15px] font-semibold">Ukema homepage</h2>
-            <p className="text-[13px] text-muted">
-              Greeting, portrait, and about use the fields above. Collections become the help cards. The first product is the overview. Products fill the work grid. Blog posts fill the journal.
-            </p>
-            <Field label="Subscribe button">
-              <input className={inputClass} value={ukema.pill} placeholder="Join the newsletter" onChange={(event) => setUkema({ ...ukema, pill: event.target.value })} />
-            </Field>
-            <Field label="Greeting">
-              <input className={inputClass} value={ukema.greeting} placeholder="Hey friends" onChange={(event) => setUkema({ ...ukema, greeting: event.target.value })} />
-            </Field>
-            <Field label="Featured offer title">
-              <input className={inputClass} value={ukema.offerTitle} placeholder="Uses your first product when empty" onChange={(event) => setUkema({ ...ukema, offerTitle: event.target.value })} />
-            </Field>
-            <Field label="Featured offer">
-              <textarea className={areaClass} value={ukema.offerBody} onChange={(event) => setUkema({ ...ukema, offerBody: event.target.value })} />
-            </Field>
-            <Field label="Featured button">
-              <input className={inputClass} value={ukema.offerButton} onChange={(event) => setUkema({ ...ukema, offerButton: event.target.value })} />
-            </Field>
-            <Field label="Featured link">
-              <input className={inputClass} value={ukema.offerUrl} placeholder="/products/your-product" onChange={(event) => setUkema({ ...ukema, offerUrl: event.target.value })} />
-            </Field>
-            <Field label="As featured in">
-              <textarea className={areaClass} value={ukema.press} placeholder="One name per line" onChange={(event) => setUkema({ ...ukema, press: event.target.value })} />
-            </Field>
-            <Field label="Help heading">
-              <input className={inputClass} value={ukema.helpHeading} placeholder="How can I help you?" onChange={(event) => setUkema({ ...ukema, helpHeading: event.target.value })} />
-            </Field>
-            <Field label="About heading">
-              <input className={inputClass} value={ukema.aboutHeading} onChange={(event) => setUkema({ ...ukema, aboutHeading: event.target.value })} />
-            </Field>
-            <Field label="Writing heading">
-              <input className={inputClass} value={ukema.postsHeading} placeholder="Latest writing" onChange={(event) => setUkema({ ...ukema, postsHeading: event.target.value })} />
-            </Field>
-            <Field label="Newsletter heading">
-              <input className={inputClass} value={ukema.newsHeading} onChange={(event) => setUkema({ ...ukema, newsHeading: event.target.value })} />
-            </Field>
-            <Field label="FAQ">
-              <textarea className={areaClass} value={ukema.faq} placeholder={"How do I get it? | It is ready on your account after payment."} onChange={(event) => setUkema({ ...ukema, faq: event.target.value })} />
-            </Field>
-            <Field label="Newsletter note">
-              <textarea className={areaClass} value={ukema.newsBody} onChange={(event) => setUkema({ ...ukema, newsBody: event.target.value })} />
-            </Field>
-          </Card>
-        ) : null}
         {orisis ? null : (
         <Card className="space-y-3 p-4">
           <h2 className="text-[15px] font-semibold">Appearance</h2>

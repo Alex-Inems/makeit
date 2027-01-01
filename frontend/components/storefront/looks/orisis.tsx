@@ -9,10 +9,9 @@ import { listableProducts, primaryVariant, sortedMedia, stripHtml, type StoreBra
 import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { offerCta, offerNote, productTypeChip } from "@/lib/storefront/product-type";
 import { ProductReviews } from "../reviews";
-import { LookCatalog, overviewOf, photoOf, type ListingProps } from "./kit";
-import type { UkemaArticle } from "./ukema";
+import { LookCatalog, overviewOf, photoOf, type JournalArticle, type ListingProps } from "./kit";
 
-type Props = ListingProps & { articles?: UkemaArticle[] };
+type Props = ListingProps & { articles?: JournalArticle[] };
 
 function text(value?: string | null) {
   return String(value || "").trim();

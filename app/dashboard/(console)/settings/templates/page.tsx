@@ -11,8 +11,8 @@ import { storefrontPath } from "@/lib/shop/url";
 function widgetShown(brand: Record<string, string | boolean>) {
   if (brand.show_whatsapp_widget === false) return false;
   if (brand.show_whatsapp_widget === true) return true;
-  const look = String(brand.store_look || "tuntun");
-  return look !== "ukema" && look !== "orisis";
+  const look = String(brand.store_look || "otutuoma");
+  return look !== "orisis";
 }
 
 function cornerText(name: string) {
@@ -63,8 +63,8 @@ function Field({ label, help, children }: { label: string; help: string; childre
 export default function Page() {
   const [tab, setTab] = useState<Tab>("templates");
   const [filter, setFilter] = useState<"all" | "physical">("all");
-  const [look, setLook] = useState("tuntun");
-  const [savedLook, setSavedLook] = useState("tuntun");
+  const [look, setLook] = useState("otutuoma");
+  const [savedLook, setSavedLook] = useState("otutuoma");
   const [ready, setReady] = useState(false);
   const [logo, setLogo] = useState("");
   const [banner, setBanner] = useState("");
@@ -118,7 +118,7 @@ export default function Page() {
     }
     if (!json?.settings && !json?.shop) return;
     const brand = (json.settings?.brand || {}) as Record<string, string | boolean>;
-    const liveLook = String(brand.store_look || "tuntun");
+    const liveLook = parseStoreLook(String(brand.store_look || "")) || "otutuoma";
     setSavedLook(liveLook);
     setLogo(String(json.shop?.logo_url || ""));
     setBanner(String(brand.banner_url || ""));
@@ -154,7 +154,7 @@ export default function Page() {
       .then((res) => res.json())
       .then((json) => {
         const brand = (json.settings?.brand || {}) as Record<string, string | boolean>;
-        const liveLook = String(brand.store_look || "tuntun");
+        const liveLook = parseStoreLook(String(brand.store_look || "")) || "otutuoma";
         setSavedLook(liveLook);
         if (!chosen && !picked.current) setLook(liveLook);
         setLogo(String(json.shop?.logo_url || ""));
@@ -519,7 +519,7 @@ export default function Page() {
           </section>
         ) : null}
         <section className="space-y-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
-          {look === "orisis" || look === "ukema" ? (
+          {look === "orisis" ? (
             <>
               <h2 className="text-[20px] font-semibold">Social media links</h2>
               <p className="text-[14px] text-[#667085]">
@@ -593,9 +593,7 @@ export default function Page() {
                       orisis_show_blog: showBlog,
                       orisis_show_updates: showUpdates,
                     }
-                  : look === "ukema"
-                    ? links
-                    : {},
+                  : {},
               );
             }}
           >
