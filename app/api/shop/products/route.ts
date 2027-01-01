@@ -12,12 +12,18 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const maxDuration = 60;
 
+const productListCache = new Map<string, { at: number; body: { rows: unknown[] } }>();
+const PRODUCT_LIST_MS = 15_000;
+
 export async function GET(request: Request) {
   const denied = await requireAdmin();
   if (denied) return denied;
   try {
     const shop = await getShop();
     const q = new URL(request.url).searchParams.get("q")?.trim();
+    const cacheKey = `${shop.id}:${q || ""}`;
+    const cached = productListCache.get(cacheKey);
+    if (cached && Date.now() - cached.at < PRODUCT_LIST_MS) return Response.json(cached.body);
     const db = supabaseAdmin();
     let query = db
       .from("products")
@@ -30,7 +36,9 @@ export async function GET(request: Request) {
       if (isMissingRelation(error)) return Response.json({ error: "Commerce tables are missing.", rows: [] }, { status: 503 });
       return shopError(error);
     }
-    return Response.json({ rows: data ?? [] });
+    const body = { rows: data ?? [] };
+    if (!q) productListCache.set(cacheKey, { at: Date.now(), body });
+    return Response.json(body);
   } catch (error) {
     return shopError(error as { message?: string });
   }
@@ -63,6 +71,7 @@ async function readCreateInput(
 }
 
 export async function POST(request: Request) {
+  productListCache.clear();
   const started = Date.now();
   const denied = await requireAdmin();
   if (denied) return denied;

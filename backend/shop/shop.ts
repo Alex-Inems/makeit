@@ -159,11 +159,24 @@ export async function getStorefrontShop(request?: Request): Promise<Shop> {
   return shop;
 }
 
+const shopRowCache = new Map<string, { at: number; shop: Shop }>();
+const SHOP_ROW_MS = 15_000;
+
+export function forgetShop(shopId: string) {
+  for (const key of shopRowCache.keys()) {
+    if (key.endsWith(`:${shopId}`)) shopRowCache.delete(key);
+  }
+}
+
 export async function getShop(): Promise<Shop> {
   const db = supabaseAdmin();
   const jar = await cookies();
   const selected = jar.get(SHOP_COOKIE)?.value;
   const account = await getAccount();
+  if (account && selected) {
+    const cached = shopRowCache.get(`${account.id}:${selected}`);
+    if (cached && Date.now() - cached.at < SHOP_ROW_MS) return cached.shop;
+  }
   if (account) {
     // Fast path: shop cookie → one shops row (skip account_shops listing).
     if (selected) {
@@ -174,7 +187,9 @@ export async function getShop(): Promise<Shop> {
         if (emailMatch) {
           const { linkAccountShop } = await import("@/lib/auth/store");
           await linkAccountShop(account.id, data.id).catch(() => undefined);
-          return normalizeShopRow(data) as Shop;
+          const shop = normalizeShopRow(data) as Shop;
+          shopRowCache.set(`${account.id}:${selected}`, { at: Date.now(), shop });
+          return shop;
         }
         const ids = await shopIdsForAccount(account.id);
         if (ids.includes(selected)) return normalizeShopRow(data) as Shop;

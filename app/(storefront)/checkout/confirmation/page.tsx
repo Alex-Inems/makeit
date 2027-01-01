@@ -73,6 +73,15 @@ function ConfirmationBody() {
           if (!json.order) throw new Error("missing");
           setOrder(json.order);
           setError("");
+          const paid = String(json.order.financial_status || "").toLowerCase() === "paid";
+          if (paid) {
+            const key = `meta-purchase-${json.order.id}`;
+            const fbq = (window as Window & { fbq?: (...args: unknown[]) => void }).fbq;
+            if (fbq && !sessionStorage.getItem(key)) {
+              sessionStorage.setItem(key, "1");
+              fbq("track", "Purchase", { value: Number(json.order.total_price || 0) / 100, currency: "NGN" });
+            }
+          }
           return json.order as Order;
         });
     }

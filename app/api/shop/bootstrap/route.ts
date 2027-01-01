@@ -6,6 +6,9 @@ import { getShop, isMissingRelation } from "@/lib/shop/shop";
 import { formatMoney } from "@/lib/shop/money";
 import { needsOnboarding } from "@/lib/shop/onboarding";
 
+const bootCache = new Map<string, { at: number; body: unknown }>();
+const BOOT_MS = 15_000;
+
 export async function GET() {
   const denied = await requireAdmin();
   if (denied) return denied;
@@ -37,6 +40,8 @@ export async function GET() {
         },
       });
     }
+    const cachedBoot = bootCache.get(shop.id);
+    if (cachedBoot && Date.now() - cachedBoot.at < BOOT_MS) return Response.json(cachedBoot.body);
     const db = supabaseAdmin();
     const [orders, products, customers, checkouts, paidSales, unfulfilled, settings, verification] = await Promise.all([
       db.from("orders").select("id, name, email, total_price, financial_status, fulfillment_status, created_at").eq("shop_id", shop.id).order("created_at", { ascending: false }).limit(5),
@@ -60,7 +65,7 @@ export async function GET() {
     }
     const sales = (paidSales.data ?? []).reduce((sum, order) => sum + (order.total_price ?? 0), 0);
     const fulfillTotal = (unfulfilled.data ?? []).reduce((sum, order) => sum + (order.total_price ?? 0), 0);
-    return Response.json({
+    const body = {
       shop,
       account,
       stats: {
@@ -77,7 +82,9 @@ export async function GET() {
         verified: verification.verified,
         email: verification.email || account?.email || "",
       },
-    });
+    };
+    bootCache.set(shop.id, { at: Date.now(), body });
+    return Response.json(body);
   } catch (error) {
     return shopError(error as { message?: string });
   }

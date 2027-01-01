@@ -29,6 +29,7 @@ export async function fulfillBachsCheckout(input: {
         total_price: number;
         currency: string;
         financial_status: string;
+        email?: string | null;
         bachs_checkout_id: string | null;
         bachs_charge_id: string | null;
       }
@@ -37,7 +38,7 @@ export async function fulfillBachsCheckout(input: {
   if (orderId) {
     const { data } = await db
       .from("orders")
-      .select("id, shop_id, total_price, currency, financial_status, bachs_checkout_id, bachs_charge_id")
+      .select("id, shop_id, total_price, currency, financial_status, email, bachs_checkout_id, bachs_charge_id")
       .eq("id", orderId)
       .maybeSingle();
     order = data;
@@ -45,7 +46,7 @@ export async function fulfillBachsCheckout(input: {
   if (!order && checkoutId) {
     const { data } = await db
       .from("orders")
-      .select("id, shop_id, total_price, currency, financial_status, bachs_checkout_id, bachs_charge_id")
+      .select("id, shop_id, total_price, currency, financial_status, email, bachs_checkout_id, bachs_charge_id")
       .eq("bachs_checkout_id", checkoutId)
       .maybeSingle();
     order = data;
@@ -90,6 +91,17 @@ export async function fulfillBachsCheckout(input: {
   const alreadyPaid = String(order.financial_status || "").toLowerCase() === "paid";
   if (!alreadyPaid) {
     await markOrderPaid(order.shop_id, order.id, `Payment: bachs ${sessionId}`);
+    void import("@/backend/shop/meta-capi")
+      .then(({ trackMetaPurchase }) =>
+        trackMetaPurchase({
+          shopId: order.shop_id,
+          orderId: order.id,
+          email: order.email,
+          totalKobo: Number(order.total_price || 0),
+          currency: String(order.currency || currency || "NGN"),
+        }),
+      )
+      .catch(() => undefined);
     try {
       const { data: buyer } = await db.from("orders").select("email").eq("id", order.id).maybeSingle();
       const email = String(buyer?.email || "").trim();

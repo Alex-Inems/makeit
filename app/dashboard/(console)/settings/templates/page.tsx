@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BrandColorPicker } from "@/components/admin/brand-color-picker";
 import { ImageUpload } from "@/components/admin/image-upload";
 import { JournalEditor } from "@/components/admin/journal-editor";
@@ -99,6 +99,40 @@ export default function Page() {
     hideNotice.current = window.setTimeout(() => setNotice(""), 1800);
   }
 
+  useLayoutEffect(() => {
+    let json: { shop?: { name?: string; logo_url?: string; brand_color?: string }; settings?: { brand?: Record<string, string | boolean> } } | null = null;
+    try {
+      const raw = sessionStorage.getItem("yangaa_store_design");
+      json = raw ? JSON.parse(raw) : null;
+    } catch {
+      json = null;
+    }
+    if (!json?.settings && !json?.shop) return;
+    const brand = (json.settings?.brand || {}) as Record<string, string | boolean>;
+    const liveLook = String(brand.store_look || "tuntun");
+    setSavedLook(liveLook);
+    setLogo(String(json.shop?.logo_url || ""));
+    setBanner(String(brand.banner_url || ""));
+    setBrandImage(String(liveLook === "orisis" ? brand.brand_image_url || brand.banner_url || "" : brand.brand_image_url || json.shop?.logo_url || ""));
+    setLogoMode(brand.logo_mode === "text" || brand.logo_mode === "image" ? brand.logo_mode : liveLook === "orisis" ? "text" : "image");
+    setStoreName(String(json.shop?.name || ""));
+    setShowFeatured(brand.show_featured !== false);
+    setShowBio(brand.show_bio !== false);
+    setShowWork(brand.orisis_show_work !== false);
+    setShowBlog(brand.orisis_show_blog !== false);
+    setShowUpdates(brand.orisis_show_updates !== false);
+    setColor(String(json.shop?.brand_color || "#E87B45"));
+    setHideBrand(Boolean(brand.hide_yangaa_branding));
+    setAboutBody(String(brand.orisis_about || ""));
+    setAboutLine(String(brand.orisis_about_line || ""));
+    setTagline(String(brand.tagline || ""));
+    setDescription(String(brand.description || ""));
+    setWorkDeck(String(brand.orisis_work_deck || ""));
+    setBlogDeck(String(brand.orisis_blog_deck || ""));
+    setThemeMode(brand.theme_mode === "light" || brand.theme_mode === "dark" ? brand.theme_mode : "");
+    setReady(true);
+  }, []);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const next = params.get("tab");
@@ -140,6 +174,11 @@ export default function Page() {
         });
         if (json.shop) setStoreUrl(storefrontPath(json.shop));
         setReady(true);
+        try {
+          sessionStorage.setItem("yangaa_store_design", JSON.stringify({ shop: json.shop, settings: json.settings }));
+        } catch {
+          /* ignore quota */
+        }
         if (chosen && chosen !== liveLook) {
           void fetch("/api/shop/settings", {
             method: "PATCH",

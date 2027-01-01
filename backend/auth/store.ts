@@ -224,16 +224,22 @@ export async function shopIdsForAccount(accountId: string) {
   return db.memberships.filter((row) => row.account_id === accountId).map((row) => row.shop_id);
 }
 
+const linkedShops = new Set<string>();
+
 export async function linkAccountShop(accountId: string, shopId: string) {
+  const key = `${accountId}:${shopId}`;
+  if (linkedShops.has(key)) return;
   try {
     if (postgres !== false) {
       const { error } = await supabaseAdmin().from("account_shops").insert({ account_id: accountId, shop_id: shopId, role: "owner" });
       if (!error) {
         postgres = true;
+        linkedShops.add(key);
         return;
       }
       if (/duplicate|23505|already exists/i.test(error.message)) {
         postgres = true;
+        linkedShops.add(key);
         return;
       }
       if (missingRelation(error)) postgres = false;

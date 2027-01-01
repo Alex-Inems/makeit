@@ -58,9 +58,14 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         url.searchParams.delete("shop");
         window.history.replaceState({}, "", url.pathname + url.search);
       }
-      const json = await fetch("/api/shop/bootstrap")
-        .then((res) => readJson(res, {} as Record<string, unknown>))
-        .catch(() => ({} as Record<string, unknown>));
+      const [json, balanceJson] = await Promise.all([
+        fetch("/api/shop/bootstrap")
+          .then((res) => readJson(res, {} as Record<string, unknown>))
+          .catch(() => ({} as Record<string, unknown>)),
+        fetch("/api/shop/balance")
+          .then((res) => readJson(res, { balance: { available: 0 } }))
+          .catch(() => ({ balance: { available: 0 } })),
+      ]);
       const shop = json.shop as { name?: string; plan?: string; city?: string | null; shop_domain?: string; primary_domain?: string } | undefined;
       if (shop?.name) setShopName(shop.name);
       if (shop?.city) setCity(shop.city);
@@ -73,9 +78,6 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       } else if (account?.email) {
         setFirstName(account.email.split("@")[0] || "there");
       }
-      const balanceJson = await fetch("/api/shop/balance")
-        .then((res) => readJson(res, { balance: { available: 0 } }))
-        .catch(() => ({ balance: { available: 0 } }));
       const available = Number((balanceJson as { balance?: { available?: number } }).balance?.available || 0);
       setWalletLabel(formatMoney(available));
     }

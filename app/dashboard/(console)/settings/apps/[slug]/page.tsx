@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const COPY: Record<string, { title: string; body: string }> = {
   "api-key": {
@@ -30,6 +30,54 @@ export default function Page() {
   const { slug } = useParams<{ slug: string }>();
   const app = COPY[slug] || { title: "Integration", body: "Connect this tool to your store." };
   const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [pixelId, setPixelId] = useState("");
+  const [token, setToken] = useState("");
+  const [tokenSaved, setTokenSaved] = useState(false);
+  const [enabled, setEnabled] = useState(false);
+
+  useEffect(() => {
+    void fetch("/api/shop/settings")
+      .then((res) => res.json())
+      .then((json) => {
+        const integrations = (json.settings?.brand?.integrations || {}) as Record<string, { enabled?: boolean; pixel_id?: string; token_saved?: boolean }>;
+        const current = integrations[slug === "facebook-pixel" ? "meta" : slug];
+        if (!current) return;
+        setEnabled(current.enabled !== false);
+        if (slug === "facebook-pixel") {
+          setPixelId(String(current.pixel_id || ""));
+          setTokenSaved(Boolean(current.token_saved));
+        }
+      })
+      .catch(() => undefined);
+  }, [slug]);
+
+  async function connect() {
+    if (slug === "facebook-pixel" && !/^\d{5,20}$/.test(pixelId.trim())) {
+      setNote("Enter the Pixel ID. It is the long number from Meta.");
+      return;
+    }
+    setBusy(true);
+    setNote("");
+    const integrations =
+      slug === "facebook-pixel"
+        ? { meta: { enabled: true, pixel_id: pixelId.trim(), capi_token: token.trim() } }
+        : { [slug]: { enabled: true } };
+    const res = await fetch("/api/shop/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ settings: { brand: { integrations } } }),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setNote("Could not save this connection.");
+      return;
+    }
+    setEnabled(true);
+    if (token.trim()) setTokenSaved(true);
+    setToken("");
+    setNote("Saved");
+  }
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -52,10 +100,29 @@ export default function Page() {
           </div>
           {note ? <p className="mt-3 text-[13px] text-muted">{note}</p> : null}
         </div>
+      ) : slug === "facebook-pixel" ? (
+        <div className="mt-6 space-y-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
+          <p className="text-[15px] text-[#667085]">Paste the Pixel ID from Meta Events Manager. The store will record page views. Add the conversions token if you also want purchases sent to Meta ads.</p>
+          <label className="block text-[15px] font-medium">
+            Pixel ID
+            <input className="mt-1 h-11 w-full rounded-[4px] border border-[#ece7f2] px-3" value={pixelId} placeholder="Numbers only" onChange={(event) => setPixelId(event.target.value)} />
+          </label>
+          <label className="block text-[15px] font-medium">
+            Conversions API token
+            <input className="mt-1 h-11 w-full rounded-[4px] border border-[#ece7f2] px-3" type="password" value={token} placeholder={tokenSaved ? "A token is already saved" : "Optional"} onChange={(event) => setToken(event.target.value)} />
+          </label>
+          <button type="button" disabled={busy} className="h-11 rounded-[4px] bg-[#14356e] px-5 text-[15px] font-semibold text-white disabled:opacity-70" onClick={() => void connect()}>
+            {busy ? "Saving…" : enabled ? "Update connection" : "Connect"}
+          </button>
+          {note ? <p className="text-[15px] text-[#1b5e20]">{note}</p> : null}
+        </div>
       ) : (
-        <button type="button" className="mt-6 h-11 rounded-full bg-[#ff751f] px-5 text-[15px] font-semibold text-white" onClick={() => setNote("Saved")}>
-          Connect
-        </button>
+        <div className="mt-6">
+          <button type="button" disabled={busy} className="h-11 rounded-[4px] bg-[#14356e] px-5 text-[15px] font-semibold text-white disabled:opacity-70" onClick={() => void connect()}>
+            {busy ? "Saving…" : enabled ? "Connected" : "Connect"}
+          </button>
+          {note ? <p className="mt-3 text-[15px] text-[#1d2433]">{note}</p> : null}
+        </div>
       )}
     </div>
   );

@@ -4,13 +4,40 @@ import { parsePayments, redactPaymentsForClient } from "@/lib/shop/payments";
 import { bachsDashboardUrls, bachsWebhookSecrets, marketplaceBachsReady } from "@/lib/shop/bachs";
 import { applyPayoutSchedule, connectReady, ensureShopConnectedAccount, isMerchantEmail, loadShopConnect, shopPayoutMode } from "@/lib/shop/bachs-accounts";
 import { platformFeePercent } from "@/lib/shop/platform-fee";
-import { getShop } from "@/lib/shop/shop";
+import { forgetShop, getShop } from "@/lib/shop/shop";
 import { getAccount } from "@/lib/auth/account";
+
+function mergeBrand(existing: Record<string, unknown>, incoming: Record<string, unknown>) {
+  const next = { ...existing, ...incoming };
+  if (!incoming.integrations || typeof incoming.integrations !== "object") return next;
+  const prevIntegrations = (existing.integrations && typeof existing.integrations === "object" ? existing.integrations : {}) as Record<string, Record<string, unknown>>;
+  const incomingIntegrations = incoming.integrations as Record<string, Record<string, unknown>>;
+  const integrations = { ...prevIntegrations };
+  for (const [key, value] of Object.entries(incomingIntegrations)) {
+    const before = prevIntegrations[key] && typeof prevIntegrations[key] === "object" ? prevIntegrations[key] : {};
+    const patch = value && typeof value === "object" ? { ...before, ...value } : {};
+    if (key === "meta" && !String(patch.capi_token || "").trim()) patch.capi_token = before.capi_token || "";
+    integrations[key] = patch;
+  }
+  next.integrations = integrations;
+  return next;
+}
 
 function settingsForClient(settings: Record<string, unknown> | null | undefined) {
   if (!settings) return settings;
-  if (!("payments" in settings)) return settings;
-  return { ...settings, payments: redactPaymentsForClient(settings.payments) };
+  const next = { ...settings };
+  if ("payments" in next) next.payments = redactPaymentsForClient(next.payments);
+  const brand = next.brand && typeof next.brand === "object" ? { ...(next.brand as Record<string, unknown>) } : null;
+  const integrations = brand?.integrations && typeof brand.integrations === "object" ? { ...(brand.integrations as Record<string, unknown>) } : null;
+  const meta = integrations?.meta && typeof integrations.meta === "object" ? { ...(integrations.meta as Record<string, unknown>) } : null;
+  if (brand && integrations && meta) {
+    meta.token_saved = Boolean(String(meta.capi_token || "").trim());
+    delete meta.capi_token;
+    integrations.meta = meta;
+    brand.integrations = integrations;
+    next.brand = brand;
+  }
+  return next;
 }
 
 function bachsDashboard(connect: { accountId: string; destinationStatus: string; scheduleSet: boolean }) {
@@ -38,7 +65,7 @@ export async function GET() {
       await ensureShopConnectedAccount(shop);
     }
     let connect = await loadShopConnect(shop.id);
-    if (connect.accountId && connect.destinationStatus === "approved") {
+    if (connect.accountId && connect.destinationStatus === "approved" && !connect.scheduleSet) {
       await applyPayoutSchedule(shop.id, connect.accountId, await shopPayoutMode(shop.id));
       connect = await loadShopConnect(shop.id);
     }
@@ -91,9 +118,10 @@ export async function PATCH(request: Request) {
     if (body.settings) {
       const { data: existing } = await db.from("shop_settings").select("*").eq("shop_id", shop.id).maybeSingle();
       const incoming = body.settings as Record<string, unknown>;
+      const prevBrand = ((existing?.brand as object) || {}) as Record<string, unknown>;
       const brand =
         incoming.brand && typeof incoming.brand === "object"
-          ? { ...(((existing?.brand as object) || {}) as Record<string, unknown>), ...(incoming.brand as Record<string, unknown>) }
+          ? mergeBrand(prevBrand, incoming.brand as Record<string, unknown>)
           : incoming.brand;
 
       let payments = incoming.payments;
@@ -121,6 +149,7 @@ export async function PATCH(request: Request) {
       if (error) return shopError(error);
     }
 
+    forgetShop(shop.id);
     const fresh = await getShop();
     if (marketplaceBachsReady()) {
       await ensureShopConnectedAccount(fresh);
@@ -128,7 +157,7 @@ export async function PATCH(request: Request) {
 
     const { data: settings } = await db.from("shop_settings").select("*").eq("shop_id", shop.id).maybeSingle();
     let connect = await loadShopConnect(shop.id);
-    if (connect.accountId && connect.destinationStatus === "approved") {
+    if (connect.accountId && connect.destinationStatus === "approved" && !connect.scheduleSet) {
       await applyPayoutSchedule(shop.id, connect.accountId, await shopPayoutMode(shop.id));
       connect = await loadShopConnect(shop.id);
     }

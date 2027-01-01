@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { formatMoney } from "@/lib/shop/money";
 import { imageFor, productImages } from "@/lib/shop/media";
 import { prettyStatus } from "@/lib/admin/labels";
+import { readDashBoot } from "@/lib/admin/dash-boot";
 import { SearchIcon } from "./icons";
 import { Badge, Button, Card, EmptyState, PageHeader, statusTone } from "./ui";
 
@@ -58,6 +59,12 @@ export function ResourceIndex({
     params.set("type", resource || "");
     return `/api/shop/resources?${params.toString()}`;
   }, [endpoint, resource, q]);
+
+  useLayoutEffect(() => {
+    if (q || resource !== "products") return;
+    const cached = readDashBoot()?.products?.rows;
+    if (Array.isArray(cached) && cached.length) setRows(cached as Record<string, unknown>[]);
+  }, [q, resource]);
 
   useEffect(() => {
     let cancelled = false;
