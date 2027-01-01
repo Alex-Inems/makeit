@@ -148,6 +148,7 @@ function StoreChromeInner({
           orisis_show_blog: cached.shop?.orisis_show_blog !== false,
           orisis_show_updates: cached.shop?.orisis_show_updates !== false,
           theme_mode: cached.shop?.theme_mode === "light" || cached.shop?.theme_mode === "dark" ? cached.shop.theme_mode : base.theme_mode || "",
+          hide_yangaa_branding: Boolean(cached.shop?.hide_yangaa_branding),
           ...(Object.fromEntries(Object.entries(cached.shop || {}).filter(([key]) => key.startsWith("ukema_"))) as Partial<StoreBrand>),
         };
       });
@@ -215,6 +216,7 @@ function StoreChromeInner({
                 orisis_show_blog: json.shop.orisis_show_blog !== false,
                 orisis_show_updates: json.shop.orisis_show_updates !== false,
                 theme_mode: json.shop.theme_mode === "light" || json.shop.theme_mode === "dark" ? json.shop.theme_mode : "",
+                hide_yangaa_branding: Boolean(json.shop.hide_yangaa_branding),
                 ...(Object.fromEntries(Object.entries(json.shop).filter(([key]) => key.startsWith("ukema_"))) as Partial<StoreBrand>),
               };
             });
@@ -490,10 +492,12 @@ function StoreChromeInner({
                   © {new Date().getFullYear()} {shop.name.trim()}
                 </p>
                 <p>{shownPay.map((id) => paymentLabel(id)).join(" · ")}</p>
-                <a className="sf-footer-yangaa" href={yangaaHome}>
-                  <MakeitMark />
-                  Made with Yangaa
-                </a>
+                {shop.hide_yangaa_branding ? null : (
+                  <a className="sf-footer-yangaa" href={yangaaHome}>
+                    <MakeitMark />
+                    Made with Yangaa
+                  </a>
+                )}
               </div>
             </div>
           </div>
@@ -538,10 +542,12 @@ function StoreChromeInner({
         </div>
         <div className="sf-footer-bottom">
           <p>© {new Date().getFullYear()} {shop.name}</p>
-          <a className="sf-footer-yangaa" href={yangaaHome}>
-            <MakeitMark />
-            Made with Yangaa
-          </a>
+          {shop.hide_yangaa_branding ? null : (
+            <a className="sf-footer-yangaa" href={yangaaHome}>
+              <MakeitMark />
+              Made with Yangaa
+            </a>
+          )}
         </div>
       </footer>
       )}

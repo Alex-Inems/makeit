@@ -208,9 +208,11 @@ export function OrisisFooter({ name, brand }: { name: string; brand: StoreBrand 
         </>
       ) : null}
       <p className="or-copy">© {name.trim()}. All rights reserved.</p>
-      <p className="or-made">
-        <a href="https://www.yangaa.store">Made with Yangaa</a>
-      </p>
+      {brand.hide_yangaa_branding ? null : (
+        <p className="or-made">
+          <a href="https://www.yangaa.store">Made with Yangaa</a>
+        </p>
+      )}
     </footer>
   );
 }

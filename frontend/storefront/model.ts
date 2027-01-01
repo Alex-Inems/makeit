@@ -115,6 +115,7 @@ export type StoreBrand = {
   orisis_show_blog?: boolean;
   orisis_show_updates?: boolean;
   theme_mode?: string;
+  hide_yangaa_branding?: boolean;
   city: string | null;
   email: string | null;
   payments: string[];
