@@ -81,7 +81,19 @@ body:has(.store-app.is-store-ukema) {
   color: #1b2a4a;
 }
 
+.store-app.is-store-campus .or-menu {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: 1.5px solid #1b2a4a;
+  border-radius: 10px;
+  padding: 0;
+  align-items: center;
+}
+
 .store-app.is-store-campus .or-menu span {
+  width: 18px;
+  height: 2px;
   background: #1b2a4a;
 }
 

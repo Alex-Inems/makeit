@@ -86,7 +86,7 @@ function StoreChromeInner({
   const template2 = template === "2";
   const editorial = isEditorialLook(shop.store_look);
   const catalogLabel =
-    shop.store_look === "campus" ? "Courses" : "Catalog";
+    shop.store_look === "campus" ? "Catalog" : "Catalog";
   const orisis = shop.store_look === "orisis";
   const campus = shop.store_look === "campus";
   const tuntun = shop.store_look === "tuntun";
@@ -388,7 +388,7 @@ function StoreChromeInner({
               campus
                 ? [
                     ["Home", href("/")],
-                    ["Courses", href("/collections/all")],
+                    ["Catalog", href("/collections/all")],
                     ["Search", href("/search")],
                     ["Account", href("/account/login?next=/account")],
                     ["Cart", href("/cart")],

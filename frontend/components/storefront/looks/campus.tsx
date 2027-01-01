@@ -4,41 +4,39 @@ import Link from "next/link";
 import { useState } from "react";
 import { formatMoney } from "@/lib/shop/money";
 import { MakeitMark } from "@/components/admin/icons";
-import { CAMPUS_FAQ, campusParagraphs, defaultCampusBio } from "@/lib/storefront/campus-copy";
+import { CAMPUS_FAQ, campusParagraphs, campusVoice, campusWords, defaultCampusBio } from "@/lib/storefront/campus-copy";
 import { brandCopy } from "@/lib/storefront/defaults";
 import { listableProducts, type StoreBrand } from "@/lib/storefront/model";
+import { offerKind } from "@/lib/storefront/product-type";
+import { productOutline } from "@/lib/storefront/outline";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
-import { LookCard, LookCatalog, LookReviews, overviewOf, photoOf, priceOf, tagValue, type ListingProps } from "./kit";
+import { LookCard, LookCatalog, LookReviews, photoOf, priceOf, tagValue, type ListingProps } from "./kit";
 
 export function CampusHome({ products, brand }: ListingProps) {
   const href = useStoreHref();
   const copy = brandCopy(brand);
   const items = listableProducts(products);
   const featured = items[0];
-  const lessons = tagValue(featured, "Number of lessons") || "Self-paced lessons";
-  const access = tagValue(featured, "Access") || "Watch after you enroll";
-  const lead = brand.campus_lead?.trim() || copy.tagline || brand.description || "Courses you can start tonight and finish at your own pace.";
-  const savedSyllabus = (brand.campus_syllabus || []).map((line) => line.trim()).filter(Boolean);
-  const syllabus = savedSyllabus.length
-    ? savedSyllabus
-    : overviewOf(featured)
-        .split(/[.!?]/)
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .slice(0, 4);
+  const lessons = tagValue(featured, "Number of lessons") || "";
+  const access = tagValue(featured, "Access") || "";
+  const lead = brand.campus_lead?.trim() || copy.tagline || brand.description || "Start when you are ready and come back whenever you need.";
+  const voice = campusVoice(items.map((product) => offerKind(product)));
+  const words = campusWords(voice);
+  const featuredVoice = campusWords(featured ? campusVoice([offerKind(featured)]) : voice);
+  const syllabus = productOutline(featured);
 
   return (
     <main className="cp-home">
       <section className="cp-hero">
         <div className="cp-hero-copy">
-          <p className="cp-kicker">A small school</p>
+          <p className="cp-kicker">{words.kicker}</p>
           <h1>
-            Learn with
+            {words.titleLead}
             <span>{brand.name.trim()}.</span>
           </h1>
           <p>{lead}</p>
           <Link href={featured ? href(`/products/${featured.handle}`) : href("/collections/all")} className="cp-cta">
-            {featured ? `Enroll in ${featured.title}` : "See the courses"}
+            {featured ? words.cta(featured.title) : words.emptyCta}
             <span aria-hidden="true">→</span>
           </Link>
         </div>
@@ -46,7 +44,7 @@ export function CampusHome({ products, brand }: ListingProps) {
           {photoOf(featured) ? <img src={photoOf(featured)} alt="" /> : <div className="cp-board-empty" />}
           {featured ? (
             <div>
-              <p className="cp-kicker">Now enrolling</p>
+              <p className="cp-kicker">{featuredVoice.board}</p>
               <h2>{featured.title}</h2>
               <p>{formatMoney(priceOf(featured), brand.currency)}</p>
             </div>
@@ -54,29 +52,29 @@ export function CampusHome({ products, brand }: ListingProps) {
         </div>
       </section>
 
+      {syllabus.length ? (
       <section className="cp-section">
-        <p className="cp-kicker">Syllabus</p>
+        <p className="cp-kicker">{featuredVoice.timeline}</p>
         <div className="cp-section-head">
-          <h2>{featured ? featured.title : "What you will cover."}</h2>
-          {featured ? <Link href={href(`/products/${featured.handle}`)}>Course page</Link> : null}
+          <h2>{featured ? featured.title : featuredVoice.timeline}</h2>
+          {featured ? <Link href={href(`/products/${featured.handle}`)}>Open</Link> : null}
         </div>
         <ol className="cp-syllabus">
-          {(syllabus.length ? syllabus : ["An introduction", "The core lessons", "Practice", "A way to keep going"]).map((line, index) => (
-            <li key={line}>
+          {syllabus.map((line, index) => (
+            <li key={`${line}-${index}`}>
               <span>{String(index + 1).padStart(2, "0")}</span>
               <strong>{line}</strong>
             </li>
           ))}
         </ol>
-        <p className="cp-note">
-          {lessons} · {access}
-        </p>
+        <p className="cp-note">{[featuredVoice.note, lessons, access].filter(Boolean).join(" · ")}</p>
       </section>
+      ) : null}
 
       <section className="cp-section">
         <div className="cp-section-head">
-          <h2>The courses.</h2>
-          <Link href={href("/collections/all")}>All courses</Link>
+          <h2>{words.grid}</h2>
+          <Link href={href("/collections/all")}>{words.all}</Link>
         </div>
         {items.length ? (
           <div className="cp-grid">
@@ -85,25 +83,25 @@ export function CampusHome({ products, brand }: ListingProps) {
             ))}
           </div>
         ) : (
-          <p className="cp-empty">No courses yet.</p>
+          <p className="cp-empty">{words.empty}</p>
         )}
       </section>
 
-      <LookReviews prefix="cp" title="From the classroom." empty="Learner reviews land here after someone finishes a course." />
-      <CampusFaq items={brand.campus_faq?.length ? brand.campus_faq : CAMPUS_FAQ} />
-      <CampusProfile brand={brand} lead={lead} />
+      <LookReviews prefix="cp" title={words.reviews} empty={words.reviewsEmpty} />
+      <CampusFaq title={words.faq} items={brand.campus_faq?.length ? brand.campus_faq : CAMPUS_FAQ} />
+      <CampusProfile brand={brand} lead={lead} kicker={words.profile} />
     </main>
   );
 }
 
-function CampusFaq({ items }: { items: Array<{ q: string; a: string }> }) {
+function CampusFaq({ title, items }: { title: string; items: Array<{ q: string; a: string }> }) {
   const [open, setOpen] = useState(0);
 
   return (
     <section className="cp-faq">
       <div className="cp-faq-intro">
         <p className="cp-kicker">Questions</p>
-        <h2>Before you enroll.</h2>
+        <h2>{title}</h2>
         <p>Open a question to read the answer.</p>
       </div>
       <div className="cp-faq-list">
@@ -125,7 +123,7 @@ function CampusFaq({ items }: { items: Array<{ q: string; a: string }> }) {
   );
 }
 
-function CampusProfile({ brand, lead }: { brand: StoreBrand; lead: string }) {
+function CampusProfile({ brand, lead, kicker }: { brand: StoreBrand; lead: string; kicker: string }) {
   const name = brand.name.trim();
   const image = brand.banner_url || brand.logo_url || "";
   const paragraphs = campusParagraphs(brand.campus_bio?.trim() || defaultCampusBio(name, lead));
@@ -134,7 +132,7 @@ function CampusProfile({ brand, lead }: { brand: StoreBrand; lead: string }) {
     <section className="cp-profile">
       <div className="cp-profile-photo">{image ? <img src={image} alt="" /> : <div className="cp-board-empty" />}</div>
       <div className="cp-profile-copy">
-        <p className="cp-kicker">From the teacher</p>
+        <p className="cp-kicker">{kicker}</p>
         <h2>{name}</h2>
         {paragraphs.map((paragraph) => (
           <p key={paragraph.slice(0, 24)}>{paragraph}</p>
@@ -169,9 +167,9 @@ export function CampusFooter({
           {tagline ? <p>{tagline}</p> : null}
         </div>
         <div className="cp-foot-menus">
-          <nav aria-label="Courses">
-            <strong>Courses</strong>
-            <Link href={href("/collections/all")}>All courses</Link>
+          <nav aria-label="Catalog">
+            <strong>Catalog</strong>
+            <Link href={href("/collections/all")}>Catalog</Link>
             <Link href={href("/search")}>Search</Link>
             <Link href={href("/cart")}>Cart</Link>
           </nav>
@@ -207,5 +205,5 @@ export function CampusFooter({
 }
 
 export function CampusCatalog(props: ListingProps) {
-  return <LookCatalog {...props} prefix="cp" kicker="Courses" />;
+  return <LookCatalog {...props} prefix="cp" kicker="Catalog" />;
 }

@@ -5,7 +5,7 @@ import { BrandColorPicker } from "@/components/admin/brand-color-picker";
 import { ImageUpload } from "@/components/admin/image-upload";
 import { JournalEditor } from "@/components/admin/journal-editor";
 import { TemplateThumb } from "@/components/admin/template-thumb";
-import { CAMPUS_FAQ, campusFaq, campusLines, defaultCampusBio, type CampusFaqItem } from "@/lib/storefront/campus-copy";
+import { CAMPUS_FAQ, campusFaq, defaultCampusBio, type CampusFaqItem } from "@/lib/storefront/campus-copy";
 import { STORE_LOOKS, layoutForLook, parseStoreLook } from "@/lib/storefront/templates";
 import { storefrontPath } from "@/lib/shop/url";
 
@@ -88,7 +88,6 @@ export default function Page() {
   const [blogDeck, setBlogDeck] = useState("");
   const [campusLead, setCampusLead] = useState("");
   const [campusBio, setCampusBio] = useState("");
-  const [campusSyllabus, setCampusSyllabus] = useState<string[]>([]);
   const [campusFaqItems, setCampusFaqItems] = useState<CampusFaqItem[]>([]);
   const [themeMode, setThemeMode] = useState<"" | "light" | "dark">("");
   const [socials, setSocials] = useState({ youtube: "", instagram: "", tiktok: "", x: "", linkedin: "" });
@@ -109,11 +108,9 @@ export default function Page() {
 
   function readCampus(brand: Record<string, unknown>, name: string) {
     const lead = String(brand.campus_lead || brand.tagline || "");
-    const lines = campusLines(brand.campus_syllabus);
     const questions = campusFaq(brand.campus_faq);
     setCampusLead(lead);
     setCampusBio(String(brand.campus_bio || "") || defaultCampusBio(name, lead));
-    setCampusSyllabus(lines.length ? lines : ["An introduction", "The core lessons", "Practice", "A way to keep going"]);
     setCampusFaqItems(questions.length ? questions : CAMPUS_FAQ.map((item) => ({ ...item })));
   }
 
@@ -498,29 +495,8 @@ export default function Page() {
           <Field label="Line under the title" help="The sentence under “Learn with” your store name.">
             <input className="mt-2 h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[14px] font-normal" value={campusLead} onChange={(event) => setCampusLead(event.target.value)} />
           </Field>
-          <div>
-            <p className="text-[14px] font-medium">Syllabus</p>
-            <p className="mt-0.5 text-[13px] font-normal leading-5 text-[#667085]">Each row is one line in the syllabus list.</p>
-            <div className="mt-2 space-y-2">
-              {campusSyllabus.map((line, index) => (
-                <div key={`syllabus-${index}`} className="flex gap-2">
-                  <input
-                    className="h-11 min-w-0 flex-1 rounded-xl border border-[#ece7f2] px-3 text-[14px]"
-                    value={line}
-                    onChange={(event) => setCampusSyllabus(campusSyllabus.map((item, itemIndex) => (itemIndex === index ? event.target.value : item)))}
-                  />
-                  <button type="button" className="h-11 rounded-xl border border-[#ece7f2] px-3 text-[13px]" onClick={() => setCampusSyllabus(campusSyllabus.filter((_, itemIndex) => itemIndex !== index))}>
-                    Remove
-                  </button>
-                </div>
-              ))}
-              <button type="button" className="h-10 rounded-full border border-[#ece7f2] px-4 text-[14px]" onClick={() => setCampusSyllabus([...campusSyllabus, ""])}>
-                Add a line
-              </button>
-            </div>
-          </div>
           <div className="space-y-3">
-            <p className="text-[14px] font-medium">Before you enroll</p>
+            <p className="text-[14px] font-medium">Questions</p>
             <p className="text-[13px] font-normal leading-5 text-[#667085]">Each question has its own answer.</p>
             {campusFaqItems.map((item, index) => (
               <div key={`faq-${index}`} className="space-y-2 rounded-xl border border-[#ece7f2] p-3">
@@ -556,7 +532,6 @@ export default function Page() {
               void save({
                 campus_lead: campusLead.trim(),
                 campus_bio: campusBio.trim(),
-                campus_syllabus: campusSyllabus.map((line) => line.trim()).filter(Boolean),
                 campus_faq: campusFaqItems.map((item) => ({ q: item.q.trim(), a: item.a.trim() })).filter((item) => item.q && item.a),
               })
             }

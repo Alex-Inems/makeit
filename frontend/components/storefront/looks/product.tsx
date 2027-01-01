@@ -5,17 +5,17 @@ import { usePathname, useRouter } from "next/navigation";
 import { formatMoney } from "@/lib/shop/money";
 import { storeFetch } from "@/lib/storefront/client";
 import { primaryVariant, sortedMedia, stripHtml, variantStock, type StoreBrand, type StoreProduct } from "@/lib/storefront/model";
-import { productPageCta, productTypeChip } from "@/lib/storefront/product-type";
+import { offerKind, productPageCta, productTypeChip } from "@/lib/storefront/product-type";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { ProductReviews } from "../reviews";
 import { LookCard, overviewOf, tagValue } from "./kit";
+import { campusVoice, campusWords } from "@/lib/storefront/campus-copy";
+import { productOutline } from "@/lib/storefront/outline";
 
 const COPY = {
   campus: {
     prefix: "cp",
-    kicker: "Course overview",
     facts: ["Number of lessons", "Access", "Billing interval"],
-    note: "Enroll, then open the lessons from your receipt.",
   },
 } as const;
 
@@ -41,11 +41,8 @@ export function LookProductView({
   const stock = digital ? null : variantStock(variant);
   const out = digital ? !variant : stock === 0 || !variant;
   const overview = overviewOf(product);
-  const lessons = overview
-    .split(/[.!?]/)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .slice(0, 5);
+  const words = campusWords(campusVoice([offerKind(product)]));
+  const outline = productOutline(product);
   const facts = copy.facts.map((label) => ({ label, value: tagValue(product, label) })).filter((item) => item.value);
   const chip = productTypeChip(product);
 
@@ -70,11 +67,11 @@ export function LookProductView({
       <section className={`${copy.prefix}-product-hero`}>
         <div className={`${copy.prefix}-product-media`}>{media?.src ? <img src={media.src} alt={media.alt || product.title} /> : null}</div>
         <div>
-          <p className={`${copy.prefix}-kicker`}>{copy.kicker}</p>
+          <p className={`${copy.prefix}-kicker`}>Overview</p>
           {chip ? <p className={`${copy.prefix}-chip is-inline`}>{chip}</p> : null}
           <h1>{product.title}</h1>
           <p className={`${copy.prefix}-price`}>{formatMoney(variant?.price ?? 0, brand.currency)}</p>
-          <p>{overview || copy.note}</p>
+          <p>{overview || words.note}</p>
           {facts.length ? (
             <ul className={`${copy.prefix}-facts`}>
               {facts.map((fact) => (
@@ -88,16 +85,16 @@ export function LookProductView({
           <button type="button" className={`${copy.prefix}-cta`} disabled={out || adding} onClick={() => void addToCart()}>
             {out ? "Unavailable" : adding ? "Adding…" : productPageCta(product)}
           </button>
-          <p className={`${copy.prefix}-note`}>{copy.note}</p>
+          <p className={`${copy.prefix}-note`}>{words.note}</p>
         </div>
       </section>
 
-      {lessons.length > 1 ? (
+      {outline.length ? (
         <section className={`${copy.prefix}-section`}>
-          <p className={`${copy.prefix}-kicker`}>Syllabus</p>
+          <p className={`${copy.prefix}-kicker`}>{words.timeline}</p>
           <ol className={`${copy.prefix}-list`}>
-            {lessons.map((line, index) => (
-              <li key={line}>
+            {outline.map((line, index) => (
+              <li key={`${line}-${index}`}>
                 <span>{String(index + 1).padStart(2, "0")}</span>
                 <strong>{line}</strong>
               </li>
@@ -119,7 +116,7 @@ export function LookProductView({
 
       {related.length ? (
         <section className={`${copy.prefix}-section`}>
-          <h2>More courses</h2>
+          <h2>{words.more}</h2>
           <div className={`${copy.prefix}-grid`}>
             {related
               .filter((item) => sortedMedia(item).length)

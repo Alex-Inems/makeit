@@ -6,6 +6,9 @@ import { MediaPicker, type ProductImage } from "@/components/admin/media-picker"
 import { Button, Card, Field, MobileSave, PageHeader, areaClass, inputClass } from "@/components/admin/ui";
 import { formatMoney, formatNairaInput, koboToNaira, nairaToKobo, parseNaira } from "@/lib/shop/money";
 import { unitProfit } from "@/lib/shop/profit";
+import { OutlineEditor } from "@/components/admin/outline-editor";
+import { offerKind } from "@/lib/storefront/product-type";
+import { productOutline, withOutline } from "@/lib/storefront/outline";
 
 type Product = {
   id: string;
@@ -63,12 +66,14 @@ function ProductEditor() {
   const [digitalBusy, setDigitalBusy] = useState(false);
   const [supplierPrice, setSupplierPrice] = useState("");
   const [sellingPrice, setSellingPrice] = useState("");
+  const [outline, setOutline] = useState<string[]>([]);
 
   useEffect(() => {
     void fetch(`/api/shop/products/${id}`)
       .then((res) => res.json())
       .then((json) => {
         setProduct(json.product);
+        setOutline(productOutline(json.product));
         const first = json.product?.product_variants?.[0];
         setSellingPrice(formatNairaInput(first ? koboToNaira(first.price) : 0));
         setSupplierPrice(formatNairaInput(first?.cost ? koboToNaira(first.cost) : 0));
@@ -112,6 +117,7 @@ function ProductEditor() {
         ...Object.fromEntries(form.entries()),
         price,
         supplier_price: physical ? supplier : undefined,
+        tags: withOutline(current.tags || [], outline),
       }),
     });
     const json = await res.json();
@@ -160,6 +166,14 @@ function ProductEditor() {
           <Field label="Description">
             <textarea name="body_html" defaultValue={product.body_html ?? ""} className={areaClass} />
           </Field>
+          {["course", "register", "download", "stream"].includes(offerKind(current)) ? (
+            <OutlineEditor
+              label={offerKind(current) === "register" ? "Timeline" : offerKind(current) === "course" ? "Syllabus" : "What's included"}
+              help="Each line belongs to this item only. It shows on the Campus page for this course, event, or download."
+              lines={outline.length ? outline : [""]}
+              onChange={setOutline}
+            />
+          ) : null}
         </Card>
         <Card className="p-4">
           <MediaPicker

@@ -7,6 +7,8 @@ import { PhotoCrop } from "@/components/admin/photo-crop";
 import { compactImageFile } from "@/lib/media/compact-image";
 import { formatMoney, formatNairaInput, nairaToKobo, parseNaira } from "@/lib/shop/money";
 import { unitProfit } from "@/lib/shop/profit";
+import { OutlineEditor } from "@/components/admin/outline-editor";
+import { withOutline } from "@/lib/storefront/outline";
 
 const TYPE_LABELS: Record<string, string> = {
   digital_product: "Digital Product",
@@ -307,6 +309,7 @@ function CreateProductForm() {
   const [colors, setColors] = useState<string[]>([]);
   const [sizeDraft, setSizeDraft] = useState("");
   const [colorDraft, setColorDraft] = useState("");
+  const [outline, setOutline] = useState<string[]>([""]);
   const [supplierPrice, setSupplierPrice] = useState("");
   const [sellingPrice, setSellingPrice] = useState("");
   const [, startTransition] = useTransition();
@@ -514,7 +517,10 @@ function CreateProductForm() {
     const detailHtml = details.length
       ? `<ul>${details.map(([label, value]) => `<li><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</li>`).join("")}</ul>`
       : "";
-    const tags = details.map(([label, value]) => `${label}: ${value}`);
+    const tags = withOutline(
+      details.map(([label, value]) => `${label}: ${value}`),
+      ["course_product", "membership_course", "ticket_product", "digital_product", "stream_product", "bundle_product"].includes(type) ? outline : [],
+    );
     setSaving(true);
     setError("");
     try {
@@ -637,6 +643,14 @@ function CreateProductForm() {
           Add Description*
           <textarea name="body_html" placeholder="Insert text here..." className="mt-1.5 min-h-32 w-full rounded-xl border border-[#ece7f2] px-3 py-2" />
         </label>
+        {["course_product", "membership_course", "ticket_product", "digital_product", "stream_product", "bundle_product"].includes(type) ? (
+          <OutlineEditor
+            label={type === "ticket_product" ? "Timeline" : type === "course_product" || type === "membership_course" ? "Syllabus" : "What's included"}
+            help="Each line belongs to this item only. It shows on the Campus page for this course, event, or download."
+            lines={outline}
+            onChange={setOutline}
+          />
+        ) : null}
         <div>
           <p className="text-[14px] font-medium">Product Images*</p>
           <p className="mt-1 text-[15px] text-[#344054] sm:text-[13px] sm:text-[#667085]">
