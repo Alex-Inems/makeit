@@ -1529,45 +1529,10 @@ body:has(.store-app.is-light) {
   object-fit: cover;
 }
 
-@keyframes sf-card-photo {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.07);
-  }
-}
-
 .store-app .sf-card-media img {
   height: 100%;
   max-width: none;
   object-fit: cover;
-  transform-origin: center;
-  animation: sf-card-photo 8s ease-in-out infinite;
-}
-
-.sf-card:nth-child(2n) .sf-card-media img {
-  animation-duration: 9s;
-  animation-delay: -2.4s;
-}
-
-.sf-card:nth-child(3n) .sf-card-media img {
-  animation-duration: 10s;
-  animation-delay: -4.8s;
-}
-
-@media (hover: hover) {
-  .sf-card:hover .sf-card-media img {
-    animation: none;
-    transform: scale(1.08);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .store-app .sf-card-media img {
-    animation: none;
-  }
 }
 
 .sf-placeholder {
@@ -3028,6 +2993,73 @@ body:has(.store-app.is-light) {
 .sf-footer-yangaa svg {
   width: 22px;
   height: 22px;
+}
+
+.sf-foot-tidy {
+  padding-top: 28px;
+}
+
+.sf-foot-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(140px, 1fr) minmax(140px, 1fr);
+  gap: 28px 36px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.sf-foot-tidy .sf-footer-brand {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+}
+
+.sf-foot-tidy .sf-footer-tagline,
+.sf-foot-tidy .sf-footer-note {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+}
+
+.sf-foot-tidy nav {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.sf-foot-tidy nav strong {
+  margin-bottom: 4px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sf-foot-tidy nav a {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.sf-foot-tidy nav a:hover {
+  color: var(--text);
+}
+
+.sf-foot-tidy .sf-footer-bottom {
+  margin-top: 24px;
+  padding-top: 16px;
+}
+
+@media (max-width: 700px) {
+  .sf-foot-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 22px 20px;
+  }
+
+  .sf-foot-tidy .sf-footer-brand {
+    grid-column: 1 / -1;
+  }
 }
 
 .sf-fine {

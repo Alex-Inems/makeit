@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import type { StoreBrand } from "@/lib/storefront/model";
+import { whatsappHref, type StoreBrand } from "@/lib/storefront/model";
 import { checkoutMethods, normalizeMethod, paymentLabel, type PaymentMethodId } from "@/lib/shop/payments";
 import { MakeitMark } from "@/components/admin/icons";
 import { readCookieChoice } from "@/components/legal/cookie-choice";
@@ -85,6 +85,8 @@ function StoreChromeInner({
     shop.store_look === "folio" ? "Library" : shop.store_look === "akoko" ? "Sessions" : shop.store_look === "campus" ? "Courses" : shop.store_look === "ukema" ? "Shop" : "Catalog";
   const ukema = shop.store_look === "ukema";
   const orisis = shop.store_look === "orisis";
+  const tuntun = (shop.store_look || "tuntun") === "tuntun";
+  const supportHref = whatsappHref(shop.phone, `Hello, I need help from ${shop.name}`) || href("/policies/contact-information");
   const [menuOpen, setMenuOpen] = useState(false);
   const [previewLight, setPreviewLight] = useState<boolean | null>(null);
   const savedTheme = shop.theme_mode === "light" || shop.theme_mode === "dark" ? shop.theme_mode : "";
@@ -427,21 +429,40 @@ function StoreChromeInner({
             <span className="sf-store-name">{shop.name}</span>
           </Link>
           <div className="sf-header-actions">
-            {dashboardUrl ? (
-              <a href={dashboardUrl} className="sf-dash-link" aria-label="Dashboard">
-                Dashboard
-              </a>
-            ) : null}
-            <Link href={href("/account/login?next=/account")} className="sf-icon-btn" aria-label="Account">
-              <StoreGlyph name="user" />
-            </Link>
-            <Link href={href("/saved")} className="sf-icon-btn" aria-label="Saved">
-              <StoreGlyph name="heart" />
-            </Link>
-            <Link href={href("/cart")} className="sf-icon-btn sf-cart-btn" aria-label="Cart">
-              <StoreGlyph name="bag" />
-              {count > 0 ? <span className="sf-cart-badge">{count > 99 ? "99+" : count}</span> : null}
-            </Link>
+            {tuntun ? (
+              <>
+                <a
+                  href={supportHref}
+                  className="sf-icon-btn"
+                  aria-label="Support"
+                  {...(supportHref.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                >
+                  <SupportMark />
+                </a>
+                <Link href={href("/cart")} className="sf-icon-btn sf-cart-btn" aria-label="Cart">
+                  <StoreGlyph name="cart" />
+                  {count > 0 ? <span className="sf-cart-badge">{count > 99 ? "99+" : count}</span> : null}
+                </Link>
+              </>
+            ) : (
+              <>
+                {dashboardUrl ? (
+                  <a href={dashboardUrl} className="sf-dash-link" aria-label="Dashboard">
+                    Dashboard
+                  </a>
+                ) : null}
+                <Link href={href("/account/login?next=/account")} className="sf-icon-btn" aria-label="Account">
+                  <StoreGlyph name="user" />
+                </Link>
+                <Link href={href("/saved")} className="sf-icon-btn" aria-label="Saved">
+                  <StoreGlyph name="heart" />
+                </Link>
+                <Link href={href("/cart")} className="sf-icon-btn sf-cart-btn" aria-label="Cart">
+                  <StoreGlyph name="bag" />
+                  {count > 0 ? <span className="sf-cart-badge">{count > 99 ? "99+" : count}</span> : null}
+                </Link>
+              </>
+            )}
           </div>
         </div>
         )}
@@ -510,6 +531,55 @@ function StoreChromeInner({
             </div>
           </div>
         </footer>
+      ) : tuntun ? (
+      <footer className="sf-footer sf-foot-tidy">
+        <div className="sf-foot-grid">
+          <div className="sf-footer-brand">
+            <Link href={href("/")} className="sf-brand">
+              {shop.logo_url ? (
+                <img src={shop.logo_url} alt="" className="sf-logo" />
+              ) : (
+                <span className="sf-logo-initial" aria-hidden="true">
+                  {storeInitial(shop.name)}
+                </span>
+              )}
+              <span className="sf-store-name">{shop.name}</span>
+            </Link>
+            <p className="sf-footer-tagline">{copy.tagline}</p>
+            <p className="sf-footer-note"><FootIcon kind="delivery" />{DEFAULT_DELIVERY}</p>
+          </div>
+          <nav aria-label="Help">
+            <strong>Help</strong>
+            <Link href={href("/policies/contact-information")}>Contact</Link>
+            <Link href={href("/policies/shipping-policy")}>Delivery</Link>
+            <Link href={href("/policies/refund-policy")}>Returns</Link>
+          </nav>
+          <nav aria-label="Policies">
+            <strong>Policies</strong>
+            <Link href={href("/policies/privacy-policy")}>Privacy</Link>
+            <Link href={href("/policies/terms-of-service")}>Terms</Link>
+            <Link href={href("/policies/cookie-policy")}>Cookies</Link>
+            <Link href={href("/policies/legal-notice")}>Legal</Link>
+          </nav>
+        </div>
+        <div className="sf-footer-bottom">
+          <ul className="sf-footer-logos">
+            {shownPay.map((id) => (
+              <li key={id}>
+                <PayLogo id={id} />
+                <span>{paymentLabel(id)}</span>
+              </li>
+            ))}
+          </ul>
+          <p>© {new Date().getFullYear()} {shop.name}</p>
+          {shop.hide_yangaa_branding ? null : (
+            <a className="sf-footer-yangaa" href={yangaaHome}>
+              <MakeitMark />
+              Made with Yangaa
+            </a>
+          )}
+        </div>
+      </footer>
       ) : (
       <footer className="sf-footer">
         <div className="sf-footer-top">
@@ -588,7 +658,7 @@ function StoreChromeInner({
           Saved
         </Link>
         <Link href={href("/cart")} className={`sf-cart-btn${isStoreTabActive("/cart", pathname) ? " is-on" : ""}`}>
-          <StoreGlyph name="bag" />
+          <StoreGlyph name={tuntun ? "cart" : "bag"} />
           {count > 0 ? <span className="sf-cart-badge">{count > 99 ? "99+" : count}</span> : null}
           Cart
         </Link>
@@ -600,6 +670,16 @@ function StoreChromeInner({
       )}
       {ukema || orisis ? null : <WhatsAppWidget phone={shop.phone} storeName={shop.name} />}
     </div>
+  );
+}
+
+function SupportMark() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 13v-1a8 8 0 0 1 16 0v1" />
+      <rect x="2.5" y="13" width="4.2" height="6.5" rx="1.4" />
+      <rect x="17.3" y="13" width="4.2" height="6.5" rx="1.4" />
+    </svg>
   );
 }
 

@@ -3,7 +3,6 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { storeFetch } from "@/lib/storefront/client";
-import { prefersReducedMotion } from "@/lib/storefront/defaults";
 
 const CAMPAIGN_FALLBACKS = [
   "/store/hero.png",
@@ -14,6 +13,7 @@ const CAMPAIGN_FALLBACKS = [
   "/store/ads/beauty.jpg",
 ];
 const SLIDE_MS = 5500;
+const QUIET_MS = 5 * 60 * 1000;
 
 export type StoreAd = {
   id: string;
@@ -47,6 +47,7 @@ function StoreAdBannerInner() {
   const [ads, setAds] = useState<StoreAd[]>([]);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [quiet, setQuiet] = useState(false);
 
   useEffect(() => {
     if (previewing) return;
@@ -68,12 +69,20 @@ function StoreAdBannerInner() {
   }, [pathname, previewing]);
 
   useEffect(() => {
-    if (paused || ads.length < 2 || prefersReducedMotion()) return;
-    const timer = window.setInterval(() => {
-      setIndex((current) => (current + 1) % ads.length);
+    if (!ads.length || paused) return;
+    if (quiet) {
+      const timer = window.setTimeout(() => {
+        setIndex(0);
+        setQuiet(false);
+      }, QUIET_MS);
+      return () => window.clearTimeout(timer);
+    }
+    const timer = window.setTimeout(() => {
+      if (index >= ads.length - 1) setQuiet(true);
+      else setIndex(index + 1);
     }, SLIDE_MS);
-    return () => window.clearInterval(timer);
-  }, [ads.length, paused]);
+    return () => window.clearTimeout(timer);
+  }, [ads.length, index, paused, quiet]);
 
   const current = ads[index] || null;
   const fallback = current ? campaignFallback(current.slug) : CAMPAIGN_FALLBACKS[0];
@@ -87,7 +96,7 @@ function StoreAdBannerInner() {
     image.src = (next.image || "").trim() || campaignFallback(next.slug);
   }, [ads, index]);
 
-  if (previewing || !current) return null;
+  if (previewing || quiet || !current) return null;
 
   return (
     <aside className="sf-ad" aria-label="Advertisement" aria-roledescription="carousel">
