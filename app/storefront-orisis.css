@@ -366,9 +366,11 @@ body:has(.store-app.is-store-orisis) {
   font-weight: 650;
 }
 
-.or-hero-join {
+.or-hero .or-letters {
+  justify-content: center;
   margin-top: 1.5rem;
 }
+
 
 .or-portrait {
   display: block;
@@ -461,6 +463,62 @@ body:has(.store-app.is-store-orisis) {
   padding: 0;
   font: inherit;
   font-weight: 600;
+}
+
+.or-updates-back {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.62);
+}
+
+.or-updates {
+  width: min(100%, 24rem);
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.35rem 1.2rem 1.3rem;
+  border: 1px solid #333;
+  border-radius: 1rem;
+  background: #111;
+  color: #fff;
+}
+
+.or-updates h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.or-updates input {
+  height: 48px;
+  width: 100%;
+  border: 1px solid #333;
+  border-radius: 999px;
+  background: #000;
+  color: #fff;
+  padding: 0 1rem;
+  font: inherit;
+}
+
+.or-updates-submit {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+.or-updates-error {
+  margin: 0;
+  color: #ffb4a8;
+  font-size: 0.95rem;
 }
 
 .or-copy {
@@ -760,8 +818,15 @@ body:has(.store-app.is-store-orisis.is-light),
   border-color: #111;
 }
 
-.store-app.is-store-orisis.is-light .or-letters input {
+.store-app.is-store-orisis.is-light .or-letters input,
+.store-app.is-store-orisis.is-light .or-updates input {
   border-color: #ddd;
+  background: #fff;
+  color: #111;
+}
+
+.store-app.is-store-orisis.is-light .or-updates {
+  border-color: #e7e5e4;
   background: #fff;
   color: #111;
 }

@@ -37,19 +37,21 @@ export async function POST(request: Request) {
       });
       if (error) return shopError(error);
     }
-    try {
-      const { runShopAutomations } = await import("@/backend/mail/triggers");
-      const { processEmailQueue } = await import("@/backend/mail/queue");
-      await runShopAutomations({
-        shopId: shop.id,
-        trigger: "subscriber_joined",
-        to: email,
-        dedupeKey: `subscriber:${shop.id}:${email}`,
-      });
-      await processEmailQueue(5);
-    } catch {
-      /* Joining the list still succeeds when mail is not ready. */
-    }
+    void (async () => {
+      try {
+        const { runShopAutomations } = await import("@/backend/mail/triggers");
+        const { processEmailQueue } = await import("@/backend/mail/queue");
+        await runShopAutomations({
+          shopId: shop.id,
+          trigger: "subscriber_joined",
+          to: email,
+          dedupeKey: `subscriber:${shop.id}:${email}`,
+        });
+        await processEmailQueue(5);
+      } catch {
+        /* Joining the list still succeeds when mail is not ready. */
+      }
+    })();
     return Response.json({ ok: true });
   } catch (error) {
     return shopError(error as { message?: string });

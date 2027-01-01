@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { storeFetch } from "@/lib/storefront/client";
 import { formatMoney } from "@/lib/shop/money";
@@ -166,8 +166,18 @@ export function OrisisBar({ name, logoUrl, logoMode }: { name: string; logoUrl?:
 
 function Letters() {
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "saving" | "ok" | "error">("idle");
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -177,20 +187,66 @@ function Letters() {
       { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) },
       pathname,
     );
-    setStatus(res.ok ? "ok" : "error");
+    if (!res.ok) {
+      setStatus("error");
+      return;
+    }
+    setStatus("ok");
+    setOpen(false);
   }
 
-  if (status === "ok") return <p className="or-joined">You’re on the list.</p>;
+  if (status === "ok") {
+    return (
+      <div className="or-letters">
+        <span className="or-join">
+          <JoinIcon />
+          You’re on the list.
+        </span>
+      </div>
+    );
+  }
 
   return (
-    <form className="or-letters" onSubmit={(event) => void onSubmit(event)}>
-      <input type="email" required value={email} placeholder="Email address" aria-label="Email address" onChange={(event) => setEmail(event.target.value)} />
-      <button type="submit" className="or-join" disabled={status === "saving"}>
-        <JoinIcon />
-        {status === "saving" ? "Sending…" : "Receive updates from us"}
-      </button>
-      {status === "error" ? <p>Could not subscribe. Try again.</p> : null}
-    </form>
+    <>
+      <div className="or-letters">
+        <button type="button" className="or-join" onClick={() => { setStatus("idle"); setOpen(true); }}>
+          <JoinIcon />
+          Receive updates from us
+        </button>
+      </div>
+      {open ? (
+        <div className="or-updates-back" onClick={() => setOpen(false)}>
+          <form
+            className="or-updates"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="or-updates-title"
+            onClick={(event) => event.stopPropagation()}
+            onSubmit={(event) => void onSubmit(event)}
+          >
+            <h2 id="or-updates-title">Receive updates from us</h2>
+            <input
+              type="email"
+              required
+              autoFocus
+              value={email}
+              placeholder="Email address"
+              aria-label="Email address"
+              onChange={(event) => setEmail(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || status === "saving") return;
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }}
+            />
+            <button type="submit" className="or-updates-submit">
+              {status === "saving" ? "Sending…" : "Join"}
+            </button>
+            {status === "error" ? <p className="or-updates-error">Could not subscribe. Try again.</p> : null}
+          </form>
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -238,12 +294,7 @@ export function OrisisHome({ products, brand, articles = [] }: Props) {
         <p className="or-eye">{brand.name.trim()}</p>
         <h1>{headline}</h1>
         <p className="or-deck">{deck}</p>
-        {brand.orisis_show_updates !== false ? (
-          <a className="or-join or-hero-join" href="#letters">
-            <JoinIcon />
-            Receive updates from us
-          </a>
-        ) : null}
+        {brand.orisis_show_updates !== false ? <Letters /> : null}
       </section>
 
       {brand.orisis_show_work !== false && items.length ? (
