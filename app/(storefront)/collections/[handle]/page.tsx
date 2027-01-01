@@ -4,6 +4,8 @@ import { headers } from "next/headers";
 import { getStorefrontBrand } from "@/lib/storefront/brand";
 import { applyPreviewLook } from "@/lib/storefront/templates";
 import type { StoreCollection, StoreProduct } from "@/lib/storefront/model";
+import { listStoreProducts } from "@/backend/shop/catalog-grid";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getHomeCatalog, storefrontReady } from "@/lib/shop/storefront";
 
 export default function CollectionPage({ params }: { params: Promise<{ handle: string }> }) {
@@ -37,16 +39,26 @@ async function Body({ params }: { params: Promise<{ handle: string }> }) {
   }
   const brand = applyPreviewLook(await getStorefrontBrand(shop), (await headers()).get("x-makeit-preview-template"));
   const catalog = await getHomeCatalog(shop.id, { collection: handle });
+  const products = [...((catalog.products ?? []) as StoreProduct[])];
+  let hasMore = Boolean(catalog.hasMore);
+  const db = supabaseAdmin();
+  while (hasMore && products.length < 240) {
+    const page = await listStoreProducts(db, shop.id, { collection: handle, offset: products.length });
+    const next = page.products as StoreProduct[];
+    if (!next.length) break;
+    products.push(...next);
+    hasMore = page.hasMore;
+  }
   const collections = (catalog.collections ?? []) as StoreCollection[];
   const current = collections.find((item) => item.handle === handle);
   return (
     <ProductListing
-      heading={current?.title || (handle === "all" ? "Products" : handle)}
-      products={(catalog.products ?? []) as StoreProduct[]}
+      heading={current?.title || (handle === "all" ? "All products" : handle)}
+      products={products}
       collections={collections}
       brand={brand}
       activeCollection={handle}
-      hasMore={Boolean(catalog.hasMore)}
+      hasMore={false}
     />
   );
 }

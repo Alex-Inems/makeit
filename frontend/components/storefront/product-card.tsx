@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { discountPercent, formatMoney } from "@/lib/shop/money";
 import { primaryVariant, productPurchasable, sortedMedia, type StoreProduct } from "@/lib/storefront/model";
 import { storeFetch } from "@/lib/storefront/client";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
+import { prefersReducedMotion } from "@/lib/storefront/defaults";
 import { gridImageSrc } from "@/lib/storefront/images";
 import { productCardCta, productTypeChip } from "@/lib/storefront/product-type";
 import { ProductImage } from "./placeholder";
@@ -33,7 +34,16 @@ export function ProductCard({
   const variant = primaryVariant(product);
   const price = variant?.price ?? 0;
   const compare = variant?.compare_at_price ?? null;
-  const media = sortedMedia(product)[0];
+  const photos = sortedMedia(product).filter((item) => item.src);
+  const [frame, setFrame] = useState(0);
+  useEffect(() => {
+    if (photos.length < 2 || prefersReducedMotion()) return;
+    const timer = window.setInterval(() => {
+      setFrame((current) => (current + 1) % photos.length);
+    }, 2800);
+    return () => window.clearInterval(timer);
+  }, [photos.length]);
+  const media = photos[0];
   if (!media?.src) return null;
   const onSale = Boolean(compare && compare > price);
   const off = onSale ? discountPercent(price, compare) : 0;
@@ -80,7 +90,18 @@ export function ProductCard({
         <div className="sf-card-media">
           {onSale ? <span className="sf-badge">{off ? `-${off}%` : "Sale"}</span> : null}
           {!inStock ? <span className="sf-badge sf-badge-muted">Out of stock</span> : null}
-          <ProductImage src={gridImageSrc(media.src)} fallback={media.src} alt={alt} lazy={!eager} priority={eager} />
+          <div className="sf-card-reel" style={{ transform: `translateX(-${frame * 100}%)` }}>
+            {photos.map((photo, index) => (
+              <ProductImage
+                key={`${photo.src}-${index}`}
+                src={gridImageSrc(photo.src)}
+                fallback={photo.src}
+                alt={photo.alt || product.title}
+                lazy={!eager || index > 0}
+                priority={eager && index === 0}
+              />
+            ))}
+          </div>
         </div>
         {typeChip ? <p className="sf-card-type">{typeChip}</p> : null}
         <p className="sf-card-name">{product.title}</p>

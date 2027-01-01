@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { currentStoreSlug, storeFetch } from "@/lib/storefront/client";
 import { type StoreBrand, type StoreCollection, type StoreProduct } from "@/lib/storefront/model";
 import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
@@ -75,6 +77,7 @@ function ClassicProductListing({
   onCollectionChange?: (handle: string) => void;
 }) {
   const pathname = usePathname();
+  const storeHref = useStoreHref();
   const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState<SortId>("newest");
   const [sortOpen, setSortOpen] = useState(false);
@@ -133,7 +136,9 @@ function ClassicProductListing({
   }
 
   const sourceCollections = collections.length ? collections : cachedCollections.length ? cachedCollections : collections;
-  const visible = items.length ? items : cachedProducts;
+  const loaded = items.length ? items : cachedProducts;
+  const homeLimit = tuntun && hero ? 10 : loaded.length;
+  const visible = loaded.slice(0, homeLimit);
   const chips = sourceCollections.filter((item) => item.handle !== "all");
   const hasFilters = Boolean(query.trim()) || (collection !== "all" && collection !== "");
 
@@ -150,7 +155,7 @@ function ClassicProductListing({
   return (
     <main className="sf-page">
       {hero ? <StoreHero brand={brand} /> : <h1 className="sf-title">{heading}</h1>}
-      {hero ? <TrustRow brand={brand} /> : null}
+      {hero && !tuntun ? <TrustRow brand={brand} /> : null}
       <form className="sf-search" role="search" onSubmit={(event) => event.preventDefault()}>
         <span className="sf-search-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
@@ -254,9 +259,15 @@ function ClassicProductListing({
           ))}
         </div>
       )}
-      {more && visible.length > 0 ? (
+      {tuntun && hero && (loaded.length > homeLimit || more) ? (
         <div className="sf-more">
-          <button type="button" className="sf-more-btn" disabled={pending} onClick={() => void loadPage(visible.length, false)}>
+          <Link href={storeHref("/collections/all", pathname)} className="sf-more-btn">
+            View more
+          </Link>
+        </div>
+      ) : more && visible.length > 0 ? (
+        <div className="sf-more">
+          <button type="button" className="sf-more-btn" disabled={pending} onClick={() => void loadPage(items.length || loaded.length, false)}>
             {pending ? "Loading…" : "Load more"}
           </button>
         </div>
