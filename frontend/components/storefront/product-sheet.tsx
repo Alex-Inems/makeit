@@ -6,6 +6,7 @@ import { formatMoney } from "@/lib/shop/money";
 import { primaryVariant, sortedMedia, stripHtml, variantStock, type StoreProduct, type StoreVariant } from "@/lib/storefront/model";
 import { storeFetch } from "@/lib/storefront/client";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
+import { ProductCard } from "./product-card";
 import { ProductImage } from "./placeholder";
 import { QuantityStepper } from "./quantity-stepper";
 
@@ -49,6 +50,8 @@ export function ProductSheet({
   const [variant, setVariant] = useState<StoreVariant | null>(primaryVariant(product));
   const [qty, setQty] = useState(1);
   const [adding, setAdding] = useState(false);
+  const [frame, setFrame] = useState(0);
+  const [similar, setSimilar] = useState<StoreProduct[]>([]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -67,6 +70,7 @@ export function ProductSheet({
         const next = json.product as StoreProduct;
         setItem(next);
         setVariant(primaryVariant(next));
+        setSimilar(Array.isArray(json.related) ? (json.related as StoreProduct[]) : []);
       })
       .catch(() => undefined);
     return () => {
@@ -74,7 +78,14 @@ export function ProductSheet({
     };
   }, [pathname, product.handle]);
 
-  const media = sortedMedia(item)[0];
+  const photos = sortedMedia(item).filter((photo): photo is typeof photo & { src: string } => Boolean(photo.src));
+  useEffect(() => {
+    if (photos.length < 2) return;
+    const timer = window.setInterval(() => {
+      setFrame((current) => (current + 1) % photos.length);
+    }, 2800);
+    return () => window.clearInterval(timer);
+  }, [photos.length, item.handle]);
   const groups = optionGroups(item);
   const description = stripHtml(item.body_html);
   const price = variant?.price ?? 0;
@@ -123,7 +134,11 @@ export function ProductSheet({
         </button>
         <div className="sf-pick-body">
           <div className="sf-pick-photo">
-            <ProductImage src={media?.src} alt={media?.alt || item.title} />
+            <div className="sf-card-reel" style={{ transform: `translateX(-${frame * 100}%)` }}>
+              {photos.map((photo, index) => (
+                <ProductImage key={`${photo.src}-${index}`} src={photo.src} alt={photo.alt || item.title} lazy={index > 0} priority={index === 0} />
+              ))}
+            </div>
           </div>
           <h2 className="sf-pick-title">{item.title}</h2>
           <p className="sf-pick-price">{formatMoney(price, currency)}</p>
@@ -143,6 +158,16 @@ export function ProductSheet({
             </div>
           ))}
           {description ? <p className="sf-pick-copy">{description}</p> : null}
+          {similar.length ? (
+            <div className="sf-pick-similar">
+              <h3>Similar products</h3>
+              <div className="sf-related">
+                {similar.slice(0, 4).map((entry) => (
+                  <ProductCard key={entry.handle} product={entry} currency={currency} />
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
         <div className="sf-pick-buy">
           <QuantityStepper value={qty} max={stock} disabled={out} onChange={setQty} />

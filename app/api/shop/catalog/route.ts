@@ -3,7 +3,7 @@ import { shopError } from "@/lib/shop/guard";
 import { peekStorefrontShop, publicShop, isMissingRelation } from "@/lib/shop/shop";
 import { storeBrandFrom } from "@/lib/storefront/brand";
 import { applyPreviewLook } from "@/lib/storefront/templates";
-import { productHasImage, PRODUCT_SELECT } from "@/lib/storefront/model";
+import { listableProducts, productHasImage, PRODUCT_SELECT } from "@/lib/storefront/model";
 import { customerProductPrices } from "@/lib/shop/price-fees";
 import { listStoreProducts } from "@/lib/shop/catalog-grid";
 import { gridSort } from "@/lib/shop/catalog-page";
@@ -43,7 +43,15 @@ export async function GET(request: Request) {
           .maybeSingle();
         if (digital) product = { ...product, ...digital };
       }
-      return Response.json({ product, shop: shopPayload });
+      const { data: relatedRows } = await db
+        .from("products")
+        .select(PRODUCT_SELECT)
+        .eq("shop_id", shop.id)
+        .eq("status", "active")
+        .neq("handle", handle)
+        .limit(8);
+      const related = listableProducts(relatedRows).slice(0, 4).map((item) => customerProductPrices(item));
+      return Response.json({ product, related, shop: shopPayload });
     }
     if (collection) {
       const { data: col } = await db

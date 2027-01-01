@@ -309,7 +309,7 @@ export function Template2ProductView({
       {related.length ? (
         <section>
           <h2 className="sf-title" style={{ fontSize: 16 }}>
-            Related products
+            Similar products
           </h2>
           <div className="sf-related">
             {related

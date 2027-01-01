@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { prefersReducedMotion } from "@/lib/storefront/defaults";
 import type { StoreMedia } from "@/lib/storefront/model";
 import { ProductImage, ProductPlaceholder } from "./placeholder";
 
@@ -31,6 +32,19 @@ export function ProductGallery({
     node.addEventListener("scroll", onScroll, { passive: true });
     return () => node.removeEventListener("scroll", onScroll);
   }, [items.length]);
+
+  useEffect(() => {
+    if (items.length < 2 || lightbox != null || prefersReducedMotion()) return;
+    const timer = window.setInterval(() => {
+      setActive((current) => {
+        const next = (current + 1) % items.length;
+        const node = scroller.current;
+        if (node) node.scrollTo({ left: next * node.clientWidth, behavior: "smooth" });
+        return next;
+      });
+    }, 2800);
+    return () => window.clearInterval(timer);
+  }, [items.length, lightbox]);
 
   function goTo(index: number) {
     const node = scroller.current;

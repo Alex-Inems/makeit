@@ -2319,10 +2319,23 @@ body:has(.store-app.is-light) {
 }
 
 .sf-pick-photo img,
-.sf-pick-photo .sf-placeholder {
+.sf-pick-photo .sf-placeholder,
+.sf-pick-photo .sf-card-reel {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.sf-pick-similar {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.sf-pick-similar h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .sf-pick-title {
@@ -5094,7 +5107,7 @@ body:has(.store-app.is-store-eki) { background: #fafafa; }
   width: auto;
   max-width: 100%;
   height: auto;
-  max-height: 420px;
+  max-height: 560px;
   margin-inline: auto;
   object-fit: contain;
   transform: none;
@@ -5355,7 +5368,7 @@ body:has(.store-app.is-store-eki) { background: #fafafa; }
   }
 
   .store-app.is-store-tuntun .sf-hero.has-photo .sf-hero-media img {
-    max-height: 240px;
+    max-height: 440px;
   }
 
   .store-app.is-template-2 .sf-home-promo {
