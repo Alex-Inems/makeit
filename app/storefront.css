@@ -4830,9 +4830,6 @@ body:has(.store-app.is-light) {
   .store-app.is-template-2.is-look-home .sf-topbar,
   .store-app.is-template-2.is-look-product .sf-topbar,
   .store-app.is-template-2.is-look-cart .sf-topbar,
-  .store-app.is-template-2.is-look-home .sf-footer,
-  .store-app.is-template-2.is-look-product .sf-footer,
-  .store-app.is-template-2.is-look-cart .sf-footer,
   .store-app.is-template-2.is-look-home .sf-tabbar,
   .store-app.is-template-2.is-look-product .sf-tabbar,
   .store-app.is-template-2.is-look-cart .sf-tabbar {

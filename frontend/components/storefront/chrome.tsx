@@ -84,6 +84,7 @@ function StoreChromeInner({
     shop.store_look === "campus" ? "Courses" : "Catalog";
   const orisis = shop.store_look === "orisis";
   const tuntun = shop.store_look === "tuntun";
+  const otutuoma = shop.store_look === "otutuoma";
   const collectionPage = /\/collections(?:\/|$)/.test(pathname || "");
   const supportHref = whatsappHref(shop.phone, `Hello, I need help from ${shop.name}`) || href("/policies/contact-information");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -526,7 +527,7 @@ function StoreChromeInner({
             </div>
           </div>
         </footer>
-      ) : tuntun ? (
+      ) : tuntun || otutuoma ? (
       <footer className="sf-footer sf-foot-tidy">
         <div className="sf-foot-grid">
           <div className="sf-footer-brand">

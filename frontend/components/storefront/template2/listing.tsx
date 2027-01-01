@@ -12,6 +12,7 @@ import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offlin
 import { storeInitial } from "@/lib/storefront/theme";
 import { StoreGlyph } from "../icons";
 import { StoreAdBanner } from "../ad-banner";
+import { StoreCloser } from "../hero";
 import { NewsletterBanner } from "../newsletter-banner";
 import { HomeVideo } from "../home-video";
 import { ProductCard, ProductCardSkeleton } from "./product-card";
@@ -299,6 +300,7 @@ export function Template2Listing({
         ) : null}
         <ShopReviews />
         <HomeVideo url={brand.video_url} poster={brand.video_poster_url || brand.banner_url} />
+        <StoreCloser brand={brand} />
       </main>
     );
   }
