@@ -1888,6 +1888,50 @@ body:has(.store-app.is-light) {
   transition: none;
 }
 
+.sf-swipe {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #dc2626;
+}
+
+.sf-swipe-delete {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 88px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.sf-swipe-card {
+  position: relative;
+  z-index: 1;
+  touch-action: pan-y;
+  transition: transform 0.2s ease;
+}
+
+.sf-swipe-card.is-dragging {
+  transition: none;
+}
+
+.sf-swipe-card > .sf-line {
+  background: var(--bg);
+}
+
+.sf-cart-list .sf-swipe .sf-cart-item {
+  box-shadow: none;
+}
+
+.sf-cart-list > li > .sf-swipe {
+  box-shadow: 0 8px 20px rgba(17, 24, 39, 0.05);
+}
+
 .sf-account-orders a {
   display: grid;
   gap: 0;

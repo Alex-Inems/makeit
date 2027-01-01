@@ -10,6 +10,7 @@ import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { emptyCart } from "@/lib/storefront/empty";
 import { ProductImage } from "@/components/storefront/placeholder";
 import { CartRemoveButton } from "@/components/storefront/cart-remove";
+import { SwipeToDelete } from "@/components/storefront/swipe-delete";
 import { QuantityStepper } from "@/components/storefront/quantity-stepper";
 
 type Cart = {
@@ -198,26 +199,30 @@ function CartBody() {
             <div className="sf-cart-main">
               <ul className="sf-cart-list">
                 {lines.map((line) => (
-                  <li key={line.id} className="sf-cart-item">
-                    <div className="sf-cart-thumb">
-                      <ProductImage src={line.image} alt={line.image_alt || line.title} />
-                    </div>
-                    <div className="sf-cart-info">
-                      <div className="sf-cart-top">
-                        <p className="sf-cart-name">{line.title}</p>
-                        <CartRemoveButton label={`Remove ${line.title}`} onClick={() => void update(line, 0)} />
+                  <li key={line.id}>
+                    <SwipeToDelete onDelete={() => void update(line, 0)}>
+                      <div className="sf-cart-item">
+                        <div className="sf-cart-thumb">
+                          <ProductImage src={line.image} alt={line.image_alt || line.title} />
+                        </div>
+                        <div className="sf-cart-info">
+                          <div className="sf-cart-top">
+                            <p className="sf-cart-name">{line.title}</p>
+                            <CartRemoveButton label={`Remove ${line.title}`} onClick={() => void update(line, 0)} />
+                          </div>
+                          {line.variant_title ? <p className="sf-cart-variant">{line.variant_title}</p> : null}
+                          <div className="sf-cart-row">
+                            <QuantityStepper
+                              value={line.quantity}
+                              max={line.stock}
+                              onChange={(next) => void update(line, next)}
+                              tone="shop"
+                            />
+                            <p className="sf-cart-line-total">Total {formatMoney(line.price * line.quantity, currency)}</p>
+                          </div>
+                        </div>
                       </div>
-                      {line.variant_title ? <p className="sf-cart-variant">{line.variant_title}</p> : null}
-                      <div className="sf-cart-row">
-                        <QuantityStepper
-                          value={line.quantity}
-                          max={line.stock}
-                          onChange={(next) => void update(line, next)}
-                          tone="shop"
-                        />
-                        <p className="sf-cart-line-total">Total {formatMoney(line.price * line.quantity, currency)}</p>
-                      </div>
-                    </div>
+                    </SwipeToDelete>
                   </li>
                 ))}
               </ul>

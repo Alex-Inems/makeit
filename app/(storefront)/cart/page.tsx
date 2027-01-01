@@ -10,6 +10,7 @@ import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { emptyCart } from "@/lib/storefront/empty";
 import { ProductImage } from "@/components/storefront/placeholder";
 import { CartRemoveButton } from "@/components/storefront/cart-remove";
+import { SwipeToDelete } from "@/components/storefront/swipe-delete";
 import { QuantityStepper } from "@/components/storefront/quantity-stepper";
 import Template2CartPage from "@/components/storefront/template2/cart-page";
 import { offerKind, offerNote } from "@/lib/storefront/product-type";
@@ -108,27 +109,31 @@ function CartBody() {
         <>
           <ul>
             {cart.lines.map((line) => (
-              <li key={line.id} className="sf-line">
-                <div className="sf-line-media">
-                  <ProductImage src={line.image} alt={line.image_alt || line.title} />
-                </div>
-                <div className="sf-line-body">
-                  <p className="sf-line-name">{line.title}</p>
-                  <p className="sf-price" style={{ margin: 0 }}>
-                    {formatMoney(line.price, currency)}
-                  </p>
-                  {orisis ? <p className="or-access-note">{offerNote(line)}</p> : null}
-                  <div className="sf-line-row">
-                    {orisis ? null : (
-                      <QuantityStepper
-                        value={line.quantity}
-                        max={line.stock}
-                        onChange={(next) => void update(line, next)}
-                      />
-                    )}
-                    <CartRemoveButton label={`Remove ${line.title}`} onClick={() => void update(line, 0)} />
+              <li key={line.id}>
+                <SwipeToDelete onDelete={() => void update(line, 0)}>
+                  <div className="sf-line">
+                    <div className="sf-line-media">
+                      <ProductImage src={line.image} alt={line.image_alt || line.title} />
+                    </div>
+                    <div className="sf-line-body">
+                      <p className="sf-line-name">{line.title}</p>
+                      <p className="sf-price" style={{ margin: 0 }}>
+                        {formatMoney(line.price, currency)}
+                      </p>
+                      {orisis ? <p className="or-access-note">{offerNote(line)}</p> : null}
+                      <div className="sf-line-row">
+                        {orisis ? null : (
+                          <QuantityStepper
+                            value={line.quantity}
+                            max={line.stock}
+                            onChange={(next) => void update(line, next)}
+                          />
+                        )}
+                        <CartRemoveButton label={`Remove ${line.title}`} onClick={() => void update(line, 0)} />
+                      </div>
+                    </div>
                   </div>
-                </div>
+                </SwipeToDelete>
               </li>
             ))}
           </ul>
