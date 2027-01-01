@@ -5525,7 +5525,7 @@ body:has(.store-app.is-store-eki) { background: #fafafa; }
   color: #1c1917;
 }
 .store-app.is-store-otutuoma .sf-promo-closer {
-  background: #1c1917;
+  background: var(--primary);
   box-shadow: none;
 }
 .store-app.is-store-otutuoma .sf-promo-closer .sf-promo-media {
@@ -5534,7 +5534,7 @@ body:has(.store-app.is-store-eki) { background: #fafafa; }
 .store-app.is-store-otutuoma .sf-promo-closer .sf-promo-panel {
   width: 100%;
   min-height: 100%;
-  background: #1c1917;
+  background: var(--primary);
   clip-path: none;
 }
 .store-app.is-store-otutuoma .sf-promo-closer .sf-promo-body {
