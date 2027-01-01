@@ -102,7 +102,8 @@ function ClassicHero({ brand }: { brand: StoreBrand }) {
 }
 
 export function StoreHero({ brand }: { brand: StoreBrand }) {
-  if (brand.hero_style === "promo") {
+  const tuntun = (brand.store_look || "tuntun") === "tuntun";
+  if (brand.hero_style === "promo" && !tuntun) {
     const copy = brandCopy(brand);
     const badge = brand.city ? `From ${brand.city}` : "Limited time!";
     return (

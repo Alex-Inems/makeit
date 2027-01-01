@@ -4940,7 +4940,7 @@ body:has(.store-app.is-store-eki) { background: #fafafa; }
 }
 
 .store-app.is-store-tuntun .sf-hero {
-  min-height: clamp(460px, 72svh, 620px);
+  min-height: clamp(540px, 80svh, 720px);
 }
 .store-app.is-store-tuntun .sf-logo,
 .store-app.is-store-tuntun .sf-logo-initial {
@@ -5167,10 +5167,13 @@ body:has(.store-app.is-store-eki) { background: #fafafa; }
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .store-app.is-store-tuntun .sf-hero,
   .store-app.is-store-firi .sf-hero,
   .store-app.is-store-ogbaragba .sf-hero {
     min-height: 280px;
+  }
+
+  .store-app.is-store-tuntun .sf-hero {
+    min-height: 380px;
   }
 
   .store-app.is-template-2 .sf-home-promo {
