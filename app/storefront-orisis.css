@@ -476,21 +476,47 @@ body:has(.store-app.is-store-orisis) {
 }
 
 .or-updates {
+  position: relative;
   width: min(100%, 24rem);
   display: grid;
-  gap: 0.9rem;
-  padding: 1.35rem 1.2rem 1.3rem;
+  gap: 0.75rem;
+  padding: 1.45rem 1.2rem 1.25rem;
   border: 1px solid #333;
   border-radius: 1rem;
   background: #111;
   color: #fff;
 }
 
+.or-updates-close {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.75rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
 .or-updates h2 {
-  margin: 0;
+  margin: 0 1.6rem 0 0;
   font-size: 1.35rem;
   font-weight: 700;
   letter-spacing: -0.03em;
+}
+
+.or-updates-copy,
+.or-updates-hint,
+.or-updates-error {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.or-updates-copy,
+.or-updates-hint {
+  color: #d0d0d0;
 }
 
 .or-updates input {
@@ -502,23 +528,48 @@ body:has(.store-app.is-store-orisis) {
   color: #fff;
   padding: 0 1rem;
   font: inherit;
+  font-size: 16px;
 }
 
-.or-updates-submit {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+.or-updates-go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 48px;
+  width: 100%;
   border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #111;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.or-updates-go:disabled {
+  opacity: 0.65;
+  cursor: default;
 }
 
 .or-updates-error {
-  margin: 0;
   color: #ffb4a8;
-  font-size: 0.95rem;
+}
+
+@media (max-width: 700px) {
+  .or-updates-back {
+    align-items: end;
+    padding: 0;
+  }
+
+  .or-updates {
+    width: 100%;
+    max-height: 92dvh;
+    overflow: auto;
+    border-radius: 1.2rem 1.2rem 0 0;
+    padding-bottom: calc(1.15rem + env(safe-area-inset-bottom));
+  }
 }
 
 .or-copy {
@@ -829,6 +880,16 @@ body:has(.store-app.is-store-orisis.is-light),
   border-color: #e7e5e4;
   background: #fff;
   color: #111;
+}
+
+.store-app.is-store-orisis.is-light .or-updates-copy,
+.store-app.is-store-orisis.is-light .or-updates-hint {
+  color: #333;
+}
+
+.store-app.is-store-orisis.is-light .or-updates-go {
+  background: #111;
+  color: #fff;
 }
 
 .store-app.is-store-orisis.is-light .sf-line-media,

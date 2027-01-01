@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { shopError } from "@/lib/shop/guard";
 import { peekStorefrontShop } from "@/lib/shop/shop";
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
       });
       if (error) return shopError(error);
     }
-    void (async () => {
+    after(async () => {
       try {
         const { runShopAutomations } = await import("@/backend/mail/triggers");
         const { processEmailQueue } = await import("@/backend/mail/queue");
@@ -51,7 +52,7 @@ export async function POST(request: Request) {
       } catch {
         /* Joining the list still succeeds when mail is not ready. */
       }
-    })();
+    });
     return Response.json({ ok: true });
   } catch (error) {
     return shopError(error as { message?: string });

@@ -161,7 +161,7 @@ export async function enrichCartLines(
   const db = supabaseAdmin();
   const { data } = await db
     .from("product_variants")
-    .select("id, title, option1, option2, option3, compare_at_price, image_id, inventory_items(inventory_levels(available)), products(title, product_type, is_digital, product_media(id, src, alt, position))")
+    .select("id, title, option1, option2, option3, compare_at_price, image_id, inventory_items(inventory_levels(available)), products(title, product_type, is_digital, tags, product_media(id, src, alt, position))")
     .in("id", ids);
   const byId = new Map((data ?? []).map((row) => [row.id, row]));
   return lines.map((line) => {
@@ -178,7 +178,7 @@ export async function enrichCartLines(
         }
       | null
       | undefined;
-    const product = variant?.products as { title?: string; product_type?: string | null; is_digital?: boolean | null; product_media?: Array<{ id?: string; src?: string | null; alt?: string | null; position?: number }> } | Array<{ title?: string; product_type?: string | null; is_digital?: boolean | null; product_media?: Array<{ id?: string; src?: string | null; alt?: string | null; position?: number }> }> | null;
+    const product = variant?.products as { title?: string; product_type?: string | null; is_digital?: boolean | null; tags?: string[] | null; product_media?: Array<{ id?: string; src?: string | null; alt?: string | null; position?: number }> } | Array<{ title?: string; product_type?: string | null; is_digital?: boolean | null; tags?: string[] | null; product_media?: Array<{ id?: string; src?: string | null; alt?: string | null; position?: number }> }> | null;
     const prod = Array.isArray(product) ? product[0] : product;
     const media = (prod?.product_media ?? []).slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
     const match = variant?.image_id ? media.find((item) => item.id === variant.image_id) : media[0];
@@ -200,6 +200,7 @@ export async function enrichCartLines(
       compare_at_price: variant?.compare_at_price ?? null,
       product_type: prod?.product_type ?? null,
       is_digital: Boolean(prod?.is_digital),
+      tags: prod?.tags ?? [],
     };
   });
 }

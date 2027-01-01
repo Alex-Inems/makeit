@@ -224,23 +224,28 @@ function Letters() {
             onClick={(event) => event.stopPropagation()}
             onSubmit={(event) => void onSubmit(event)}
           >
+            <button type="button" className="or-updates-close" aria-label="Close" onClick={() => setOpen(false)}>
+              ×
+            </button>
             <h2 id="or-updates-title">Receive updates from us</h2>
+            <p className="or-updates-copy">A short note when there is something new. We email you once you join.</p>
             <input
               type="email"
               required
               autoFocus
+              autoComplete="email"
+              inputMode="email"
+              enterKeyHint="send"
               value={email}
               placeholder="Email address"
               aria-label="Email address"
+              aria-describedby="or-updates-hint"
               onChange={(event) => setEmail(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter" || status === "saving") return;
-                event.preventDefault();
-                event.currentTarget.form?.requestSubmit();
-              }}
             />
-            <button type="submit" className="or-updates-submit">
-              {status === "saving" ? "Sending…" : "Join"}
+            <p id="or-updates-hint" className="or-updates-hint">Press Enter to send. On a phone, tap Join the list.</p>
+            <button type="submit" className="or-updates-go" disabled={status === "saving"}>
+              <JoinIcon />
+              {status === "saving" ? "Sending…" : "Join the list"}
             </button>
             {status === "error" ? <p className="or-updates-error">Could not subscribe. Try again.</p> : null}
           </form>
