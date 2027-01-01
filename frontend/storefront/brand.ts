@@ -53,7 +53,7 @@ type BrandJson = {
   orisis_show_updates?: boolean;
   theme_mode?: string;
   hide_yangaa_branding?: boolean;
-  integrations?: { meta?: { enabled?: boolean; pixel_id?: string } };
+  integrations?: Record<string, { enabled?: boolean; pixel_id?: string; container_id?: string } | undefined>;
 };
 
 function ukemaText(value: unknown) {
@@ -118,6 +118,8 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     theme_mode: brand.theme_mode === "light" || brand.theme_mode === "dark" ? brand.theme_mode : "",
     hide_yangaa_branding: Boolean(brand.hide_yangaa_branding),
     meta_pixel_id: brand.integrations?.meta?.enabled ? String(brand.integrations.meta.pixel_id || "").trim() : "",
+    tiktok_pixel_id: brand.integrations?.["tiktok-pixel"]?.enabled ? String(brand.integrations["tiktok-pixel"].pixel_id || "").trim() : "",
+    gtm_id: brand.integrations?.["google-tag-manager"]?.enabled ? String(brand.integrations["google-tag-manager"].container_id || "").trim() : "",
     city: shop.city,
     email: shop.customer_email || shop.email,
     payments: pay.supported,

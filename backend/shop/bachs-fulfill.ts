@@ -91,9 +91,9 @@ export async function fulfillBachsCheckout(input: {
   const alreadyPaid = String(order.financial_status || "").toLowerCase() === "paid";
   if (!alreadyPaid) {
     await markOrderPaid(order.shop_id, order.id, `Payment: bachs ${sessionId}`);
-    void import("@/backend/shop/meta-capi")
-      .then(({ trackMetaPurchase }) =>
-        trackMetaPurchase({
+    void import("@/backend/shop/integrations")
+      .then(({ runPaidIntegrations }) =>
+        runPaidIntegrations({
           shopId: order.shop_id,
           orderId: order.id,
           email: order.email,

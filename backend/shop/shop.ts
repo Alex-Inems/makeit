@@ -160,7 +160,7 @@ export async function getStorefrontShop(request?: Request): Promise<Shop> {
 }
 
 const shopRowCache = new Map<string, { at: number; shop: Shop }>();
-const SHOP_ROW_MS = 15_000;
+const SHOP_ROW_MS = 45_000;
 
 export function forgetShop(shopId: string) {
   for (const key of shopRowCache.keys()) {

@@ -9,6 +9,7 @@ import { whatsappHref } from "@/lib/storefront/model";
 import { storeFetch } from "@/lib/storefront/client";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { PayDetails } from "@/components/storefront/pay-details";
+import { trackStorePurchase } from "@/components/storefront/meta-pixel";
 
 type Order = {
   id: string;
@@ -74,14 +75,7 @@ function ConfirmationBody() {
           setOrder(json.order);
           setError("");
           const paid = String(json.order.financial_status || "").toLowerCase() === "paid";
-          if (paid) {
-            const key = `meta-purchase-${json.order.id}`;
-            const fbq = (window as Window & { fbq?: (...args: unknown[]) => void }).fbq;
-            if (fbq && !sessionStorage.getItem(key)) {
-              sessionStorage.setItem(key, "1");
-              fbq("track", "Purchase", { value: Number(json.order.total_price || 0) / 100, currency: "NGN" });
-            }
-          }
+          if (paid) trackStorePurchase(json.order);
           return json.order as Order;
         });
     }

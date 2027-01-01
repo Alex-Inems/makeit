@@ -7,7 +7,7 @@ import { formatMoney } from "@/lib/shop/money";
 import { needsOnboarding } from "@/lib/shop/onboarding";
 
 const bootCache = new Map<string, { at: number; body: unknown }>();
-const BOOT_MS = 15_000;
+const BOOT_MS = 45_000;
 
 export async function GET() {
   const denied = await requireAdmin();

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const TABS = ["All", "Tracking & Ads", "Email Marketing", "Courses & Bookings", "Messaging", "Automation", "Developer"];
 
@@ -26,7 +26,23 @@ const APPS = [
 
 export default function Page() {
   const [tab, setTab] = useState("All");
+  const [connected, setConnected] = useState<Record<string, boolean>>({});
   const visible = useMemo(() => APPS.filter((app) => tab === "All" || app.tab === tab), [tab]);
+
+  useEffect(() => {
+    void fetch("/api/shop/settings")
+      .then((res) => res.json())
+      .then((json) => {
+        const integrations = (json.settings?.brand?.integrations || {}) as Record<string, { enabled?: boolean }>;
+        const next: Record<string, boolean> = {};
+        for (const app of APPS) {
+          const key = app.slug === "facebook-pixel" ? "meta" : app.slug === "ai-assistants" ? "api-key" : app.slug;
+          next[app.slug] = Boolean(integrations[key] && integrations[key].enabled !== false);
+        }
+        setConnected(next);
+      })
+      .catch(() => undefined);
+  }, []);
 
   return (
     <div>
@@ -48,7 +64,8 @@ export default function Page() {
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {visible.map((app) => (
           <Link key={app.slug} href={`/dashboard/settings/apps/${app.slug}`} className="rounded-2xl border border-[#ece7f2] bg-white p-4 hover:bg-[#faf8fb]">
-            {app.badge ? <span className="rounded-full bg-[#fff1e8] px-1.5 py-0.5 text-[10px] font-semibold text-[#ff751f]">{app.badge}</span> : null}
+            {connected[app.slug] ? <span className="rounded-full bg-[#ecfdf3] px-1.5 py-0.5 text-[10px] font-semibold text-[#027a48]">Connected</span> : null}
+            {app.badge ? <span className="ml-2 rounded-full bg-[#fff1e8] px-1.5 py-0.5 text-[10px] font-semibold text-[#ff751f]">{app.badge}</span> : null}
             <h2 className="mt-2 text-[16px] font-semibold">{app.title}</h2>
             <p className="mt-1 text-[13px] text-[#667085]">{app.body}</p>
           </Link>

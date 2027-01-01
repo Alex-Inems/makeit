@@ -13,7 +13,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 export const maxDuration = 60;
 
 const productListCache = new Map<string, { at: number; body: { rows: unknown[] } }>();
-const PRODUCT_LIST_MS = 15_000;
+const PRODUCT_LIST_MS = 45_000;
 
 export async function GET(request: Request) {
   const denied = await requireAdmin();

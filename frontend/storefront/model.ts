@@ -117,6 +117,8 @@ export type StoreBrand = {
   theme_mode?: string;
   hide_yangaa_branding?: boolean;
   meta_pixel_id?: string;
+  tiktok_pixel_id?: string;
+  gtm_id?: string;
   city: string | null;
   email: string | null;
   payments: string[];

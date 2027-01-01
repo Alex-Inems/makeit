@@ -7,76 +7,159 @@ import { useEffect, useState } from "react";
 const COPY: Record<string, { title: string; body: string }> = {
   "api-key": {
     title: "Third Party API Key",
-    body: "Manage your third-party API keys securely. Use this key to integrate Yangaa with external applications and services. Once you regenerate your API key, your old key will stop working. Be sure to replace it in all connected apps and services.",
+    body: "This key lets other apps read this store’s name and how many products are live. Send it as Authorization: Bearer, to /api/open/store.",
   },
-  zapier: { title: "Zapier", body: "Automate your store with thousands of apps, connected with your API key." },
-  webhooks: { title: "Custom Webhooks", body: "Send sales, refunds and subscription changes to your own servers, signed and retried." },
-  "ai-assistants": { title: "AI Assistants", body: "Let Claude, ChatGPT and other AI apps read your store." },
-  "facebook-pixel": { title: "Facebook Pixel", body: "Track purchases and visitor activity on your store to optimize your Facebook and Instagram ad campaigns." },
-  "google-tag-manager": { title: "Google Tag Manager", body: "Add and manage all your tracking scripts on your checkout pages without writing any code." },
-  "tiktok-pixel": { title: "TikTok Pixel", body: "Track purchases and visitor activity on your store to optimize your TikTok ad campaigns." },
-  convertkit: { title: "Kit", body: "Automatically add the email address of your buyers to a Kit list." },
-  sendpulse: { title: "SendPulse", body: "Automatically add the email address of your buyers to a SendPulse list." },
-  mailerlite: { title: "MailerLite", body: "Automatically add the email address of your buyers to a MailerLite list." },
-  kartra: { title: "Kartra", body: "Automatically add the email address of your buyers to a Kartra list and run an automation on that list." },
-  thinkific: { title: "Thinkific", body: "Connect your Thinkific account to automatically enroll buyers in your courses." },
-  mailchimp: { title: "Mailchimp", body: "Automatically add the email address of your buyers to your Mailchimp." },
-  "bookings-calendar": { title: "Bookings Calendar", body: "Sync your bookings to Google or Outlook calendar and let buyers schedule sessions with you." },
-  telegram: { title: "Telegram", body: "Seamlessly connect your Telegram account and automate group access for your buyers." },
-  flodesk: { title: "Flodesk", body: "Automatically add the email address of your buyers to a Flodesk segment, based on their cart and purchase activity." },
+  zapier: { title: "Zapier", body: "Paste a Zapier Catch Hook address. Every paid order is sent there." },
+  webhooks: { title: "Custom Webhooks", body: "Paste an https address. Every paid order is sent there. If you add a secret, the request includes an X-Yangaa-Signature header." },
+  "ai-assistants": { title: "AI Assistants", body: "Claude, ChatGPT, and other tools can read this store with the API key on the API key page." },
+  "facebook-pixel": { title: "Facebook Pixel", body: "Page views run in the browser. Purchases are sent from the browser and from the server with the same order number, so Meta counts one sale." },
+  "google-tag-manager": { title: "Google Tag Manager", body: "The container loads on the store. A purchase is pushed when an order is paid." },
+  "tiktok-pixel": { title: "TikTok Pixel", body: "Page views and purchases are sent to TikTok from the store." },
+  convertkit: { title: "Kit", body: "When an order is paid, the buyer’s email is added to this Kit form." },
+  sendpulse: { title: "SendPulse", body: "When an order is paid, the buyer’s email is added to this address book." },
+  mailerlite: { title: "MailerLite", body: "When an order is paid, the buyer’s email is added to MailerLite." },
+  kartra: { title: "Kartra", body: "When an order is paid, the buyer’s email is added to this list." },
+  thinkific: { title: "Thinkific", body: "When an order is paid, the buyer is created in Thinkific and enrolled in the course id you enter." },
+  mailchimp: { title: "Mailchimp", body: "When an order is paid, the buyer’s email is added to this audience." },
+  "bookings-calendar": { title: "Bookings Calendar", body: "When an order is paid, this email address receives the booking details." },
+  telegram: { title: "Telegram", body: "When an order is paid, this chat receives a short message." },
+  flodesk: { title: "Flodesk", body: "When an order is paid, the buyer’s email is added to this segment." },
 };
+
+type Field = { key: string; label: string; secret?: boolean; placeholder?: string };
+
+const FORMS: Record<string, Field[]> = {
+  "facebook-pixel": [
+    { key: "pixel_id", label: "Pixel ID", placeholder: "The long number from Events Manager" },
+    { key: "capi_token", label: "Conversions API token", secret: true, placeholder: "From Events Manager, then Settings" },
+    { key: "test_event_code", label: "Test event code", placeholder: "Optional. From the Test events tab" },
+  ],
+  "tiktok-pixel": [{ key: "pixel_id", label: "Pixel ID", placeholder: "From TikTok Ads Manager" }],
+  "google-tag-manager": [{ key: "container_id", label: "Container ID", placeholder: "GTM-XXXX" }],
+  webhooks: [
+    { key: "url", label: "Webhook address", placeholder: "https://" },
+    { key: "secret", label: "Signing secret", secret: true, placeholder: "Optional" },
+  ],
+  zapier: [{ key: "url", label: "Catch Hook address", placeholder: "https://hooks.zapier.com/..." }],
+  mailchimp: [
+    { key: "api_key", label: "API key", secret: true },
+    { key: "list_id", label: "Audience ID" },
+  ],
+  convertkit: [
+    { key: "api_key", label: "API key", secret: true },
+    { key: "form_id", label: "Form ID" },
+  ],
+  mailerlite: [
+    { key: "api_key", label: "API token", secret: true },
+    { key: "group_id", label: "Group ID", placeholder: "Optional" },
+  ],
+  sendpulse: [
+    { key: "client_id", label: "Client ID" },
+    { key: "client_secret", label: "Client secret", secret: true },
+    { key: "list_id", label: "Address book ID" },
+  ],
+  flodesk: [
+    { key: "api_key", label: "API key", secret: true },
+    { key: "segment_id", label: "Segment ID", placeholder: "Optional" },
+  ],
+  kartra: [
+    { key: "api_key", label: "API key", secret: true },
+    { key: "api_password", label: "API password", secret: true },
+    { key: "list_name", label: "List name" },
+  ],
+  thinkific: [
+    { key: "subdomain", label: "Site subdomain" },
+    { key: "api_key", label: "API key", secret: true },
+    { key: "course_id", label: "Course ID" },
+  ],
+  telegram: [
+    { key: "bot_token", label: "Bot token", secret: true },
+    { key: "chat_id", label: "Chat ID" },
+  ],
+  "bookings-calendar": [{ key: "email", label: "Email that should get bookings" }],
+};
+
+function storageKey(slug: string) {
+  return slug === "facebook-pixel" ? "meta" : slug;
+}
+
+function makeKey() {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  return `yangaa_${[...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+}
 
 export default function Page() {
   const { slug } = useParams<{ slug: string }>();
   const app = COPY[slug] || { title: "Integration", body: "Connect this tool to your store." };
+  const fields = FORMS[slug] || [];
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [saved, setSaved] = useState<Record<string, boolean>>({});
+  const [apiKey, setApiKey] = useState("");
+  const [enabled, setEnabled] = useState(false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [pixelId, setPixelId] = useState("");
-  const [token, setToken] = useState("");
-  const [tokenSaved, setTokenSaved] = useState(false);
-  const [enabled, setEnabled] = useState(false);
 
   useEffect(() => {
     void fetch("/api/shop/settings")
       .then((res) => res.json())
       .then((json) => {
-        const integrations = (json.settings?.brand?.integrations || {}) as Record<string, { enabled?: boolean; pixel_id?: string; token_saved?: boolean }>;
-        const current = integrations[slug === "facebook-pixel" ? "meta" : slug];
-        if (!current) return;
-        setEnabled(current.enabled !== false);
-        if (slug === "facebook-pixel") {
-          setPixelId(String(current.pixel_id || ""));
-          setTokenSaved(Boolean(current.token_saved));
+        const integrations = (json.settings?.brand?.integrations || {}) as Record<string, Record<string, unknown>>;
+        const current = integrations[storageKey(slug)] || {};
+        setEnabled(current.enabled !== false && Object.keys(current).length > 0);
+        if (slug === "api-key") setApiKey(String(current.key || ""));
+        const next: Record<string, string> = {};
+        const flags: Record<string, boolean> = {};
+        for (const field of FORMS[slug] || []) {
+          next[field.key] = field.secret ? "" : String(current[field.key] || "");
+          flags[field.key] = Boolean(current[`${field.key}_saved`] || current[field.key]);
         }
+        setValues(next);
+        setSaved(flags);
       })
       .catch(() => undefined);
   }, [slug]);
 
-  async function connect() {
-    if (slug === "facebook-pixel" && !/^\d{5,20}$/.test(pixelId.trim())) {
-      setNote("Enter the Pixel ID. It is the long number from Meta.");
-      return;
-    }
+  async function save(patch: Record<string, unknown>, success: string) {
     setBusy(true);
     setNote("");
-    const integrations =
-      slug === "facebook-pixel"
-        ? { meta: { enabled: true, pixel_id: pixelId.trim(), capi_token: token.trim() } }
-        : { [slug]: { enabled: true } };
     const res = await fetch("/api/shop/settings", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ settings: { brand: { integrations } } }),
+      body: JSON.stringify({ settings: { brand: { integrations: { [storageKey(slug)]: patch } } } }),
     });
     setBusy(false);
     if (!res.ok) {
       setNote("Could not save this connection.");
+      return false;
+    }
+    setNote(success);
+    return true;
+  }
+
+  async function connect() {
+    if (slug === "facebook-pixel" && !/^\d{5,20}$/.test(String(values.pixel_id || "").trim())) {
+      setNote("Enter the Pixel ID. It is the long number from Meta.");
       return;
     }
-    setEnabled(true);
-    if (token.trim()) setTokenSaved(true);
-    setToken("");
-    setNote("Saved");
+    if (slug === "google-tag-manager" && !/^GTM-[A-Z0-9]+$/i.test(String(values.container_id || "").trim())) {
+      setNote("Enter a container ID like GTM-XXXX.");
+      return;
+    }
+    const ok = await save({ enabled: true, ...values }, "Saved");
+    if (ok) setEnabled(true);
+  }
+
+  async function test() {
+    setBusy(true);
+    setNote("");
+    const res = await fetch("/api/shop/integrations/test", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug }),
+    });
+    const json = await res.json().catch(() => ({}));
+    setBusy(false);
+    setNote(String(json.message || "Could not test this connection."));
   }
 
   return (
@@ -86,42 +169,72 @@ export default function Page() {
       </p>
       <h1 className="mt-2 text-[28px] font-semibold tracking-tight text-[#1d2433]">{app.title}</h1>
       <p className="mt-2 text-[15px] text-[#667085]">{app.body}</p>
-      {slug === "api-key" ? (
+      {slug === "api-key" || slug === "ai-assistants" ? (
         <div className="mt-6 rounded-2xl border border-[#ece7f2] bg-white p-5">
-          <p className="text-[13px] font-medium">API Key</p>
-          <p className="mt-2 break-all rounded-xl bg-[#faf8fb] px-3 py-2 text-[13px]">Stored on this store. Copy it into the apps you connect.</p>
+          <p className="text-[15px] font-medium">API key</p>
+          <p className="mt-2 break-all rounded-xl bg-[#faf8fb] px-3 py-2 text-[14px]">{apiKey || "No key yet"}</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" className="h-11 rounded-full border border-[#ece7f2] px-4 text-[14px]" onClick={() => setNote("Key copied")}>
-              Copy Key
+            <button
+              type="button"
+              className="h-11 rounded-[4px] border border-[#ece7f2] px-4 text-[15px]"
+              onClick={() => {
+                if (!apiKey) return;
+                void navigator.clipboard.writeText(apiKey).then(() => setNote("Key copied"));
+              }}
+            >
+              Copy key
             </button>
-            <button type="button" className="h-11 rounded-full bg-[#ff751f] px-4 text-[14px] font-semibold text-white" onClick={() => setNote("A new key will replace the old one in connected apps.")}>
-              Generate New API Key
+            <button
+              type="button"
+              disabled={busy}
+              className="h-11 rounded-[4px] bg-[#14356e] px-4 text-[15px] font-semibold text-white disabled:opacity-70"
+              onClick={() => {
+                const key = makeKey();
+                setApiKey(key);
+                void save({ enabled: true, key }, "A new key is ready. The old one no longer works.");
+              }}
+            >
+              {apiKey ? "Generate a new key" : "Generate key"}
             </button>
           </div>
-          {note ? <p className="mt-3 text-[13px] text-muted">{note}</p> : null}
-        </div>
-      ) : slug === "facebook-pixel" ? (
-        <div className="mt-6 space-y-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
-          <p className="text-[15px] text-[#667085]">Paste the Pixel ID from Meta Events Manager. The store will record page views. Add the conversions token if you also want purchases sent to Meta ads.</p>
-          <label className="block text-[15px] font-medium">
-            Pixel ID
-            <input className="mt-1 h-11 w-full rounded-[4px] border border-[#ece7f2] px-3" value={pixelId} placeholder="Numbers only" onChange={(event) => setPixelId(event.target.value)} />
-          </label>
-          <label className="block text-[15px] font-medium">
-            Conversions API token
-            <input className="mt-1 h-11 w-full rounded-[4px] border border-[#ece7f2] px-3" type="password" value={token} placeholder={tokenSaved ? "A token is already saved" : "Optional"} onChange={(event) => setToken(event.target.value)} />
-          </label>
-          <button type="button" disabled={busy} className="h-11 rounded-[4px] bg-[#14356e] px-5 text-[15px] font-semibold text-white disabled:opacity-70" onClick={() => void connect()}>
-            {busy ? "Saving…" : enabled ? "Update connection" : "Connect"}
-          </button>
-          {note ? <p className="text-[15px] text-[#1b5e20]">{note}</p> : null}
+          {note ? <p className="mt-3 text-[15px] text-[#1d2433]">{note}</p> : null}
         </div>
       ) : (
-        <div className="mt-6">
-          <button type="button" disabled={busy} className="h-11 rounded-[4px] bg-[#14356e] px-5 text-[15px] font-semibold text-white disabled:opacity-70" onClick={() => void connect()}>
-            {busy ? "Saving…" : enabled ? "Connected" : "Connect"}
-          </button>
-          {note ? <p className="mt-3 text-[15px] text-[#1d2433]">{note}</p> : null}
+        <div className="mt-6 space-y-4 rounded-2xl border border-[#ece7f2] bg-white p-5">
+          {fields.map((field) => (
+            <label key={field.key} className="block text-[15px] font-medium">
+              {field.label}
+              <input
+                className="mt-1 h-11 w-full rounded-[4px] border border-[#ece7f2] px-3"
+                type={field.secret ? "password" : "text"}
+                value={values[field.key] || ""}
+                placeholder={saved[field.key] && field.secret ? "Already saved. Leave blank to keep it." : field.placeholder || ""}
+                onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))}
+              />
+            </label>
+          ))}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy} className="h-11 rounded-[4px] bg-[#14356e] px-5 text-[15px] font-semibold text-white disabled:opacity-70" onClick={() => void connect()}>
+              {busy ? "Saving…" : enabled ? "Update connection" : "Connect"}
+            </button>
+            <button type="button" disabled={busy} className="h-11 rounded-[4px] border border-[#ece7f2] px-5 text-[15px]" onClick={() => void test()}>
+              Test
+            </button>
+            {enabled ? (
+              <button
+                type="button"
+                disabled={busy}
+                className="h-11 rounded-[4px] px-4 text-[15px] text-[#667085]"
+                onClick={() => {
+                  void save({ enabled: false }, "Disconnected");
+                  setEnabled(false);
+                }}
+              >
+                Disconnect
+              </button>
+            ) : null}
+          </div>
+          {note ? <p className="text-[15px] text-[#1d2433]">{note}</p> : null}
         </div>
       )}
     </div>

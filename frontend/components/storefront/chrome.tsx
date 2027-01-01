@@ -151,6 +151,8 @@ function StoreChromeInner({
           theme_mode: cached.shop?.theme_mode === "light" || cached.shop?.theme_mode === "dark" ? cached.shop.theme_mode : base.theme_mode || "",
           hide_yangaa_branding: Boolean(cached.shop?.hide_yangaa_branding),
           meta_pixel_id: cached.shop?.meta_pixel_id || base.meta_pixel_id || "",
+          tiktok_pixel_id: cached.shop?.tiktok_pixel_id || base.tiktok_pixel_id || "",
+          gtm_id: cached.shop?.gtm_id || base.gtm_id || "",
           ...(Object.fromEntries(Object.entries(cached.shop || {}).filter(([key]) => key.startsWith("ukema_"))) as Partial<StoreBrand>),
         };
       });
@@ -220,6 +222,8 @@ function StoreChromeInner({
                 theme_mode: json.shop.theme_mode === "light" || json.shop.theme_mode === "dark" ? json.shop.theme_mode : "",
                 hide_yangaa_branding: Boolean(json.shop.hide_yangaa_branding),
                 meta_pixel_id: json.shop.meta_pixel_id || "",
+                tiktok_pixel_id: json.shop.tiktok_pixel_id || "",
+                gtm_id: json.shop.gtm_id || "",
                 ...(Object.fromEntries(Object.entries(json.shop).filter(([key]) => key.startsWith("ukema_"))) as Partial<StoreBrand>),
               };
             });
@@ -323,7 +327,7 @@ function StoreChromeInner({
         ...(fontStack(shop.font) ? { ["--sf-font" as string]: fontStack(shop.font) } : {}),
       }}
     >
-      <MetaPixel pixelId={shop.meta_pixel_id} />
+      <MetaPixel pixelId={shop.meta_pixel_id} tiktokPixelId={shop.tiktok_pixel_id} gtmId={shop.gtm_id} />
       {preview ? (
         <div className="sf-preview-bar flex flex-wrap items-center justify-center gap-3 bg-[#1d2433] px-4 py-2 text-center text-[13px] text-white">
           {chosenLook === preview ? (

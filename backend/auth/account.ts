@@ -5,7 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import { resolveMerchantFromSupabaseUser } from "./resolve-merchant";
 import { supabaseAuthConfigured } from "@/lib/env/public";
 
-const AUTH_CACHE_MS = 15_000;
+const AUTH_CACHE_MS = 45_000;
 const recentUsers = new Map<string, { at: number; user: User }>();
 const recentAccounts = new Map<string, { at: number; account: Account }>();
 
