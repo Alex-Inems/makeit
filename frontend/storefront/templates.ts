@@ -37,10 +37,11 @@ export function lookName(look?: string | null) {
 
 const LOOK_VARS: Record<string, Record<string, string>> = {
   otutuoma: {
-    "--bg": "#fff4ea",
+    "--bg": "#f6f5f3",
     "--surface": "#ffffff",
-    "--primary": "#d9480f",
-    "--link": "#d9480f",
+    "--primary": "#1c1917",
+    "--link": "#1c1917",
+    "--on-primary": "#ffffff",
   },
   campus: {
     "--bg": "#f7f3ea",

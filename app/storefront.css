@@ -5097,11 +5097,12 @@ body:has(.store-app.is-light) {
 }
 
 .store-app.is-store-otutuoma {
-  --bg: #fff4ea;
+  --bg: #f6f5f3;
   --surface: #ffffff;
-  --primary: #d9480f;
-  --link: #d9480f;
-  background: #fff4ea;
+  --primary: #1c1917;
+  --link: #1c1917;
+  --on-primary: #ffffff;
+  background: #f6f5f3;
 }
 
 .store-app.is-store-ogbaragba {
@@ -5172,7 +5173,7 @@ body:has(.store-app.is-store-uyai) { background: #f4efe8; }
 html:has(.store-app.is-store-onye_nkuzi),
 body:has(.store-app.is-store-onye_nkuzi) { background: #fff8ef; }
 html:has(.store-app.is-store-otutuoma),
-body:has(.store-app.is-store-otutuoma) { background: #fff4ea; }
+body:has(.store-app.is-store-otutuoma) { background: #f6f5f3; }
 html:has(.store-app.is-store-ogbaragba),
 body:has(.store-app.is-store-ogbaragba) { background: #ffffff; }
 html:has(.store-app.is-store-eki),
@@ -5483,11 +5484,64 @@ body:has(.store-app.is-store-eki) { background: #fafafa; }
 
 .store-app.is-store-otutuoma .sf-store-name,
 .store-app.is-store-otutuoma .sf-home-hello {
-  color: #d9480f;
+  color: #1c1917;
 }
 .store-app.is-store-otutuoma .sf-home-promo {
-  min-height: 280px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 220px;
   border-radius: 28px;
+  background: #1c1917;
+}
+.store-app.is-store-otutuoma .sf-home-promo-copy {
+  grid-column: 1;
+  grid-row: 1;
+  max-width: none;
+  width: auto;
+  justify-content: center;
+  padding: 24px 20px;
+}
+.store-app.is-store-otutuoma .sf-home-promo-photo {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.store-app.is-store-otutuoma .sf-home-promo-cta,
+.store-app.is-store-otutuoma a.sf-home-promo-cta {
+  color: #1c1917;
+}
+.store-app.is-store-otutuoma .sf-shop-go {
+  background: #ffffff;
+  color: #1c1917;
+  border: 1px solid rgba(28, 25, 23, 0.12);
+  box-shadow: 0 4px 12px rgba(28, 25, 23, 0.06);
+}
+.store-app.is-store-otutuoma .sf-shop-sizes button.is-on {
+  border-color: #e7e5e4;
+  background: #f5f5f4;
+  color: #1c1917;
+}
+.store-app.is-store-otutuoma .sf-promo-closer {
+  background: #1c1917;
+  box-shadow: none;
+}
+.store-app.is-store-otutuoma .sf-promo-closer .sf-promo-media {
+  display: none;
+}
+.store-app.is-store-otutuoma .sf-promo-closer .sf-promo-panel {
+  width: 100%;
+  min-height: 100%;
+  background: #1c1917;
+  clip-path: none;
+}
+.store-app.is-store-otutuoma .sf-promo-closer .sf-promo-body {
+  padding-right: 20px;
 }
 .store-app.is-store-otutuoma .sf-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
