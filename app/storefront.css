@@ -2272,9 +2272,13 @@ body:has(.store-app.is-light) {
   max-height: min(78vh, 40rem);
   flex-direction: column;
   overflow: hidden;
-  border-radius: 2.4rem 2.4rem 0 0;
-  background: #fff;
-  box-shadow: 0 -18px 48px rgba(18, 16, 14, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-bottom: 0;
+  border-radius: 1.6rem 1.6rem 0 0;
+  background: color-mix(in srgb, #fff 62%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  backdrop-filter: blur(22px) saturate(1.7);
+  box-shadow: 0 -16px 40px rgba(18, 16, 14, 0.16);
   animation: sf-pick-rise 280ms ease-out;
 }
 
@@ -2293,17 +2297,30 @@ body:has(.store-app.is-light) {
 
 .sf-pick-close {
   position: absolute;
-  top: 0.85rem;
-  right: 0.9rem;
-  width: 2rem;
-  height: 2rem;
-  border: 0;
+  top: 0.7rem;
+  right: 0.75rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.8);
   border-radius: 999px;
-  background: #f4f1ec;
-  color: #1d2433;
-  font-size: 1.1rem;
-  line-height: 1;
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #111827;
   cursor: pointer;
+}
+
+.sf-pick-close svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
 }
 
 .sf-pick-body {
@@ -2360,9 +2377,9 @@ body:has(.store-app.is-light) {
 .sf-pick-options button {
   min-height: 2rem;
   padding: 0 0.75rem;
-  border: 1px solid #e6e1da;
+  border: 1px solid rgba(17, 24, 39, 0.12);
   border-radius: 999px;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.45);
   font: inherit;
   font-size: 0.86rem;
 }
@@ -2386,7 +2403,8 @@ body:has(.store-app.is-light) {
   align-items: center;
   gap: 0.7rem;
   padding: 0.75rem 1.05rem calc(0.85rem + env(safe-area-inset-bottom));
-  border-top: 1px solid #efeae4;
+  border-top: 1px solid rgba(17, 24, 39, 0.08);
+  background: rgba(255, 255, 255, 0.28);
 }
 
 .sf-pick-buy .sf-cta {

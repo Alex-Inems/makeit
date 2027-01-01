@@ -130,7 +130,9 @@ export function ProductSheet({
           <span />
         </div>
         <button type="button" className="sf-pick-close" onClick={onClose} aria-label="Close">
-          ×
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
         </button>
         <div className="sf-pick-body">
           <div className="sf-pick-photo">
