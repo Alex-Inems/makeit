@@ -148,6 +148,10 @@ function StoreChromeInner({
           payments: cached.shop?.payments || base.payments,
           pay: cached.shop?.pay || base.pay,
           font: cached.shop?.font || base.font || "",
+          campus_lead: cached.shop?.campus_lead || base.campus_lead || "",
+          campus_bio: cached.shop?.campus_bio || base.campus_bio || "",
+          campus_syllabus: cached.shop?.campus_syllabus || base.campus_syllabus || [],
+          campus_faq: cached.shop?.campus_faq || base.campus_faq || [],
           orisis_about: cached.shop?.orisis_about || base.orisis_about || "",
           orisis_about_line: cached.shop?.orisis_about_line || base.orisis_about_line || "",
           orisis_work_deck: cached.shop?.orisis_work_deck || base.orisis_work_deck || "",
@@ -203,6 +207,10 @@ function StoreChromeInner({
                 payments: json.shop.payments || base.payments,
                 pay: json.shop.pay || base.pay,
                 font: json.shop.font || "",
+                campus_lead: json.shop.campus_lead || "",
+                campus_bio: json.shop.campus_bio || "",
+                campus_syllabus: json.shop.campus_syllabus || [],
+                campus_faq: json.shop.campus_faq || [],
                 orisis_about: json.shop.orisis_about || "",
                 orisis_about_line: json.shop.orisis_about_line || "",
                 orisis_work_deck: json.shop.orisis_work_deck || "",
@@ -499,7 +507,7 @@ function StoreChromeInner({
       ) : campus ? (
         <CampusFooter
           name={shop.name}
-          tagline={copy.tagline}
+          tagline={shop.campus_lead?.trim() || copy.tagline}
           pay={shownPay.map((id) => paymentLabel(id)).join(" · ")}
           showYangaa={!shop.hide_yangaa_branding}
           yangaaHome={yangaaHome}

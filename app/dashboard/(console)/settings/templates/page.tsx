@@ -5,6 +5,7 @@ import { BrandColorPicker } from "@/components/admin/brand-color-picker";
 import { ImageUpload } from "@/components/admin/image-upload";
 import { JournalEditor } from "@/components/admin/journal-editor";
 import { TemplateThumb } from "@/components/admin/template-thumb";
+import { CAMPUS_FAQ, campusFaq, campusLines, defaultCampusBio, type CampusFaqItem } from "@/lib/storefront/campus-copy";
 import { STORE_LOOKS, layoutForLook, parseStoreLook } from "@/lib/storefront/templates";
 import { storefrontPath } from "@/lib/shop/url";
 
@@ -85,6 +86,10 @@ export default function Page() {
   const [description, setDescription] = useState("");
   const [workDeck, setWorkDeck] = useState("");
   const [blogDeck, setBlogDeck] = useState("");
+  const [campusLead, setCampusLead] = useState("");
+  const [campusBio, setCampusBio] = useState("");
+  const [campusSyllabus, setCampusSyllabus] = useState<string[]>([]);
+  const [campusFaqItems, setCampusFaqItems] = useState<CampusFaqItem[]>([]);
   const [themeMode, setThemeMode] = useState<"" | "light" | "dark">("");
   const [socials, setSocials] = useState({ youtube: "", instagram: "", tiktok: "", x: "", linkedin: "" });
   const [storeName, setStoreName] = useState("");
@@ -101,6 +106,16 @@ export default function Page() {
     },
     [],
   );
+
+  function readCampus(brand: Record<string, unknown>, name: string) {
+    const lead = String(brand.campus_lead || brand.tagline || "");
+    const lines = campusLines(brand.campus_syllabus);
+    const questions = campusFaq(brand.campus_faq);
+    setCampusLead(lead);
+    setCampusBio(String(brand.campus_bio || "") || defaultCampusBio(name, lead));
+    setCampusSyllabus(lines.length ? lines : ["An introduction", "The core lessons", "Practice", "A way to keep going"]);
+    setCampusFaqItems(questions.length ? questions : CAMPUS_FAQ.map((item) => ({ ...item })));
+  }
 
   function flashSaved() {
     setNotice("Saved");
@@ -141,6 +156,7 @@ export default function Page() {
     setWorkDeck(String(brand.orisis_work_deck || ""));
     setBlogDeck(String(brand.orisis_blog_deck || ""));
     setThemeMode(brand.theme_mode === "light" || brand.theme_mode === "dark" ? brand.theme_mode : "");
+    readCampus(brand as Record<string, unknown>, String(json.shop?.name || ""));
     setReady(true);
   }, []);
 
@@ -178,6 +194,7 @@ export default function Page() {
         setWorkDeck(String(brand.orisis_work_deck || ""));
         setBlogDeck(String(brand.orisis_blog_deck || ""));
         setThemeMode(brand.theme_mode === "light" || brand.theme_mode === "dark" ? brand.theme_mode : "");
+        readCampus(brand as Record<string, unknown>, String(json.shop?.name || ""));
         setSocials({
           youtube: String(brand.ukema_youtube || ""),
           instagram: String(brand.ukema_instagram || ""),
@@ -474,7 +491,82 @@ export default function Page() {
         </section>
       ) : null}
 
-      {tab === "layout" ? (
+      {tab === "layout" && look === "campus" ? (
+        <section className="mt-6 space-y-5 rounded-2xl border border-[#ece7f2] bg-white p-5">
+          <h2 className="text-[20px] font-semibold">Campus page</h2>
+          <p className="text-[14px] text-[#667085]">These are the only words you can change on this template.</p>
+          <Field label="Line under the title" help="The sentence under “Learn with” your store name.">
+            <input className="mt-2 h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[14px] font-normal" value={campusLead} onChange={(event) => setCampusLead(event.target.value)} />
+          </Field>
+          <div>
+            <p className="text-[14px] font-medium">Syllabus</p>
+            <p className="mt-0.5 text-[13px] font-normal leading-5 text-[#667085]">Each row is one line in the syllabus list.</p>
+            <div className="mt-2 space-y-2">
+              {campusSyllabus.map((line, index) => (
+                <div key={`syllabus-${index}`} className="flex gap-2">
+                  <input
+                    className="h-11 min-w-0 flex-1 rounded-xl border border-[#ece7f2] px-3 text-[14px]"
+                    value={line}
+                    onChange={(event) => setCampusSyllabus(campusSyllabus.map((item, itemIndex) => (itemIndex === index ? event.target.value : item)))}
+                  />
+                  <button type="button" className="h-11 rounded-xl border border-[#ece7f2] px-3 text-[13px]" onClick={() => setCampusSyllabus(campusSyllabus.filter((_, itemIndex) => itemIndex !== index))}>
+                    Remove
+                  </button>
+                </div>
+              ))}
+              <button type="button" className="h-10 rounded-full border border-[#ece7f2] px-4 text-[14px]" onClick={() => setCampusSyllabus([...campusSyllabus, ""])}>
+                Add a line
+              </button>
+            </div>
+          </div>
+          <div className="space-y-3">
+            <p className="text-[14px] font-medium">Before you enroll</p>
+            <p className="text-[13px] font-normal leading-5 text-[#667085]">Each question has its own answer.</p>
+            {campusFaqItems.map((item, index) => (
+              <div key={`faq-${index}`} className="space-y-2 rounded-xl border border-[#ece7f2] p-3">
+                <input
+                  className="h-11 w-full rounded-xl border border-[#ece7f2] px-3 text-[14px]"
+                  value={item.q}
+                  placeholder="Question"
+                  onChange={(event) => setCampusFaqItems(campusFaqItems.map((row, rowIndex) => (rowIndex === index ? { ...row, q: event.target.value } : row)))}
+                />
+                <textarea
+                  className="min-h-20 w-full rounded-xl border border-[#ece7f2] px-3 py-2 text-[14px]"
+                  value={item.a}
+                  placeholder="Answer"
+                  onChange={(event) => setCampusFaqItems(campusFaqItems.map((row, rowIndex) => (rowIndex === index ? { ...row, a: event.target.value } : row)))}
+                />
+                <button type="button" className="h-9 rounded-full border border-[#ece7f2] px-3 text-[13px]" onClick={() => setCampusFaqItems(campusFaqItems.filter((_, rowIndex) => rowIndex !== index))}>
+                  Remove
+                </button>
+              </div>
+            ))}
+            <button type="button" className="h-10 rounded-full border border-[#ece7f2] px-4 text-[14px]" onClick={() => setCampusFaqItems([...campusFaqItems, { q: "", a: "" }])}>
+              Add a question
+            </button>
+          </div>
+          <Field label="Teacher bio" help="Shown beside the profile photo. Leave a blank line between paragraphs.">
+            <textarea className="mt-2 min-h-48 w-full rounded-xl border border-[#ece7f2] px-3 py-2 text-[14px] font-normal" value={campusBio} onChange={(event) => setCampusBio(event.target.value)} />
+          </Field>
+          <button
+            type="button"
+            disabled={busy}
+            className="dash-update h-11 rounded-[4px] px-5 text-[15px] font-semibold text-white disabled:opacity-70"
+            onClick={() =>
+              void save({
+                campus_lead: campusLead.trim(),
+                campus_bio: campusBio.trim(),
+                campus_syllabus: campusSyllabus.map((line) => line.trim()).filter(Boolean),
+                campus_faq: campusFaqItems.map((item) => ({ q: item.q.trim(), a: item.a.trim() })).filter((item) => item.q && item.a),
+              })
+            }
+          >
+            {busy ? "Updating…" : "Update"}
+          </button>
+        </section>
+      ) : null}
+
+      {tab === "layout" && look !== "campus" ? (
         <div className="mt-6 space-y-6">
         {look === "orisis" ? (
           <section className="space-y-4 rounded-2xl border border-[#ece7f2] bg-white p-5">

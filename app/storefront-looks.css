@@ -176,6 +176,27 @@ body:has(.store-app.is-store-ukema) {
   display: block;
 }
 
+@media (max-width: 899px) {
+  .store-app.is-store-campus .cp-hero-copy {
+    display: grid;
+    gap: 18px;
+  }
+
+  .store-app.is-store-campus .cp-hero-copy h1 {
+    letter-spacing: 0;
+    line-height: 1.18;
+  }
+
+  .store-app.is-store-campus .cp-hero-copy h1 span {
+    margin-top: 8px;
+  }
+
+  .store-app.is-store-campus .cp-hero-copy > p {
+    margin: 0;
+    line-height: 1.65;
+  }
+}
+
 .fo-kicker,
 .ak-kicker,
 .cp-kicker {

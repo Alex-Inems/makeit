@@ -5,6 +5,7 @@ import { shopSlug } from "@/lib/shop/url";
 import { phoneFromText, validPhone } from "./model";
 import { storeFont } from "./fonts";
 import { DEFAULT_STORE_LOOK, layoutForLook, parseStoreLook } from "./templates";
+import { campusFaq, campusLines } from "./campus-copy";
 import type { StoreBrand } from "./model";
 
 type BrandJson = {
@@ -50,6 +51,10 @@ type BrandJson = {
   orisis_about_line?: string;
   orisis_work_deck?: string;
   orisis_blog_deck?: string;
+  campus_lead?: string;
+  campus_bio?: string;
+  campus_syllabus?: unknown;
+  campus_faq?: unknown;
   orisis_show_work?: boolean;
   orisis_show_blog?: boolean;
   orisis_show_updates?: boolean;
@@ -116,6 +121,10 @@ export function storeBrandFrom(shop: Shop, settings?: { brand?: BrandJson | null
     orisis_about_line: ukemaText(brand.orisis_about_line),
     orisis_work_deck: ukemaText(brand.orisis_work_deck),
     orisis_blog_deck: ukemaText(brand.orisis_blog_deck),
+    campus_lead: ukemaText(brand.campus_lead),
+    campus_bio: ukemaText(brand.campus_bio),
+    campus_syllabus: campusLines(brand.campus_syllabus),
+    campus_faq: campusFaq(brand.campus_faq),
     orisis_show_work: brand.orisis_show_work !== false,
     orisis_show_blog: brand.orisis_show_blog !== false,
     orisis_show_updates: brand.orisis_show_updates !== false,

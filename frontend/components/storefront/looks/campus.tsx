@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { formatMoney } from "@/lib/shop/money";
 import { MakeitMark } from "@/components/admin/icons";
+import { CAMPUS_FAQ, campusParagraphs, defaultCampusBio } from "@/lib/storefront/campus-copy";
 import { brandCopy } from "@/lib/storefront/defaults";
 import { listableProducts, type StoreBrand } from "@/lib/storefront/model";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
@@ -16,11 +17,15 @@ export function CampusHome({ products, brand }: ListingProps) {
   const featured = items[0];
   const lessons = tagValue(featured, "Number of lessons") || "Self-paced lessons";
   const access = tagValue(featured, "Access") || "Watch after you enroll";
-  const syllabus = overviewOf(featured)
-    .split(/[.!?]/)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .slice(0, 4);
+  const lead = brand.campus_lead?.trim() || copy.tagline || brand.description || "Courses you can start tonight and finish at your own pace.";
+  const savedSyllabus = (brand.campus_syllabus || []).map((line) => line.trim()).filter(Boolean);
+  const syllabus = savedSyllabus.length
+    ? savedSyllabus
+    : overviewOf(featured)
+        .split(/[.!?]/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .slice(0, 4);
 
   return (
     <main className="cp-home">
@@ -31,7 +36,7 @@ export function CampusHome({ products, brand }: ListingProps) {
             Learn with
             <span>{brand.name.trim()}.</span>
           </h1>
-          <p>{copy.tagline || brand.description || "Courses you can start tonight and finish at your own pace."}</p>
+          <p>{lead}</p>
           <Link href={featured ? href(`/products/${featured.handle}`) : href("/collections/all")} className="cp-cta">
             {featured ? `Enroll in ${featured.title}` : "See the courses"}
             <span aria-hidden="true">→</span>
@@ -85,55 +90,21 @@ export function CampusHome({ products, brand }: ListingProps) {
       </section>
 
       <LookReviews prefix="cp" title="From the classroom." empty="Learner reviews land here after someone finishes a course." />
-      <CampusFaq name={brand.name.trim()} featured={featured?.title} lessons={lessons} phone={brand.phone} />
-      <CampusProfile brand={brand} tagline={copy.tagline} />
+      <CampusFaq items={brand.campus_faq?.length ? brand.campus_faq : CAMPUS_FAQ} />
+      <CampusProfile brand={brand} lead={lead} />
     </main>
   );
 }
 
-function CampusFaq({
-  name,
-  featured,
-  lessons,
-  phone,
-}: {
-  name: string;
-  featured?: string;
-  lessons: string;
-  phone?: string | null;
-}) {
+function CampusFaq({ items }: { items: Array<{ q: string; a: string }> }) {
   const [open, setOpen] = useState(0);
-  const items = [
-    {
-      q: "When does the course open?",
-      a: "As soon as payment is confirmed. The receipt is your key, and the lessons are waiting there. There is no delivery window and nothing to unpack.",
-    },
-    {
-      q: "How many lessons?",
-      a: featured ? `${featured} is listed as ${lessons}. Every course page says how long it is before you enroll.` : "Each course page says how many lessons it holds before you enroll.",
-    },
-    {
-      q: "Can I ask a question?",
-      a: phone
-        ? `Yes. Message ${name} if a lesson is unclear or you want help choosing a course. A short question is better than staying stuck.`
-        : `Yes. The contact page reaches ${name}. A short question is better than staying stuck on one step.`,
-    },
-    {
-      q: "What do I need before the first lesson?",
-      a: "A quiet hour and whatever the course page names. You do not need to be advanced. Start at lesson one and leave the rest until you are ready.",
-    },
-    {
-      q: "Can I rewatch a lesson?",
-      a: "Yes. The lessons stay with you after you enroll, so you can pause, rewind, and come back on a later day without asking again.",
-    },
-  ];
 
   return (
     <section className="cp-faq">
       <div className="cp-faq-intro">
         <p className="cp-kicker">Questions</p>
         <h2>Before you enroll.</h2>
-        <p>Five things people ask before they pay. Open any of them.</p>
+        <p>Open a question to read the answer.</p>
       </div>
       <div className="cp-faq-list">
         {items.map((item, index) => {
@@ -154,16 +125,10 @@ function CampusFaq({
   );
 }
 
-function CampusProfile({ brand, tagline }: { brand: StoreBrand; tagline: string }) {
+function CampusProfile({ brand, lead }: { brand: StoreBrand; lead: string }) {
   const name = brand.name.trim();
   const image = brand.banner_url || brand.logo_url || "";
-  const lead = brand.description || tagline || `${name} keeps each lesson small enough to finish.`;
-  const paragraphs = [
-    lead,
-    `${name} teaches one idea at a time. You watch when you can, pause when a step needs another look, and come back later without losing your place. A busy week does not cancel the course. The lessons stay open after you enroll, so the work waits for you instead of the other way around.`,
-    `The notes are written in plain language. Each lesson says what to try, what to leave alone, and how you will know that you understood it. Nothing is dressed up to sound harder than it is. If a line is unclear, ask. ${name} would rather answer a short question than leave you guessing through the next video.`,
-    `You do not need to arrive advanced. Bring the quiet hour the course asks for, and the tools named on the course page. Start with the first lesson, finish it, and let the next one wait until you are ready to give it the same attention.`,
-  ];
+  const paragraphs = campusParagraphs(brand.campus_bio?.trim() || defaultCampusBio(name, lead));
 
   return (
     <section className="cp-profile">

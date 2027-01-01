@@ -117,6 +117,10 @@ export type StoreBrand = {
   orisis_show_work?: boolean;
   orisis_show_blog?: boolean;
   orisis_show_updates?: boolean;
+  campus_lead?: string;
+  campus_bio?: string;
+  campus_syllabus?: string[];
+  campus_faq?: Array<{ q: string; a: string }>;
   theme_mode?: string;
   hide_yangaa_branding?: boolean;
   meta_pixel_id?: string;
