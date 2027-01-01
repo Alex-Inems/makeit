@@ -252,6 +252,10 @@ body:has(.store-app.is-light) {
   cursor: pointer;
 }
 
+.sf-line-remove {
+  color: #dc2626;
+}
+
 .sf-cart-btn {
   position: relative;
 }
@@ -2356,11 +2360,10 @@ body:has(.store-app.is-light) {
 }
 
 .sf-pick-similar .sf-card {
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  background: rgba(255, 255, 255, 0.42);
-  -webkit-backdrop-filter: blur(16px) saturate(1.5);
-  backdrop-filter: blur(16px) saturate(1.5);
+  border: 1px solid rgba(17, 24, 39, 0.1);
+  background: transparent;
   box-shadow: none;
+  color: var(--text, #111827);
 }
 
 .sf-pick-similar .sf-card:hover {
@@ -2368,12 +2371,14 @@ body:has(.store-app.is-light) {
 }
 
 .sf-pick-similar .sf-card-media {
-  border: 1px solid rgba(255, 255, 255, 0.65);
+  border: 0;
+  background: transparent;
 }
 
 .sf-pick-similar .sf-card-add {
-  border: 1px solid rgba(17, 24, 39, 0.12);
-  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(17, 24, 39, 0.14);
+  background: transparent;
+  color: var(--text, #111827);
 }
 
 .sf-pick-title {
@@ -4608,12 +4613,12 @@ body:has(.store-app.is-light) {
 
 .sf-cart-trash {
   display: grid;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   place-items: center;
   border: 0;
   background: transparent;
-  color: #9ca3af;
+  color: #dc2626;
   cursor: pointer;
 }
 

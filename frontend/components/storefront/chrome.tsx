@@ -630,7 +630,7 @@ function StoreChromeInner({
       </footer>
       )}
       </div>
-      {template2 && look === "home" ? (
+      {hideFooter ? null : template2 && look === "home" ? (
       <nav className="sf-float-nav" aria-label="Store">
         <Link href={href("/")} className={`sf-float-home${isStoreTabActive("/", pathname) ? " is-on" : ""}`}>
           <StoreGlyph name="home" />
