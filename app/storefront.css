@@ -5524,6 +5524,17 @@ body:has(.store-app.is-store-eki) { background: #fafafa; }
   background: #f5f5f4;
   color: #1c1917;
 }
+.store-app.is-store-otutuoma .sf-account-bar {
+  min-height: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.store-app.is-store-otutuoma .sf-account-bar .sf-look-back {
+  margin: 8px 16px;
+}
 .store-app.is-store-otutuoma .sf-promo-closer {
   background: var(--primary);
   box-shadow: none;

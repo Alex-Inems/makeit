@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { whatsappHref, type StoreBrand } from "@/lib/storefront/model";
 import { checkoutMethods, normalizeMethod, paymentLabel, type PaymentMethodId } from "@/lib/shop/payments";
@@ -10,7 +10,7 @@ import { readCookieChoice } from "@/components/legal/cookie-choice";
 import { brandCopy, DEFAULT_DELIVERY, emptyStoreBrand } from "@/lib/storefront/defaults";
 import { storeFetch, storeHref, currentStoreSlug } from "@/lib/storefront/client";
 import { readOfflineCatalog, writeOfflineCatalog } from "@/lib/storefront/offline-catalog";
-import { isStoreTabActive, storeLook } from "@/lib/storefront/nav";
+import { isStoreTabActive, storeLook, storePathname } from "@/lib/storefront/nav";
 import { parseStoreTemplate, type StoreTemplateId } from "@/lib/storefront/template";
 import { applyPreviewLook, DARK_SURFACE, isEditorialLook, layoutForLook, LIGHT_SURFACE, lookName, lookThemeVars, parseStoreLook } from "@/lib/storefront/templates";
 import { StoreGlyph } from "./icons";
@@ -64,7 +64,9 @@ function StoreChromeInner({
   hideFooter?: boolean;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const look = storeLook(pathname || "/");
+  const accountPage = /^\/account(?:\/|$)/.test(storePathname(pathname || "/"));
   const [live, setLive] = useState<StoreBrand | null>(brand ?? null);
   const [count, setCount] = useState(0);
   const [error, setError] = useState("");
@@ -359,6 +361,22 @@ function StoreChromeInner({
           </span>
         </div>
       ) : null}
+      {otutuoma && accountPage ? (
+        <header className="sf-header sf-account-bar">
+          <button
+            type="button"
+            className="sf-look-back"
+            aria-label="Back"
+            onClick={() => {
+              if (preview) router.push(href("/"));
+              else router.back();
+            }}
+          >
+            <BackIcon />
+          </button>
+        </header>
+      ) : (
+      <>
       {editorial ? null : <AnnouncementBar brand={shop} />}
       <header className={orisis ? "uk-top-slot" : "sf-header"}>
         {orisis ? (
@@ -465,6 +483,8 @@ function StoreChromeInner({
         </div>
         )}
       </header>
+      </>
+      )}
       </div>
       <div className="sf-shell">
       {error ? (
@@ -673,6 +693,14 @@ function whatsappWidgetOn(shop: StoreBrand) {
   if (shop.show_whatsapp_widget === false) return false;
   if (shop.show_whatsapp_widget === true) return true;
   return shop.store_look !== "orisis";
+}
+
+function BackIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M15 5 8 12l7 7" />
+    </svg>
+  );
 }
 
 function SupportMark() {
