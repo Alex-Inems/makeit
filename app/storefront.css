@@ -5566,7 +5566,25 @@ body:has(.store-app.is-store-eki) { background: #fafafa; }
   backdrop-filter: none;
 }
 .store-app.is-store-otutuoma .sf-account-bar .sf-look-back {
+  display: inline-flex;
+  width: auto;
+  height: 40px;
+  align-items: center;
+  gap: 8px;
   margin: 8px 16px;
+  padding: 0 16px 0 12px;
+  border-radius: 999px;
+}
+.store-app.is-store-otutuoma .sf-account-bar .sf-look-back span {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.store-app.is-store-otutuoma .sf-account-bar .sf-look-back.is-compact {
+  width: 40px;
+  justify-content: center;
+  gap: 0;
+  padding: 0;
 }
 .store-app.is-store-otutuoma .sf-promo-closer {
   background: var(--primary);

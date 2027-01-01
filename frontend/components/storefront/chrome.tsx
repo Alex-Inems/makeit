@@ -73,6 +73,7 @@ function StoreChromeInner({
   const [dashboardUrl, setDashboardUrl] = useState("");
   const [chooseHref, setChooseHref] = useState("");
   const [topHeight, setTopHeight] = useState(96);
+  const [accountScrolled, setAccountScrolled] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
 
   const preview = parseStoreLook(previewLook);
@@ -314,7 +315,18 @@ function StoreChromeInner({
     const observer = new ResizeObserver(apply);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [shop.name, template2, look]);
+  }, [shop.name, template2, look, accountScrolled]);
+
+  useEffect(() => {
+    if (!(otutuoma && accountPage)) {
+      setAccountScrolled(false);
+      return;
+    }
+    const onScroll = () => setAccountScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [otutuoma, accountPage]);
 
   const copy = brandCopy(shop);
   const payMethods = checkoutMethods(
@@ -365,14 +377,12 @@ function StoreChromeInner({
         <header className="sf-header sf-account-bar">
           <button
             type="button"
-            className="sf-look-back"
-            aria-label="Back"
-            onClick={() => {
-              if (preview) router.push(href("/"));
-              else router.back();
-            }}
+            className={`sf-look-back${accountScrolled ? " is-compact" : ""}`}
+            aria-label="Back to home"
+            onClick={() => router.push(href("/"))}
           >
             <BackIcon />
+            {accountScrolled ? null : <span>Back to home</span>}
           </button>
         </header>
       ) : (
