@@ -3480,6 +3480,64 @@ body:has(.store-app.is-light) {
   color: var(--primary);
 }
 
+.sf-review-back {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(17, 24, 39, 0.46);
+}
+
+.sf-review-dialog {
+  position: relative;
+  width: min(440px, 100%);
+  display: grid;
+  gap: 14px;
+  padding: 22px 18px 18px;
+  border-radius: 16px;
+  background: var(--bg, #fff);
+  color: var(--text, #111827);
+  box-shadow: 0 18px 50px rgba(17, 24, 39, 0.2);
+}
+
+.sf-review-dialog h2 {
+  margin: 0;
+  padding-right: 28px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.sf-review-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+@media (max-width: 700px) {
+  .sf-review-back {
+    align-items: end;
+    padding: 0;
+  }
+
+  .sf-review-dialog {
+    width: 100%;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 .sf-review-list {
   display: grid;
   gap: 0;
@@ -5032,11 +5090,27 @@ body:has(.store-app.is-store-eki) { background: #fafafa; }
 }
 
 .store-app.is-store-tuntun .sf-hero.has-photo .sf-hero-media img {
-  width: 100%;
+  display: block;
+  width: auto;
+  max-width: 100%;
   height: auto;
-  max-height: none;
+  max-height: 420px;
+  margin-inline: auto;
   object-fit: contain;
   transform: none;
+}
+
+.store-app.is-store-tuntun a.sf-more-btn {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #dc2626;
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .store-app.is-store-tuntun .sf-hero-body {
@@ -5280,8 +5354,8 @@ body:has(.store-app.is-store-eki) { background: #fafafa; }
     min-height: 280px;
   }
 
-  .store-app.is-store-tuntun .sf-hero {
-    min-height: 0;
+  .store-app.is-store-tuntun .sf-hero.has-photo .sf-hero-media img {
+    max-height: 240px;
   }
 
   .store-app.is-template-2 .sf-home-promo {

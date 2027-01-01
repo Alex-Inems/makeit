@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { storeFetch } from "@/lib/storefront/client";
@@ -100,6 +100,35 @@ function ReviewForm({
         {busy ? "Posting…" : "Post review"}
       </button>
     </form>
+  );
+}
+
+function ReviewDialog({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="sf-review-back" onClick={onClose}>
+      <div
+        className="sf-review-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sf-review-dialog-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button type="button" className="sf-review-close" aria-label="Close" onClick={onClose}>
+          ×
+        </button>
+        <h2 id="sf-review-dialog-title">Write a review</h2>
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -221,17 +250,12 @@ export function ProductReviews({ productId }: { productId: string }) {
         ) : null}
       </div>
       <ReviewList reviews={reviews} />
-      {canWrite ? (
-        open ? (
-          <ReviewForm onSubmit={submit} busy={busy} error={error} />
-        ) : (
-          <button type="button" className="sf-btn-secondary" onClick={() => setOpen(true)}>
-            Write a review
-          </button>
-        )
-      ) : (
-        <ReviewGate eligibility={eligibility} pathname={pathname} />
-      )}
+      <button type="button" className="sf-reviews-write" onClick={() => setOpen(true)}>
+        Write a review
+      </button>
+      <ReviewDialog open={open} onClose={() => setOpen(false)}>
+        {canWrite ? <ReviewForm onSubmit={submit} busy={busy} error={error} /> : <ReviewGate eligibility={eligibility} pathname={pathname} />}
+      </ReviewDialog>
     </section>
   );
 }
@@ -255,15 +279,14 @@ export function ShopReviews() {
             <p className="sf-meta">Honest notes from people who bought here</p>
           )}
         </div>
-        {canWrite && !open ? (
-          <button type="button" className="sf-reviews-write" onClick={() => setOpen(true)}>
-            Write a review
-          </button>
-        ) : null}
+        <button type="button" className="sf-reviews-write" onClick={() => setOpen(true)}>
+          Write a review
+        </button>
       </div>
       <ReviewList reviews={reviews.slice(0, 6)} />
-      {canWrite && open ? <ReviewForm onSubmit={submit} busy={busy} error={error} /> : null}
-      {!canWrite ? <ReviewGate eligibility={eligibility} pathname={pathname} /> : null}
+      <ReviewDialog open={open} onClose={() => setOpen(false)}>
+        {canWrite ? <ReviewForm onSubmit={submit} busy={busy} error={error} /> : <ReviewGate eligibility={eligibility} pathname={pathname} />}
+      </ReviewDialog>
     </section>
   );
 }
