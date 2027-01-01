@@ -64,7 +64,7 @@ function checkoutUrls(origin: string, orderId: string, shopPath: string) {
   const query = `order=${encodeURIComponent(orderId)}&t=${encodeURIComponent(token)}`;
   return {
     success_url: `${base}${prefix}/checkout/confirmation?${query}`,
-    cancel_url: `${base}${prefix}/checkout/confirmation?${query}`,
+    cancel_url: `${base}${prefix}/checkout/confirmation?${query}&status=cancelled`,
   };
 }
 

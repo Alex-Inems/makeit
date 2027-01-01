@@ -2589,6 +2589,62 @@ body:has(.store-app.is-light) {
   padding-bottom: 2.5rem;
 }
 
+.sf-why-back {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(17, 17, 17, 0.62);
+}
+
+.sf-why {
+  width: min(100%, 26rem);
+  padding: 1.25rem 1.15rem 1.1rem;
+  border-radius: 1rem;
+  background: #fff;
+  color: #1d2433;
+}
+
+.sf-why h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.sf-why p {
+  margin: 0.55rem 0 0.9rem;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.sf-why-list {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.sf-why-list button {
+  min-height: 44px;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #e7e5e4;
+  border-radius: 0.55rem;
+  background: #fff;
+  color: #1d2433;
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sf-why-list button:hover {
+  background: #fff6f0;
+}
+
+.sf-why-thanks {
+  margin-bottom: 0;
+  color: #1b5e20;
+}
+
 .sf-pay-card {
   max-width: 32rem;
   margin: 0.5rem auto 0;

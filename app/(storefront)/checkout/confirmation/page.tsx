@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { formatMoney } from "@/lib/shop/money";
-import { emptyPay, isOnlineCheckoutMethod, methodFromOrder, type PublicPay } from "@/lib/shop/payments";
+import { isOnlineCheckoutMethod, methodFromOrder } from "@/lib/shop/payments";
 import { whatsappHref } from "@/lib/storefront/model";
 import { storeFetch } from "@/lib/storefront/client";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
-import { PayDetails } from "@/components/storefront/pay-details";
 import { trackStorePurchase } from "@/components/storefront/meta-pixel";
 
 type Order = {
@@ -36,6 +35,15 @@ export default function ConfirmationPage() {
   );
 }
 
+const STOP_REASONS = [
+  "I closed the payment page",
+  "The payment was declined",
+  "I did not have enough money",
+  "The details were wrong",
+  "I will pay later",
+  "Something else went wrong",
+];
+
 type DownloadItem = {
   product_id: string;
   title: string;
@@ -49,16 +57,26 @@ function ConfirmationBody() {
   const storeHref = useStoreHref();
   const [order, setOrder] = useState<Order | null>(null);
   const [phone, setPhone] = useState("");
-  const [pay, setPay] = useState<PublicPay>(emptyPay);
   const [error, setError] = useState("");
   const [downloads, setDownloads] = useState<DownloadItem[]>([]);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState("");
+  const [phase, setPhase] = useState<"checking" | "paid" | "unpaid">("checking");
+  const [whyOpen, setWhyOpen] = useState(false);
+  const [whyChoice, setWhyChoice] = useState("");
+  const told = useRef(false);
 
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("order") || "";
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("order") || "";
+    const cancelled = params.get("status") === "cancelled";
     if (!id) {
-      setError("Could not load this order. Check your connection and try again.");
+      if (cancelled) {
+        setPhase("unpaid");
+        setWhyOpen(true);
+      } else {
+        setError("Could not load this order. Check your connection and try again.");
+      }
       return;
     }
 
@@ -75,7 +93,13 @@ function ConfirmationBody() {
           setOrder(json.order);
           setError("");
           const paid = String(json.order.financial_status || "").toLowerCase() === "paid";
-          if (paid) trackStorePurchase(json.order);
+          if (paid) {
+            setPhase("paid");
+            trackStorePurchase(json.order);
+          } else if (cancelled) {
+            setPhase("unpaid");
+            setWhyOpen(true);
+          }
           return json.order as Order;
         });
     }
@@ -94,10 +118,15 @@ function ConfirmationBody() {
 
     void pollPaid().finally(() => {
       void loadOrder().catch((error: unknown) => {
+        if (cancelled) {
+          setPhase("unpaid");
+          setWhyOpen(true);
+          return;
+        }
         const missing = error instanceof Error && error.message === "missing";
         setError(
           missing
-            ? "We could not open this order on this page. Go back to the store and open it from your account, or use the receipt in your email."
+            ? "We could not open this order on this page. Go back to the store and open it from your account."
             : "Could not load this order. Check your connection and try again.",
         );
       });
@@ -105,23 +134,35 @@ function ConfirmationBody() {
 
     // Webhook marks paid. This poll only reads stored order state.
     let tries = 0;
+    const limit = cancelled ? 2 : 8;
     const timer = window.setInterval(() => {
       tries += 1;
       void pollPaid()
         .then(() => loadOrder())
         .then((row) => {
-          if (String(row.financial_status || "").toLowerCase() === "paid" || tries >= 12) {
+          const paid = String(row?.financial_status || "").toLowerCase() === "paid";
+          if (paid || tries >= limit) {
             window.clearInterval(timer);
-            if (String(row.financial_status || "").toLowerCase() === "paid") {
+            if (paid) {
+              setPhase("paid");
               void storeFetch(`/api/shop/orders/${id}/downloads`, undefined, pathname)
                 .then((res) => res.json())
                 .then((json) => setDownloads(Array.isArray(json.items) ? json.items : []))
                 .catch(() => undefined);
+            } else {
+              setPhase("unpaid");
+              setWhyOpen(true);
             }
           }
         })
-        .catch(() => undefined);
-    }, 2500);
+        .catch(() => {
+          if (tries >= limit) {
+            window.clearInterval(timer);
+            setPhase("unpaid");
+            setWhyOpen(true);
+          }
+        });
+    }, cancelled ? 1200 : 2500);
 
     void storeFetch(`/api/shop/orders/${id}/downloads`, undefined, pathname)
       .then((res) => res.json())
@@ -131,36 +172,81 @@ function ConfirmationBody() {
       .then((res) => res.json())
       .then((json) => {
         setPhone(json.shop?.phone || json.shop?.whatsapp || "");
-        if (json.shop?.pay) setPay(json.shop.pay as PublicPay);
       });
 
     return () => window.clearInterval(timer);
   }, [pathname]);
 
-  if (error) {
+  useEffect(() => {
+    if (phase !== "unpaid" || !order || told.current) return;
+    told.current = true;
+    setWhyOpen(true);
+    const token = new URLSearchParams(window.location.search).get("t") || "";
+    void storeFetch(
+      "/api/shop/checkout/incomplete",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order_id: order.id, t: token }),
+      },
+      pathname,
+    ).catch(() => undefined);
+  }, [phase, order, pathname]);
+
+  if (phase === "unpaid" && !order) {
     return (
-      <main className="sf-page">
-        <h1 className="sf-title">Order placed</h1>
-        <div className="sf-error">
-          <p>{error}</p>
-        </div>
+      <main className="sf-page sf-checkout-pay">
+        <PaymentWhy open={whyOpen} choice={whyChoice} onChoose={(reason) => { setWhyChoice(reason); setWhyOpen(false); }} onClose={() => setWhyOpen(false)} />
+        <section className="sf-pay-card">
+          <h1 className="sf-title">Payment was not completed</h1>
+          <p className="sf-meta">Nothing was received, so there is no receipt.</p>
+          <div style={{ display: "grid", gap: 12, marginTop: 24 }}>
+            <button type="button" className="sf-btn-secondary" onClick={() => setWhyOpen(true)}>
+              Tell us what happened
+            </button>
+            <Link href={storeHref("/", pathname)} className="sf-btn-secondary">
+              Back to store
+            </Link>
+          </div>
+        </section>
       </main>
     );
   }
 
-  if (!order) {
+  if (error || !order || phase === "checking") {
     return (
       <main className="sf-page">
-        <h1 className="sf-title">Order placed</h1>
-        <div className="sf-skel sf-skel-line" />
+        <h1 className="sf-title">{error ? "Checking your payment" : "Checking your payment"}</h1>
+        {error ? (
+          <div className="sf-error">
+            <p>{error}</p>
+          </div>
+        ) : (
+          <div className="sf-skel sf-skel-line" />
+        )}
       </main>
     );
   }
 
   const wa = whatsappHref(phone, `Hello, I just placed order ${order.name}`);
   const method = methodFromOrder(order);
-  const paid = String(order.financial_status || "").toLowerCase() === "paid";
+  const paid = phase === "paid" || String(order.financial_status || "").toLowerCase() === "paid";
   const online = isOnlineCheckoutMethod(method);
+
+  async function chooseReason(reason: string) {
+    setWhyChoice(reason);
+    const token = new URLSearchParams(window.location.search).get("t") || "";
+    await storeFetch(
+      "/api/shop/checkout/incomplete",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order_id: order?.id, t: token, reason }),
+      },
+      pathname,
+    ).catch(() => undefined);
+    setWhyOpen(false);
+  }
 
   async function payAgain() {
     if (!order) return;
@@ -197,14 +283,20 @@ function ConfirmationBody() {
 
   return (
     <main className="sf-page sf-checkout-pay">
+      {paid ? null : (
+        <PaymentWhy open={whyOpen} choice={whyChoice} onChoose={(reason) => void chooseReason(reason)} onClose={() => setWhyOpen(false)} />
+      )}
       <section className="sf-pay-card">
-      <div className="sf-success" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2">
-          <path d="M5 12.5l4.2 4.2L19 7" />
-        </svg>
-      </div>
-      <h1 className="sf-title">{paid ? "Payment received" : "Order placed"}</h1>
-      <p className="sf-meta">Order number {order.name}</p>
+      {paid ? (
+        <div className="sf-success" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2">
+            <path d="M5 12.5l4.2 4.2L19 7" />
+          </svg>
+        </div>
+      ) : null}
+      <h1 className="sf-title">{paid ? "Payment received" : "Payment was not completed"}</h1>
+      {paid ? <p className="sf-meta">Order number {order.name}</p> : <p className="sf-meta">Nothing was received, so there is no receipt. We sent you an email asking what happened.</p>}
+      {paid ? (
       <ul style={{ marginTop: 24, textAlign: "left" }}>
         {(order.order_line_items ?? []).map((line, index) => (
           <li key={index} className="sf-line" style={{ alignItems: "flex-start" }}>
@@ -219,40 +311,31 @@ function ConfirmationBody() {
           </li>
         ))}
       </ul>
+      ) : null}
+      {paid ? (
       <div className="sf-subtotal">
         <span>Total</span>
         <span>{formatMoney(order.total_price)}</span>
       </div>
+      ) : null}
       <div style={{ textAlign: "left", marginTop: 20 }}>
         {paid ? (
           <p className="sf-meta">Payment received.</p>
         ) : (
           <>
             <p className="sf-meta" style={{ marginBottom: 10 }}>
-              {online
-                ? "Waiting for payment to confirm. You can pay again if checkout closed."
-                : method === "cash"
-                  ? "Pay the store when the order arrives."
-                  : "Transfer the total to the account below. The store will confirm when it arrives."}
+              {whyChoice ? `You told us: ${whyChoice}.` : "Choose what stopped the payment, or try again."}
             </p>
             {payError ? <p className="sf-field-error">{payError}</p> : null}
             {online ? (
               <button type="button" className="sf-cta" disabled={paying} onClick={() => void payAgain()}>
-                {paying ? "Opening…" : `Pay ${formatMoney(order.total_price)}`}
+                {paying ? "Opening…" : `Try payment again`}
               </button>
-            ) : (
-              <PayDetails
-                method={method}
-                pay={pay}
-                orderName={order.name}
-                amount={order.total_price}
-                payHref={method === "link" ? pay.payment_link : undefined}
-              />
-            )}
+            ) : null}
           </>
         )}
       </div>
-      {downloads.length ? (
+      {paid && downloads.length ? (
         <div style={{ textAlign: "left", marginTop: 24 }}>
           <h2 className="sf-meta" style={{ fontWeight: 600, marginBottom: 8 }}>
             Your downloads
@@ -297,9 +380,15 @@ function ConfirmationBody() {
         </p>
       ) : null}
       <div style={{ display: "grid", gap: 12, marginTop: 24 }}>
-        <Link href={storeHref(`/account/orders/${order.id}`, pathname)} className="sf-cta">
-          View / print receipt
-        </Link>
+        {paid ? (
+          <Link href={storeHref(`/account/orders/${order.id}`, pathname)} className="sf-cta">
+            View / print receipt
+          </Link>
+        ) : (
+          <button type="button" className="sf-btn-secondary" onClick={() => setWhyOpen(true)}>
+            Tell us what happened
+          </button>
+        )}
         <Link href={storeHref("/", pathname)} className="sf-btn-secondary">
           Back to store
         </Link>
@@ -311,5 +400,35 @@ function ConfirmationBody() {
       </div>
       </section>
     </main>
+  );
+}
+
+function PaymentWhy({
+  open,
+  choice,
+  onChoose,
+  onClose,
+}: {
+  open: boolean;
+  choice: string;
+  onChoose: (reason: string) => void;
+  onClose: () => void;
+}) {
+  if (!open) return null;
+  return (
+    <div className="sf-why-back" role="presentation" onClick={onClose}>
+      <div className="sf-why" role="dialog" aria-modal="true" aria-labelledby="sf-why-title" onClick={(event) => event.stopPropagation()}>
+        <h2 id="sf-why-title">What happened?</h2>
+        <p>Payment was not completed, so there is no receipt. Choose the closest reason.</p>
+        <div className="sf-why-list">
+          {STOP_REASONS.map((reason) => (
+            <button key={reason} type="button" onClick={() => onChoose(reason)}>
+              {reason}
+            </button>
+          ))}
+        </div>
+        {choice ? <p className="sf-why-thanks">Saved. Thank you.</p> : null}
+      </div>
+    </div>
   );
 }
