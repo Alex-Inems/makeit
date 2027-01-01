@@ -323,7 +323,7 @@ export function UkemaHome({ products, collections, brand, articles = [] }: Props
               <strong>{formatMoney(priceOf(offer), brand.currency)}</strong>
             </li>
           </ul>
-          <Link className="uk-btn" href={href(`/products/${offer.handle}`)}>{productCardCta(offer) === "Add" ? "Open it" : productCardCta(offer)}</Link>
+          <Link className="uk-btn" href={href(`/products/${offer.handle}`)}>{productCardCta(offer)}</Link>
         </section>
       ) : null}
 
@@ -373,7 +373,7 @@ export function UkemaHome({ products, collections, brand, articles = [] }: Props
                   {chip ? <span className="uk-chip">{chip}</span> : null}
                   <strong>{product.title}</strong>
                   <p>{overviewOf(product).slice(0, 140) || formatMoney(priceOf(product), brand.currency)}</p>
-                  <Link className="uk-view" href={href(`/products/${product.handle}`)}>{productCardCta(product) === "Add" ? "View" : productCardCta(product)}</Link>
+                  <Link className="uk-view" href={href(`/products/${product.handle}`)}>{productCardCta(product)}</Link>
                 </li>
               );
             })}

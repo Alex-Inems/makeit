@@ -1529,16 +1529,44 @@ body:has(.store-app.is-light) {
   object-fit: cover;
 }
 
+@keyframes sf-card-photo {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.07);
+  }
+}
+
 .store-app .sf-card-media img {
   height: 100%;
   max-width: none;
   object-fit: cover;
-  transition: transform 0.45s ease;
+  transform-origin: center;
+  animation: sf-card-photo 8s ease-in-out infinite;
+}
+
+.sf-card:nth-child(2n) .sf-card-media img {
+  animation-duration: 9s;
+  animation-delay: -2.4s;
+}
+
+.sf-card:nth-child(3n) .sf-card-media img {
+  animation-duration: 10s;
+  animation-delay: -4.8s;
 }
 
 @media (hover: hover) {
   .sf-card:hover .sf-card-media img {
-    transform: scale(1.06);
+    animation: none;
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store-app .sf-card-media img {
+    animation: none;
   }
 }
 
