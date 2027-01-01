@@ -316,6 +316,36 @@ body:has(.store-app.is-store-ukema) {
   margin: 0;
 }
 
+.cp-card-meta.is-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px 12px;
+}
+
+.cp-card-blurb,
+.cp-card-count {
+  grid-column: 1 / -1;
+}
+
+.cp-card-blurb {
+  display: -webkit-box;
+  overflow: hidden;
+  min-height: calc(1.45em * 3);
+  color: #3d4d6b;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.cp-card-count {
+  color: #1b2a4a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .fo-card-add,
 .ak-card-add,
 .cp-card-add,

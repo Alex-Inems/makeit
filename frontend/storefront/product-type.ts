@@ -91,3 +91,11 @@ export function offerNote(product: OfferProduct) {
 export function productPageCta(product: OfferProduct) {
   return offerCta(product);
 }
+
+export function takenLine(product: OfferProduct, count: number) {
+  const times = count === 1 ? "1 time" : `${count} times`;
+  const kind = offerKind(product);
+  if (kind === "register" || kind === "book") return `Booked ${times}`;
+  if (kind === "buy") return `Ordered ${times}`;
+  return `Downloaded ${times}`;
+}

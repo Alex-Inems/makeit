@@ -16,7 +16,7 @@ import {
   type StoreCollection,
   type StoreProduct,
 } from "@/lib/storefront/model";
-import { productCardCta, productTypeChip } from "@/lib/storefront/product-type";
+import { productCardCta, productTypeChip, takenLine } from "@/lib/storefront/product-type";
 import { useStoreHref } from "@/lib/storefront/use-store-href";
 import { ProductImage } from "../placeholder";
 import type { ReviewItem } from "../reviews";
@@ -72,10 +72,12 @@ export function LookCard({
   product,
   currency,
   prefix,
+  detail = false,
 }: {
   product: StoreProduct;
   currency: string;
   prefix: string;
+  detail?: boolean;
 }) {
   const pathname = usePathname();
   const href = useStoreHref();
@@ -123,9 +125,11 @@ export function LookCard({
           </button>
         ) : null}
       </div>
-      <Link href={href(`/products/${product.handle}`)} className={`${prefix}-card-meta`}>
+      <Link href={href(`/products/${product.handle}`)} className={`${prefix}-card-meta${detail ? " is-detail" : ""}`}>
         <h3>{product.title}</h3>
         <p>{formatMoney(priceOf(product), currency)}</p>
+        {detail ? <span className={`${prefix}-card-blurb`}>{overviewOf(product)}</span> : null}
+        {detail ? <span className={`${prefix}-card-count`}>{takenLine(product, Number(product.sales_count || 0))}</span> : null}
       </Link>
     </article>
   );

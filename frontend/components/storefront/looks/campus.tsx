@@ -81,7 +81,7 @@ export function CampusHome({ products, brand }: ListingProps) {
         {items.length ? (
           <div className="cp-grid">
             {items.slice(0, 6).map((product) => (
-              <LookCard key={product.handle} product={product} currency={brand.currency} prefix="cp" />
+              <LookCard key={product.handle} product={product} currency={brand.currency} prefix="cp" detail />
             ))}
           </div>
         ) : (

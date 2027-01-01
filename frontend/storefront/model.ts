@@ -42,6 +42,7 @@ export type StoreProduct = {
   digital_content_type?: string | null;
   digital_size_bytes?: number | null;
   has_digital_file?: boolean | null;
+  sales_count?: number | null;
   product_variants?: StoreVariant[] | null;
   product_media?: StoreMedia[] | null;
   product_options?: StoreOption[] | null;

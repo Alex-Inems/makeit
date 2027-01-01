@@ -51,5 +51,25 @@ export async function listStoreProducts(
     return true;
   });
   const page = pageFromRows(listableProducts((unique as Array<{ product_media?: Array<{ src?: string | null }> | null }>) ?? []));
-  return { products: page.items.map((product) => customerProductPrices(product)), hasMore: page.hasMore };
+  const products = page.items.map((product) => customerProductPrices(product));
+  const counts = await salesCounts(db, shopId, products.map((product) => product.id).filter((id): id is string => Boolean(id)));
+  return {
+    products: products.map((product) => ({ ...product, sales_count: product.id ? counts.get(product.id) || 0 : 0 })),
+    hasMore: page.hasMore,
+  };
+}
+
+async function salesCounts(db: ShopDb, shopId: string, productIds: string[]) {
+  const counts = new Map<string, number>();
+  if (!productIds.length) return counts;
+  const { data: orders, error } = await db.from("orders").select("id").eq("shop_id", shopId).eq("financial_status", "paid");
+  if (error || !orders?.length) return counts;
+  const orderIds = orders.map((order) => order.id).filter(Boolean);
+  const { data: lines } = await db.from("order_line_items").select("product_id, quantity").in("order_id", orderIds).in("product_id", productIds);
+  for (const line of lines ?? []) {
+    const id = String(line.product_id || "");
+    if (!id) continue;
+    counts.set(id, (counts.get(id) || 0) + Number(line.quantity || 0));
+  }
+  return counts;
 }
