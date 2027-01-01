@@ -100,7 +100,7 @@ function CartBody() {
         <div className="sf-empty sf-empty-art">
           <img src={emptyCart.image} alt="" width="640" height="640" />
           <p>{emptyCart.title}</p>
-          <Link href={storeHref("/", pathname)} className="sf-link">
+          <Link href={storeHref("/", pathname)} className="sf-link sf-empty-go">
             {emptyCart.action}
           </Link>
         </div>

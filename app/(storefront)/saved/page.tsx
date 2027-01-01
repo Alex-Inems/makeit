@@ -51,7 +51,7 @@ export default function SavedPage() {
         <div className="sf-empty sf-empty-art">
           <img src={emptySaved.image} alt="" width="640" height="640" />
           <p>{emptySaved.title}</p>
-          <Link href={storeHref("/", pathname)} className="sf-link">
+          <Link href={storeHref("/", pathname)} className="sf-link sf-empty-go">
             {emptySaved.action}
           </Link>
         </div>

@@ -66,7 +66,9 @@ function StoreChromeInner({
   const pathname = usePathname();
   const router = useRouter();
   const look = storeLook(pathname || "/");
-  const accountPage = /^\/account(?:\/|$)/.test(storePathname(pathname || "/"));
+  const storePath = storePathname(pathname || "/");
+  const accountPage = /^\/account(?:\/|$)/.test(storePath);
+  const savedPage = /^\/saved(?:\/|$)/.test(storePath);
   const [live, setLive] = useState<StoreBrand | null>(brand ?? null);
   const [count, setCount] = useState(0);
   const [error, setError] = useState("");
@@ -88,6 +90,7 @@ function StoreChromeInner({
   const orisis = shop.store_look === "orisis";
   const tuntun = shop.store_look === "tuntun";
   const otutuoma = shop.store_look === "otutuoma";
+  const backBar = accountPage || (otutuoma && savedPage);
   const collectionPage = /\/collections(?:\/|$)/.test(pathname || "");
   const supportHref = whatsappHref(shop.phone, `Hello, I need help from ${shop.name}`) || href("/policies/contact-information");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -318,7 +321,7 @@ function StoreChromeInner({
   }, [shop.name, template2, look, accountScrolled]);
 
   useEffect(() => {
-    if (!(otutuoma && accountPage)) {
+    if (!backBar) {
       setAccountScrolled(false);
       return;
     }
@@ -326,7 +329,7 @@ function StoreChromeInner({
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [otutuoma, accountPage]);
+  }, [backBar]);
 
   const copy = brandCopy(shop);
   const payMethods = checkoutMethods(
@@ -373,7 +376,7 @@ function StoreChromeInner({
           </span>
         </div>
       ) : null}
-      {otutuoma && accountPage ? (
+      {backBar ? (
         <header className="sf-header sf-account-bar">
           <button
             type="button"
